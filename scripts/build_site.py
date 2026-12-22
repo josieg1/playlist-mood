@@ -1,4 +1,4 @@
-"""Assemble the single-file site: src/style.css + src/body.html + data + src/app.js -> dist/index.html"""
+"""Assemble the single-file site: src/style.css + src/body.html + data + src/app.js -> index.html"""
 import json, os, sys
 root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 rd = lambda p: open(os.path.join(root, p), encoding="utf-8").read()
@@ -25,7 +25,9 @@ html = f"""<!DOCTYPE html>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="dark">
-<title>Playlist Mood Timeline</title>
+<title>Playlist Mood</title>
+<meta name="description" content="Every song in a day-by-day playlist, sorted into eight moods and drawn as pixel faces.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 7 7' shape-rendering='crispEdges'%3E%3Cpath fill='%23FF9F40' d='M0 0h7v7H0z'/%3E%3Cpath fill='%23141414' d='M1 0h1v1h-1zM5 0h1v1h-1zM1 2h1v1h-1zM2 2h1v1h-1zM4 2h1v1h-1zM5 2h1v1h-1zM1 4h1v1h-1zM1 5h1v1h-1zM2 5h1v1h-1zM3 5h1v1h-1zM4 5h1v1h-1zM5 5h1v1h-1zM5 4h1v1h-1z'/%3E%3C/svg%3E">
 <style>
 {rd('src/style.css')}
 </style>
@@ -40,7 +42,6 @@ html = f"""<!DOCTYPE html>
 </body>
 </html>
 """
-os.makedirs(os.path.join(root, "dist"), exist_ok=True)
-out = os.path.join(root, "dist", "index.html")
+out = os.path.join(root, "index.html")  # GitHub Pages serves this file from the repo root
 open(out, "w", encoding="utf-8").write(html)
 print(f"wrote {out} ({len(html)/1e6:.2f} MB, {len(covers)} baked covers of {len(d['tracks'])} tracks)")

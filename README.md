@@ -12,10 +12,10 @@ Picking a mood in the sidebar filters all three views.
 
 ## Run it
 
-It is a single static file. Open `dist/index.html`, or serve the folder (for example with GitHub Pages).
+It is a single static file. Open `index.html`, or see it live at https://josieg1.github.io/playlist-mood/. GitHub Pages publishes the `main` branch from the repo root, so merging a rebuilt `index.html` updates the site.
 
 ```
-python3 scripts/build_site.py     # src/ + data/ -> dist/index.html
+python3 scripts/build_site.py     # src/ + data/ -> index.html
 ```
 
 ## How a song becomes a mood
@@ -24,7 +24,7 @@ python3 scripts/build_site.py     # src/ + data/ -> dist/index.html
 Exportify CSVs ──► scripts/pipeline.py ──► scripts/export_data.py ──► data/mood_data.json
                     (audio features,        (tracks / monthly / daily)        │
                      key, genre flag)                                          ▼
-                                       data/spotify_meta.json ───────► scripts/build_site.py ──► dist/index.html
+                                       data/spotify_meta.json ───────► scripts/build_site.py ──► index.html
 ```
 
 - `energy_axis = 0.45·Energy + 0.25·loudness + 0.20·tempo + 0.10·Danceability` (loudness and tempo normalized), mean-centered at ≈0.523.
@@ -62,7 +62,7 @@ Credentials are read from the environment (or a local, git-ignored `spotify_cred
 | `data/` | exported mood data, Spotify cover metadata, MusicBrainz genres |
 | `scripts/` | pipeline, export, id attach, cover fetch, site build |
 | `scripts/enrichment/` | one-off provenance scripts (ReccoBeats audio features, audio-file analysis, MusicBrainz genres) |
-| `dist/index.html` | the built site |
+| `index.html` | the built site |
 
 ## Notes
 
