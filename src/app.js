@@ -361,6 +361,7 @@ function meterRow(label, value, color, opts = {}) {
 
 function buildBreakdownHtml(t) {
   let html = '<div class="groupbox"><h3 class="groupbox-label">Mood breakdown</h3>';
+  if (t.scored_mood) html += `<p class="set-by-hand">Mood set by hand to ${t.mood}. The scores below give ${t.scored_mood}.</p>`;
   html += '<div class="panel-meter-group">';
   html += meterRow("Energy axis", t.energy_axis, "#f5f5f5", { composite: true });
   html += meterRow("Energy", t.energy, "#8c8c8c", { sub: true });
