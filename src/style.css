@@ -203,7 +203,13 @@ input[type="checkbox"]:checked { background: linear-gradient(45deg, transparent 
 .panel-meter-row.composite .panel-meter-track { height: 12px; }
 .panel-meter-fill { height: 100%; }
 .panel-meter-value { width: 36px; text-align: right; flex-shrink: 0; font-family: var(--font-mono); font-size: 12px; }
-.metric-explainer, .key-note-text { font-size: 13px; color: var(--muted-ink); line-height: 1.5; margin-top: 6px; }
+.info summary { position: absolute; top: -11px; right: 8px; padding: 0 6px; background: var(--paper); list-style: none; cursor: pointer; }
+.info summary::-webkit-details-marker { display: none; }
+.info summary::after { content: ""; position: absolute; inset: -6px; }
+@media (pointer: coarse) { .info summary::after { inset: -14px -8px; } }
+.info summary:hover, .info[open] summary { background: var(--ink); color: var(--paper); }
+.info p { margin-bottom: 14px; padding: 8px 10px; background: var(--secondary); font-size: 13px; line-height: 1.5; }
+.key-note-text { font-size: 13px; color: var(--muted-ink); line-height: 1.5; margin-top: 6px; }
 .key-detail-row { display: flex; align-items: center; gap: 14px; margin-bottom: 10px; }
 .key-detail-text { min-width: 0; }
 .key-wheel { flex: 0 0 auto; }

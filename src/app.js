@@ -264,7 +264,7 @@ sidePanel.addEventListener("keydown", (e) => {
   if (arrow && panelNav[arrow]) { e.preventDefault(); panelNav[arrow].go(); return; }
   // keep Tab inside the open panel
   if (e.key !== "Tab") return;
-  const f = [...sidePanel.querySelectorAll("button:not(:disabled), a[href]")], first = f[0], last = f[f.length - 1];
+  const f = [...sidePanel.querySelectorAll("button:not(:disabled), a[href], summary")], first = f[0], last = f[f.length - 1];
   if (e.shiftKey && (document.activeElement === first || document.activeElement === sidePanel)) { e.preventDefault(); last.focus(); }
   else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
 });
@@ -336,27 +336,33 @@ const energyColor = (v, middle) => moodColor(v >= middle ? "Energetic" : "Calm")
 const stressColor = v => moodColor(v >= 0.5 ? "Anxious/Sad" : "Happy");
 const leanNote = (...pairs) => `<div class="lean">${pairs.map(([label, mood]) => `<span>${moodFaceHTML(mood, 14)}${label}</span>`).join("")}</div>`;
 
+// Background notes fold into the information icon at the corner of their box.
+const infoNote = (label, text) => `<details class="info"><summary aria-label="${label}">${icon("info")}</summary><p>${text}</p></details>`;
+
 function buildBreakdownHtml(t) {
   const part = (name, label, f) => meterRow(icon(name) + label, t[f], energyColor(t[f], FEATURE_AVG[f]), { sub: true });
   const genres = t.genre_has_data || t.genre_flag ? esc(t.genres_raw.split(",").slice(0, 3).join(", ")) : "";
-  let html = `<div class="groupbox"><h3 class="groupbox-label">${icon("heartbeat")}Mood breakdown</h3>`;
+  let html = `<div class="groupbox"><h3 class="groupbox-label">${icon("heartbeat")}Mood breakdown</h3>`
+    + infoNote("About the genre", t.genre_flag ? `Genre flagged aggressive (${genres}) &mdash; +0.30 nudge applied to Stress axis.`
+      : t.genre_has_data ? `Genres: ${genres} &mdash; not in the aggression-flagged list.` : "No genre data available for this track.");
   if (t.scored_mood) html += `<p class="set-by-hand">Mood set by hand to ${t.mood}. The scores below give ${t.scored_mood}.</p>`;
   html += '<div class="panel-meter-group">'
     + meterRow("Energy axis", t.energy_axis, energyColor(t.energy_axis, ENERGY_CENTER), { composite: true })
     + part("flash", "Energy", "energy") + part("sound", "Loudness", "norm_loudness")
-    + part("clock", "Tempo", "norm_tempo") + part("vinyl", "Danceability", "danceability")
+    + part("clock", "Tempo", "norm_tempo") + part("dancer", "Danceability", "danceability")
     + leanNote(["Higher energy", "Energetic"], ["Lower energy", "Calm"]) + '</div>';
   html += '<div class="panel-meter-group">'
     + meterRow("Stress axis", t.stress_axis, stressColor(t.stress_axis), { composite: true })
     + meterRow(icon("notes") + "Valence (inverted)", 1 - t.valence, stressColor(1 - t.valence), { sub: true })
     + leanNote(["Higher stress", "Anxious/Sad"], ["Lower stress", "Happy"]);
-  html += `<div class="metric-explainer">${t.genre_flag ? `Genre flagged aggressive (${genres}) &mdash; +0.30 nudge applied to Stress axis.`
-    : t.genre_has_data ? `Genres: ${genres} &mdash; not in the aggression-flagged list.` : "No genre data available for this track."}</div></div></div>`;
-  html += `<div class="groupbox"><h3 class="groupbox-label">${icon("scale")}Scores compared</h3><div class="panel-meter-group">`
+  html += '</div></div>';
+  html += `<div class="groupbox"><h3 class="groupbox-label">${icon("scale")}Scores compared</h3>`
+    + infoNote("About the happiness score", "Happiness score = 1 &minus; Stress axis &mdash; energy-independent, so an energetic-happy song and a calm-happy song can score the same.")
+    + '<div class="panel-meter-group">'
     + meterRow("Spotify Valence", t.valence, stressColor(1 - t.valence), { composite: true })
     + meterRow("Research Valence", t.research_valence, moodColor(t.scored_mood || t.mood), { composite: true })
     + meterRow("Happiness Score", t.happiness_score, stressColor(1 - t.happiness_score), { composite: true })
-    + '<div class="metric-explainer">Happiness score = 1 &minus; Stress axis &mdash; energy-independent, so an energetic-happy song and a calm-happy song can score the same.</div></div></div>';
+    + '</div></div>';
   html += `<div class="groupbox dotted"><h3 class="groupbox-label">${icon("clef")}Key</h3>${keyDetailHTML(t)}</div>`;
   return html;
 }

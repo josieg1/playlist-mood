@@ -213,7 +213,13 @@ input[type="checkbox"]:checked { background: linear-gradient(45deg, transparent 
 .panel-meter-row.composite .panel-meter-track { height: 12px; }
 .panel-meter-fill { height: 100%; }
 .panel-meter-value { width: 36px; text-align: right; flex-shrink: 0; font-family: var(--font-mono); font-size: 12px; }
-.metric-explainer, .key-note-text { font-size: 13px; color: var(--muted-ink); line-height: 1.5; margin-top: 6px; }
+.info summary { position: absolute; top: -11px; right: 8px; padding: 0 6px; background: var(--paper); list-style: none; cursor: pointer; }
+.info summary::-webkit-details-marker { display: none; }
+.info summary::after { content: ""; position: absolute; inset: -6px; }
+@media (pointer: coarse) { .info summary::after { inset: -14px -8px; } }
+.info summary:hover, .info[open] summary { background: var(--ink); color: var(--paper); }
+.info p { margin-bottom: 14px; padding: 8px 10px; background: var(--secondary); font-size: 13px; line-height: 1.5; }
+.key-note-text { font-size: 13px; color: var(--muted-ink); line-height: 1.5; margin-top: 6px; }
 .key-detail-row { display: flex; align-items: center; gap: 14px; margin-bottom: 10px; }
 .key-detail-text { min-width: 0; }
 .key-wheel { flex: 0 0 auto; }
@@ -608,7 +614,7 @@ button.cal-day:hover .face, .cal-day.current .face { filter: none; }
     Energy, before computing angle) is a statistical correction for unequal variance between the two axes,
     not an editorial choice &mdash; see "How It's Weighed" for details.
     <br><br>Icons: <a href="https://www.streamlinehq.com/icons/pixel" target="_blank" rel="noopener">Streamline Pixel</a>,
-    <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>.
+    <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. The dancer was drawn for this page.
   </div>
 </div>
 
@@ -786,6 +792,9 @@ const ICONS = {
   list: `<path fill='currentColor' d='M29.72 23.62h1.52v3.05h-1.52Zm0-9.15h1.52v3.05h-1.52Zm0-9.14h1.52v3.05h-1.52ZM11.43 26.67h18.29v1.52H11.43Zm0-9.15h18.29v1.53H11.43Zm0-9.14h18.29V9.9H11.43Zm0 13.71h18.29v1.53H11.43Zm0-9.14h18.29v1.52H11.43Zm0-9.14h18.29v1.52H11.43ZM9.91 23.62h1.52v3.05H9.91Zm0-9.15h1.52v3.05H9.91Zm0-9.14h1.52v3.05H9.91ZM.76 26.67h1.53v1.52h3.05v-1.52h1.52v-3.05H5.34v-1.53H2.29v1.53H.76zm0-9.15h1.53v1.53h3.05v-1.53h1.52v-3.05H5.34v-1.52H2.29v1.52H.76zM2.29 5.33H.76v3.05h1.53V9.9h3.05V8.38h1.52V5.33H5.34V3.81H2.29z'/>`,
   pictures: `<path fill='currentColor' d='M29.71 2.28h1.53v22.86h-1.53Zm-4.57 28.96v-1.53h1.52v-3.05h3.05v-1.52H6.85v1.52h1.53v1.53H9.9v-1.53h3.05v1.53h1.52v-1.53h3.05v1.53h1.52v-1.53h3.05v1.53h1.53v-1.53h1.52v1.53h-1.52v1.52h-3.05v-1.52h-1.53v1.52H16v-1.52h-1.53v1.52h-3.04v-1.52H9.9v1.52H6.85v-1.52H5.33v1.52H2.28v1.53zm0-16.77h-3.05V16h-1.52v3.05h1.52v1.52h3.05v-1.52h1.52V5.33h-4.57v1.52h3.05z'/><path fill='currentColor' d='M19.04 6.85h3.05v1.53h-3.05ZM16 8.38h3.04V9.9H16Zm-4.57 13.71h3.04v-1.52H16V9.9h-1.53V16h-3.04v1.52H9.9v3.05h1.53zM6.85.76h22.86v1.52H6.85Zm-3.04 25.9h1.52v1.53H3.81Z'/><path fill='currentColor' d='M3.81 26.66v-1.52H2.28v-3.05h1.53v-1.52H2.28v-3.05h1.53V16H2.28v-3.05h1.53v-1.52H2.28V8.38h1.53V6.85h1.52v1.53H3.81V9.9h1.52v3.05H3.81v1.52h1.52v3.05H3.81v1.53h1.52v3.04H3.81v1.53h1.52v1.52h1.52V2.28H5.33v3.05H2.28v1.52H.76v22.86h1.52v-3.05z'/>`,
   mic: `<path fill='currentColor' d='M24.38 10.67h-1.52V3.05h-1.53v13.71h1.53v-4.57h1.52v6.1h1.52V9.15h-1.52zm-1.52 7.62h1.52v1.52h-1.52Zm-1.53 1.52h1.53v1.53h-1.53Zm-1.52-3.05h1.52v1.53h-1.52Zm0-15.23h1.52v1.52h-1.52Zm-9.14 19.81v1.52h4.57v4.57h-4.57v1.53H7.62V32h16.76v-3.04h-3.05v-1.53h-4.57v-4.57h4.57v-1.52zm7.62-13.72h1.52v1.53h-1.52Zm0-3.05h1.52V6.1h-1.52Zm-6.1 13.72h7.62v1.52h-7.62Zm3.05-9.14h1.52v1.52h-1.52Zm0-3.05h1.52v1.52h-1.52Zm0-3.05h1.52v1.52h-1.52ZM12.19 0h7.62v1.53h-7.62Zm0 7.62h1.52v1.53h-1.52Zm0-3.05h1.52V6.1h-1.52Z'/><path fill='currentColor' d='M10.67 16.76h1.52v1.53h-1.52Zm0-15.23h1.52v1.52h-1.52ZM9.14 19.81h1.53v1.53H9.14Zm-1.52-1.52h1.52v1.52H7.62Zm0-6.1h1.52v4.57h1.53V3.05H9.14v7.62H7.62V9.15H6.1v9.14h1.52z'/>`,
+  info: `<path fill='currentColor' d='M30.48 12.19H32v7.62h-1.52Zm-1.53 7.62h1.53v3.05h-1.53Zm0-10.67h1.53v3.05h-1.53Zm-1.52 13.72h1.52v3.04h-1.52Zm0-16.77h1.52v3.05h-1.52ZM25.9 25.9h1.53v1.53H25.9Zm0-21.33h1.53v1.52H25.9Zm-3.04 22.86h3.04v1.52h-3.04Zm0-24.38h3.04v1.52h-3.04Zm-3.05 25.9h3.05v1.53h-3.05Zm1.52-6.09h-1.52v-7.62h-1.52v-1.53h-4.58v1.53h-1.52V25.9h1.52v1.53h7.62V25.9h1.53v-1.52h-1.53zM19.81 1.52h3.05v1.53h-3.05Zm-7.62 28.96h7.62V32h-7.62Zm1.52-18.29h4.58v-1.52h1.52V6.09h-1.52V4.57h-4.58v1.52h-1.52v4.58h1.52zM12.19 0h7.62v1.52h-7.62ZM9.14 28.95h3.05v1.53H9.14Zm0-27.43h3.05v1.53H9.14ZM6.09 27.43h3.05v1.52H6.09Zm0-24.38h3.05v1.52H6.09ZM4.57 25.9h1.52v1.53H4.57Zm0-21.33h1.52v1.52H4.57ZM3.05 22.86h1.52v3.04H3.05Zm0-16.77h1.52v3.05H3.05ZM1.52 19.81h1.53v3.05H1.52Zm0-10.67h1.53v3.05H1.52ZM0 12.19h1.52v7.62H0Z'/>`,
+  // Not from Streamline: the set has no dancer, so this one was drawn for this page on the same grid.
+  dancer: `<path fill='currentColor' d='M3.05 1.52H4.57V3.05H3.05ZM27.43 1.52H28.95V3.05H27.43ZM3.05 3.05H6.1V4.57H3.05ZM12.19 3.05H18.29V4.57H12.19ZM25.9 3.05H27.43V4.57H25.9ZM4.57 4.57H7.62V6.1H4.57ZM10.67 4.57H12.19V6.1H10.67ZM18.29 4.57H19.81V6.1H18.29ZM24.38 4.57H27.43V6.1H24.38ZM6.1 6.1H9.14V7.62H6.1ZM10.67 6.1H12.19V7.62H10.67ZM18.29 6.1H19.81V7.62H18.29ZM22.86 6.1H25.9V7.62H22.86ZM7.62 7.62H9.14V9.14H7.62ZM10.67 7.62H12.19V9.14H10.67ZM18.29 7.62H19.81V9.14H18.29ZM21.33 7.62H24.38V9.14H21.33ZM7.62 9.14H10.67V10.67H7.62ZM12.19 9.14H18.29V10.67H12.19ZM19.81 9.14H22.86V10.67H19.81ZM9.14 10.67H21.33V12.19H9.14ZM10.67 12.19H19.81V13.71H10.67ZM12.19 13.71H18.29V15.24H12.19ZM12.19 15.24H18.29V16.76H12.19ZM12.19 16.76H18.29V18.29H12.19ZM10.67 18.29H19.81V19.81H10.67ZM9.14 19.81H13.71V21.33H9.14ZM16.76 19.81H21.33V21.33H16.76ZM7.62 21.33H12.19V22.86H7.62ZM18.29 21.33H22.86V22.86H18.29ZM6.1 22.86H10.67V24.38H6.1ZM19.81 22.86H22.86V24.38H19.81ZM6.1 24.38H9.14V25.9H6.1ZM19.81 24.38H22.86V25.9H19.81ZM7.62 25.9H10.67V27.43H7.62ZM19.81 25.9H22.86V27.43H19.81ZM9.14 27.43H12.19V28.95H9.14ZM19.81 27.43H22.86V28.95H19.81ZM10.67 28.95H13.71V30.48H10.67ZM19.81 28.95H25.9V30.48H19.81Z'/>`,
 };
 
 
@@ -1054,7 +1063,7 @@ sidePanel.addEventListener("keydown", (e) => {
   if (arrow && panelNav[arrow]) { e.preventDefault(); panelNav[arrow].go(); return; }
   // keep Tab inside the open panel
   if (e.key !== "Tab") return;
-  const f = [...sidePanel.querySelectorAll("button:not(:disabled), a[href]")], first = f[0], last = f[f.length - 1];
+  const f = [...sidePanel.querySelectorAll("button:not(:disabled), a[href], summary")], first = f[0], last = f[f.length - 1];
   if (e.shiftKey && (document.activeElement === first || document.activeElement === sidePanel)) { e.preventDefault(); last.focus(); }
   else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
 });
@@ -1126,27 +1135,33 @@ const energyColor = (v, middle) => moodColor(v >= middle ? "Energetic" : "Calm")
 const stressColor = v => moodColor(v >= 0.5 ? "Anxious/Sad" : "Happy");
 const leanNote = (...pairs) => `<div class="lean">${pairs.map(([label, mood]) => `<span>${moodFaceHTML(mood, 14)}${label}</span>`).join("")}</div>`;
 
+// Background notes fold into the information icon at the corner of their box.
+const infoNote = (label, text) => `<details class="info"><summary aria-label="${label}">${icon("info")}</summary><p>${text}</p></details>`;
+
 function buildBreakdownHtml(t) {
   const part = (name, label, f) => meterRow(icon(name) + label, t[f], energyColor(t[f], FEATURE_AVG[f]), { sub: true });
   const genres = t.genre_has_data || t.genre_flag ? esc(t.genres_raw.split(",").slice(0, 3).join(", ")) : "";
-  let html = `<div class="groupbox"><h3 class="groupbox-label">${icon("heartbeat")}Mood breakdown</h3>`;
+  let html = `<div class="groupbox"><h3 class="groupbox-label">${icon("heartbeat")}Mood breakdown</h3>`
+    + infoNote("About the genre", t.genre_flag ? `Genre flagged aggressive (${genres}) &mdash; +0.30 nudge applied to Stress axis.`
+      : t.genre_has_data ? `Genres: ${genres} &mdash; not in the aggression-flagged list.` : "No genre data available for this track.");
   if (t.scored_mood) html += `<p class="set-by-hand">Mood set by hand to ${t.mood}. The scores below give ${t.scored_mood}.</p>`;
   html += '<div class="panel-meter-group">'
     + meterRow("Energy axis", t.energy_axis, energyColor(t.energy_axis, ENERGY_CENTER), { composite: true })
     + part("flash", "Energy", "energy") + part("sound", "Loudness", "norm_loudness")
-    + part("clock", "Tempo", "norm_tempo") + part("vinyl", "Danceability", "danceability")
+    + part("clock", "Tempo", "norm_tempo") + part("dancer", "Danceability", "danceability")
     + leanNote(["Higher energy", "Energetic"], ["Lower energy", "Calm"]) + '</div>';
   html += '<div class="panel-meter-group">'
     + meterRow("Stress axis", t.stress_axis, stressColor(t.stress_axis), { composite: true })
     + meterRow(icon("notes") + "Valence (inverted)", 1 - t.valence, stressColor(1 - t.valence), { sub: true })
     + leanNote(["Higher stress", "Anxious/Sad"], ["Lower stress", "Happy"]);
-  html += `<div class="metric-explainer">${t.genre_flag ? `Genre flagged aggressive (${genres}) &mdash; +0.30 nudge applied to Stress axis.`
-    : t.genre_has_data ? `Genres: ${genres} &mdash; not in the aggression-flagged list.` : "No genre data available for this track."}</div></div></div>`;
-  html += `<div class="groupbox"><h3 class="groupbox-label">${icon("scale")}Scores compared</h3><div class="panel-meter-group">`
+  html += '</div></div>';
+  html += `<div class="groupbox"><h3 class="groupbox-label">${icon("scale")}Scores compared</h3>`
+    + infoNote("About the happiness score", "Happiness score = 1 &minus; Stress axis &mdash; energy-independent, so an energetic-happy song and a calm-happy song can score the same.")
+    + '<div class="panel-meter-group">'
     + meterRow("Spotify Valence", t.valence, stressColor(1 - t.valence), { composite: true })
     + meterRow("Research Valence", t.research_valence, moodColor(t.scored_mood || t.mood), { composite: true })
     + meterRow("Happiness Score", t.happiness_score, stressColor(1 - t.happiness_score), { composite: true })
-    + '<div class="metric-explainer">Happiness score = 1 &minus; Stress axis &mdash; energy-independent, so an energetic-happy song and a calm-happy song can score the same.</div></div></div>';
+    + '</div></div>';
   html += `<div class="groupbox dotted"><h3 class="groupbox-label">${icon("clef")}Key</h3>${keyDetailHTML(t)}</div>`;
   return html;
 }
