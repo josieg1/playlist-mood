@@ -3,6 +3,15 @@ import json, os, sys
 root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 rd = lambda p: open(os.path.join(root, p), encoding="utf-8").read()
 d = json.loads(rd("data/mood_data.json"))
+# Moods Josie set by hand, one song at a time. Scores stay as computed; the scored mood is kept so the page can show both.
+MOODS = {"Happy", "Exuberance", "Energetic", "Frantic", "Anxious/Sad", "Depression", "Calm", "Contentment"}
+songs = d["tracks"] + [s for day in d["daily"].values() for s in day["songs"]]
+for o in json.loads(rd("data/mood_overrides.json")):
+    hits = [s for s in songs if s["id"] == o["id"]]
+    if not hits or o["mood"] not in MOODS:
+        sys.exit(f"mood_overrides.json: bad song id or mood for {o['track']!r}")
+    for s in hits:
+        s["scored_mood"], s["mood"] = s["mood"], o["mood"]
 meta_path = os.path.join(root, "data/spotify_meta.json")
 meta = json.load(open(meta_path)) if os.path.exists(meta_path) else {}
 covers = {i: {k: v for k, v in {"s": m.get("cover_sm"), "c": m.get("cover"), "a": m.get("album"), "u": m.get("track_url")}.items() if v}

@@ -32,6 +32,10 @@ Exportify CSVs ──► scripts/pipeline.py ──► scripts/export_data.py �
 - Both axes are z-scored, the angle picks one of eight 45° sectors, and the distance from center is the intensity.
 - The *How it's weighed* and *Sources* pages inside the app document every constant and source (Thayer, Schubart's key characteristics, ReccoBeats, MusicBrainz).
 
+## Correcting a mood
+
+When the scores get a song wrong, its mood is set by hand, one song at a time, in `data/mood_overrides.json`. The scoring rules and the song's scores don't change, and the page says when a mood was set by hand. Rebuild with `scripts/build_site.py` afterwards.
+
 ## Album covers
 
 `scripts/fetch_covers_oembed.py` fills in any missing cover from Spotify's public oEmbed endpoint. It needs no key, and it only asks for songs that don't have a cover yet.

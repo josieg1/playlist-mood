@@ -168,11 +168,17 @@ input[type="checkbox"]:checked { background: linear-gradient(45deg, transparent 
 .panel-title { font-family: var(--font-display); font-size: 34px; font-weight: 700; line-height: 1.05; overflow-wrap: anywhere; }
 .panel-close { font-size: 18px; padding: 0; flex-shrink: 0; }
 .panel-meta { color: var(--muted-ink); margin: 8px 0 16px; }
-.panel-hero .cover { width: 100%; height: auto; aspect-ratio: 1; }
+.panel-hero { display: flex; gap: 16px; }
+.panel-hero img { cursor: grab; }
+.panel-hero img:active { cursor: grabbing; }
+.hero-side { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+.hero-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: auto; }
 .panel-actions { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 16px 0 12px; }
-.album-name { color: var(--muted-ink); font-size: 13px; }
+.album-name { color: var(--muted-ink); font-size: 13px; line-height: 1.4; overflow-wrap: anywhere; }
 #sidePanel .groupbox { padding: 20px 14px 12px; margin: 24px 0; }
 .groupbox > .song-row { padding-left: 4px; padding-right: 4px; }
+
+.set-by-hand { font-size: 13px; margin-bottom: 12px; }
 
 /* meters */
 .panel-meter-group + .panel-meter-group { margin-top: 16px; }
