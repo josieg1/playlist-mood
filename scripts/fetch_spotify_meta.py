@@ -1,7 +1,10 @@
 """Fetch album art + link metadata for every track via Spotify's Web API (Client Credentials).
 Reads SPOTIFY_CLIENT_ID / SPOTIFY_CLIENT_SECRET from the environment (or spotify_creds.json for local use).
 Writes data/spotify_meta.json keyed by track id. Resumable: skips ids already cached."""
-import json, os, sys, time, requests, pandas as pd
+import json, os, sys, time, requests
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+MAX_WAIT = 120  # seconds; a longer Retry-After means the daily quota is spent, so stop and resume later
 
 def creds():
     cid, sec = os.environ.get("SPOTIFY_CLIENT_ID"), os.environ.get("SPOTIFY_CLIENT_SECRET")
@@ -19,8 +22,8 @@ def pick(images, want):
     best = min(images, key=lambda i: abs((i.get("width") or 0) - want))
     return best["url"]
 
-def main(pickle_path, out_path):
-    ids = sorted({u.split(":")[-1] for u in pd.read_pickle(pickle_path)["Track URI"].dropna()})
+def main(data_path, out_path):
+    ids = sorted({t["id"] for t in json.load(open(data_path))["tracks"] if t.get("id")})
     cache = json.load(open(out_path)) if os.path.exists(out_path) else {}
     todo = [i for i in ids if i not in cache]
     print(len(ids), "tracks;", len(todo), "to fetch", flush=True)
@@ -30,7 +33,9 @@ def main(pickle_path, out_path):
         for attempt in range(6):
             r = requests.get("https://api.spotify.com/v1/tracks", params={"ids": ",".join(chunk)}, headers=H, timeout=30)
             if r.status_code == 429:
-                time.sleep(int(r.headers.get("Retry-After", "5")) + 1); continue
+                wait = int(r.headers.get("Retry-After", "5")) + 1
+                if wait > MAX_WAIT: sys.exit(f"rate limited for {wait / 3600:.1f} hours; run again after that")
+                time.sleep(wait); continue
             if r.status_code == 401: H = {"Authorization": "Bearer " + token()}; continue
             break
         if r.status_code != 200:
@@ -51,4 +56,4 @@ def main(pickle_path, out_path):
     print("done; missing covers:", len(miss), miss[:10])
 
 if __name__ == "__main__":
-    main(sys.argv[1], sys.argv[2])
+    main(os.path.join(ROOT, "data/mood_data.json"), os.path.join(ROOT, "data/spotify_meta.json"))

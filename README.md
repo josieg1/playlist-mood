@@ -38,7 +38,7 @@ Exportify CSVs ──► scripts/pipeline.py ──► scripts/export_data.py �
 
 ```
 export SPOTIFY_CLIENT_ID=...  SPOTIFY_CLIENT_SECRET=...
-python3 scripts/fetch_spotify_meta.py <dataset.pkl> data/spotify_meta.json
+python3 scripts/fetch_spotify_meta.py
 python3 scripts/build_site.py
 ```
 
