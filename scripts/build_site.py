@@ -1,4 +1,4 @@
-"""Assemble the single-file site: src/style.css + src/body.html + data + src/icons.js + src/app.js -> index.html"""
+"""Assemble the single-file site: src/style.css + src/body.html + data + src/icons.js + src/app.js + src/lyrics.js -> index.html"""
 import json, os, sys
 root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 rd = lambda p: open(os.path.join(root, p), encoding="utf-8").read()
@@ -11,6 +11,9 @@ def artist_text(raw):
     names = list(dict.fromkeys(a.strip() for a in raw.split(";") if a.strip()))
     members = {m for n in names if " & " in n for m in n.split(" & ")}
     return ", ".join(n for n in names if n not in members)
+lengths = json.loads(rd("data/track_lengths.json"))
+# What the lyrics lookup needs: [seconds] or, for songs with several artists, [seconds, lead artist].
+lookup = {t["id"]: [lengths[t["id"]]] + ([t["artist"].split(";")[0].strip()] if ";" in t["artist"] else []) for t in d["tracks"]}
 for s in songs:
     s["artist"] = artist_text(s["artist"])
 for o in json.loads(rd("data/mood_overrides.json")):
@@ -25,7 +28,7 @@ covers = {i: {k: v for k, v in {"s": m.get("cover_sm"), "c": m.get("cover"), "a"
           for i, m in meta.items() if m.get("cover")}
 j = lambda o: json.dumps(o, separators=(",", ":"), ensure_ascii=False).replace("</", "<\\/")
 data_js = (f"const TRACKS = {j(d['tracks'])};\nconst MONTHLY = {j(d['monthly'])};\n"
-           f"const DAILY = {j(d['daily'])};\nconst COVERS = {j(covers)};\n")
+           f"const DAILY = {j(d['daily'])};\nconst COVERS = {j(covers)};\nconst SONG_LOOKUP = {j(lookup)};\n")
 html = f"""<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -46,6 +49,7 @@ html = f"""<!DOCTYPE html>
 <script>
 {rd('src/icons.js')}
 {rd('src/app.js')}
+{rd('src/lyrics.js')}
 </script>
 </body>
 </html>

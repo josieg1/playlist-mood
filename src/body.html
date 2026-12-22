@@ -265,6 +265,20 @@
     </div>
   </div>
 
+  <div class="source-card">
+    <div class="source-card-top">
+      <div class="source-title">LRCLIB (Lyrics)</div>
+      <span class="source-badge active">Active</span>
+    </div>
+    <div class="source-meta">LRCLIB API (lrclib.net) &middot; free, no API key &mdash; open, community-maintained lyrics database</div>
+    <div class="source-desc">
+      Lyrics load from LRCLIB when you open them, matched by title, artist, album and song length.
+      They aren't stored on this site, and they play no part in a song's mood.
+    </div>
+    <div class="source-usedfor">Used for: the lyrics panel in each song's details.</div>
+    <a class="source-link" href="https://lrclib.net" target="_blank" rel="noopener">lrclib.net</a>
+  </div>
+
   <div class="docs-footnote">
     Where formulas make a judgment call not settled by the sources above (axis weights, the specific
     interpolation between anchor points, sector-boundary handling), that's a design choice made for this
@@ -418,4 +432,11 @@
   <div class="panel-bar"><div id="panelNav"></div><button class="btn panel-close" id="panelClose" aria-label="Close">&times;</button></div>
   <div id="panelHead"></div>
   <div id="panelBody"></div>
+  <div id="lyricsPanel" role="region" aria-labelledby="lyricsTitle">
+    <div class="lyrics-sheet">
+      <div class="panel-bar"><span class="lyrics-name" data-icon="mic">Lyrics</span><button class="btn panel-close" id="lyricsClose" aria-label="Close lyrics">&times;</button></div>
+      <div id="lyricsHead"></div>
+      <div id="lyricsBody" aria-live="polite"></div>
+    </div>
+  </div>
 </div>
