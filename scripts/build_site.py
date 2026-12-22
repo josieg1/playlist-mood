@@ -1,0 +1,37 @@
+"""Assemble the single-file site: src/style.css + src/body.html + data + src/app.js -> dist/index.html"""
+import json, os, sys
+root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+rd = lambda p: open(os.path.join(root, p), encoding="utf-8").read()
+d = json.loads(rd("data/mood_data.json"))
+meta_path = os.path.join(root, "data/spotify_meta.json")
+meta = json.load(open(meta_path)) if os.path.exists(meta_path) else {}
+covers = {i: {k: v for k, v in {"s": m.get("cover_sm"), "c": m.get("cover"), "a": m.get("album"), "u": m.get("track_url")}.items() if v}
+          for i, m in meta.items() if m.get("cover")}
+j = lambda o: json.dumps(o, separators=(",", ":"), ensure_ascii=False).replace("</", "<\\/")
+data_js = (f"const TRACKS = {j(d['tracks'])};\nconst MONTHLY = {j(d['monthly'])};\n"
+           f"const DAILY = {j(d['daily'])};\nconst COVERS = {j(covers)};\n")
+html = f"""<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Playlist Mood Timeline</title>
+<style>
+{rd('src/style.css')}
+</style>
+</head>
+<body>
+{rd('src/body.html')}
+<script>
+{data_js}</script>
+<script>
+{rd('src/app.js')}
+</script>
+</body>
+</html>
+"""
+os.makedirs(os.path.join(root, "dist"), exist_ok=True)
+out = os.path.join(root, "dist", "index.html")
+open(out, "w", encoding="utf-8").write(html)
+print(f"wrote {out} ({len(html)/1e6:.2f} MB, {len(covers)} baked covers of {len(d['tracks'])} tracks)")

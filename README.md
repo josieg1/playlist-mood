@@ -1,1 +1,54 @@
-# playlist-mood
+# Playlist Mood Timeline
+
+Every song in a day-by-day playlist, sorted into Thayer's eight moods (Happy, Exuberance, Energetic, Frantic, Anxious/Sad, Depression, Calm, Contentment) and drawn as colored pixel faces. 1,786 tracks, 413 days, March 2025 – November 2026.
+
+The interface uses the dark mode of the [ccatalog.fun design system](https://ccatalog.fun/design-system): grayscale chrome, hairline rules, square corners, dither textures. Color is reserved for the mood faces.
+
+## Run it
+
+It is a single static file. Open `dist/index.html`, or serve the folder (for example with GitHub Pages).
+
+```
+python3 scripts/build_site.py     # src/ + data/ -> dist/index.html
+```
+
+## How a song becomes a mood
+
+```
+Exportify CSVs ──► scripts/pipeline.py ──► scripts/export_data.py ──► data/mood_data.json
+                    (audio features,        (tracks / monthly / daily)        │
+                     key, genre flag)                                          ▼
+                                       data/spotify_meta.json ───────► scripts/build_site.py ──► dist/index.html
+```
+
+- `energy_axis = 0.45·Energy + 0.25·loudness + 0.20·tempo + 0.10·Danceability` (loudness and tempo normalized), mean-centered at ≈0.523.
+- `stress_axis = 0.75·(1 − Valence) + 0.25·key_severity (+ 0.30 if the artist's genres are aggression-flagged)`, capped at 1.
+- Both axes are z-scored, the angle picks one of eight 45° sectors, and the distance from center is the intensity.
+- The *How It's Weighed* and *Sources & Methodology* tabs inside the app document every constant and source (Thayer, Schubart's key characteristics, ReccoBeats, MusicBrainz).
+
+## Album covers
+
+`scripts/fetch_spotify_meta.py` batches track ids through the Spotify Web API (Client Credentials) into `data/spotify_meta.json`. It is resumable and respects `Retry-After`. Any track without a baked cover is filled in the browser from Spotify's keyless oEmbed endpoint and cached in `localStorage`.
+
+```
+export SPOTIFY_CLIENT_ID=...  SPOTIFY_CLIENT_SECRET=...
+python3 scripts/fetch_spotify_meta.py <dataset.pkl> data/spotify_meta.json
+python3 scripts/build_site.py
+```
+
+Credentials are read from the environment (or a local, git-ignored `spotify_creds.json`) and are never written into the page or the repo.
+
+## Layout
+
+| Path | What |
+| --- | --- |
+| `src/` | `style.css`, `body.html`, `app.js` — the interface |
+| `data/` | exported mood data, Spotify cover metadata, MusicBrainz genres |
+| `scripts/` | pipeline, export, id attach, cover fetch, site build |
+| `scripts/enrichment/` | one-off provenance scripts (ReccoBeats audio features, audio-file analysis, MusicBrainz genres) |
+| `dist/index.html` | the built site |
+
+## Notes
+
+- Spotify's audio-features and artist-genre endpoints are closed to new apps, so missing features came from ReccoBeats and genres from MusicBrainz.
+- The display type is Redaction 20 when installed locally; otherwise it falls back to Georgia. Red Hat Display, Text and Mono load from Google Fonts.

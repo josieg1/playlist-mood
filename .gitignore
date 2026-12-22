@@ -1,0 +1,9 @@
+# secrets — never commit
+spotify_creds.json
+.env
+*.key
+# raw exports and working files
+*.pkl
+*.csv
+__pycache__/
+.DS_Store
