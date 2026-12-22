@@ -36,7 +36,9 @@ svg { display: block; }
 :focus-visible { outline: 1px dashed var(--ink); outline-offset: 3px; }
 .mono, .hint { font-family: var(--font-mono); font-size: 12px; color: var(--muted-ink); }
 .face, .icon { flex: 0 0 auto; }
-.date { display: inline-flex; align-items: center; gap: 6px; font-family: var(--font-mono); font-size: 12px; line-height: 21px; color: var(--muted-ink); white-space: nowrap; }
+.face-edge { fill: none; }
+.pill .face-edge, .head-mood .face-edge, .mood-filter button[aria-pressed="true"] .face-edge { fill: currentColor; }
+.date { display: inline-flex; align-items: center; gap: 10px; font-family: var(--font-mono); font-size: 14px; line-height: 21px; color: var(--muted-ink); white-space: nowrap; }
 
 /* ---------- top bar ---------- */
 .topbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 64px; padding: 8px 24px; border-bottom: 1px dashed var(--ink); }
@@ -130,7 +132,7 @@ input[type="checkbox"]:checked { background: linear-gradient(45deg, transparent 
 /* ---------- covers, pills, song rows ---------- */
 .cover { display: block; flex: 0 0 auto; width: var(--cs, 48px); height: var(--cs, 48px); background: var(--desktop); }
 .cover img { display: block; width: 100%; height: 100%; object-fit: cover; }
-.pill { display: inline-flex; align-items: center; gap: 5px; padding: 2px 6px 2px 3px; border: 1px solid var(--mood); font-family: var(--font-mono); font-size: 12px; font-weight: 700; line-height: 16px; color: var(--on-mood); background: var(--mood); white-space: nowrap; }
+.pill { display: inline-flex; align-items: center; gap: 7px; padding: 2px 8px 2px 2px; border: 1px solid var(--mood); font-family: var(--font-mono); font-size: 12px; font-weight: 700; line-height: 16px; color: var(--on-mood); background: var(--mood); white-space: nowrap; }
 .song-row { display: flex; align-items: center; gap: 12px; width: 100%; padding: 8px; border-bottom: 1px dotted var(--rule-strong); }
 .song-row:last-child { border-bottom: 0; }
 .song-info { flex: 1; min-width: 0; }
@@ -190,7 +192,9 @@ input[type="checkbox"]:checked { background: linear-gradient(45deg, transparent 
 .head-mood { display: flex; align-items: center; gap: 8px; font-family: var(--font-mono); font-size: 14px; }
 .song-head .panel-title { margin-top: auto; font-size: 28px; }
 .song-head .panel-title.long { font-size: 21px; line-height: 1.15; }
-.head-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 14px; }
+.head-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 14px; padding: 10px 14px; }
+.head-foot .date { gap: 12px; font-size: 16px; color: var(--ink); }
+@media (max-width: 480px) { .head-foot { gap: 10px 8px; } .head-foot .date { gap: 10px; font-size: 14px; } }
 @media (max-width: 380px) { .song-head .cover { --cs: 112px; } .song-head .panel-title { font-size: 24px; } }
 .panel-actions { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 16px 0 12px; }
 .album-name { font-size: 13px; line-height: 1.4; overflow-wrap: anywhere; }

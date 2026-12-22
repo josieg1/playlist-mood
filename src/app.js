@@ -5,19 +5,19 @@ const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(
 let moodFilter = null; // null = every mood
 
 // ---------------------------------------------------------------
-// MOOD DEFINITIONS — pixel-art face styles for Thayer's 8 moods
+// MOOD DEFINITIONS — colors for Thayer's 8 moods
 // ---------------------------------------------------------------
 const MOOD_ORDER = ["Happy","Exuberance","Energetic","Frantic","Anxious/Sad","Depression","Calm","Contentment"];
 
 const MOOD_META = {
-  "Happy":       { color: "#FFD93D", eyebrows: "none",     eyes: "normal",       mouth: "smile" },
-  "Exuberance":  { color: "#FF9F40", eyebrows: "raised",    eyes: "wide",         mouth: "bigSmile" },
-  "Energetic":   { color: "#FF5E5E", eyebrows: "raised",    eyes: "wide",         mouth: "shoutOpen" },
-  "Frantic":     { color: "#E63950", eyebrows: "angry",     eyes: "wide",         mouth: "zigzagSharp" },
-  "Anxious/Sad": { color: "#8B5FBF", eyebrows: "sadWorry",  eyes: "worriedSmall", mouth: "wavy" },
-  "Depression":  { color: "#4A5FA5", eyebrows: "none",      eyes: "worriedSmall", mouth: "frown" },
-  "Calm":        { color: "#5DADE2", eyebrows: "none",      eyes: "chevronSoft",  mouth: "smallSmile" },
-  "Contentment": { color: "#58C48A", eyebrows: "none",      eyes: "chevronSoft",  mouth: "smile" },
+  "Happy":       { color: "#FFD93D" },
+  "Exuberance":  { color: "#FF9F40" },
+  "Energetic":   { color: "#FF5E5E" },
+  "Frantic":     { color: "#E63950" },
+  "Anxious/Sad": { color: "#8B5FBF" },
+  "Depression":  { color: "#4A5FA5" },
+  "Calm":        { color: "#5DADE2" },
+  "Contentment": { color: "#58C48A" },
 };
 
 // ---------------------------------------------------------------
@@ -90,74 +90,128 @@ function keyDetailHTML(t) {
     ${meterRow("Stress severity", t.key_severity, moodColor(mood), { composite: true })}`;
 }
 
-const EYEBROWS = {
-  none: [],
-  raised: [[0,1],[0,5]],
-  angry: [[0,1],[1,2],[1,4],[0,5]],
-  sadWorry: [[1,1],[0,2],[0,4],[1,5]],
-};
-const EYES = {
-  normal: [[2,1],[2,5]],
-  wide: [[2,1],[2,2],[2,4],[2,5]],
-  worriedSmall: [[3,1],[3,5]],
-  chevronSoft: [[2,1],[1,2],[1,4],[2,5]],
-};
-const MOUTHS = {
-  smile: [[4,1],[5,2],[5,3],[5,4],[4,5]],
-  bigSmile: [[4,1],[5,1],[5,2],[5,3],[5,4],[5,5],[4,5]],
-  shoutOpen: [[4,2],[4,3],[4,4],[5,2],[5,3],[5,4]],
-  flat: [[5,2],[5,3],[5,4]],
-  frown: [[4,2],[4,3],[4,4],[5,1],[5,5]],
-  wavy: [[5,1],[4,2],[5,3],[4,4],[5,5]],
-  zigzagSharp: [[4,1],[5,2],[4,3],[5,4],[4,5]],
-  smallSmile: [[5,2],[4,3],[5,4]],
+// Mood faces, drawn like the pixel icons: a 21-pixel grid with one-pixel lines.
+// Each row starts at the given line of the grid; "#" is ink.
+const FACE_ART = {
+  "Happy": [6,
+    "......#.......#......",
+    ".....#.#.....#.#.....",
+    "....#...#...#...#....",
+    ".....................",
+    ".....................",
+    ".....................",
+    "....#...........#....",
+    ".....#.........#.....",
+    "......##.....##......",
+    "........#####........"],
+  "Exuberance": [3,
+    ".....###.....###.....",
+    "....#...#...#...#....",
+    ".....................",
+    ".....###.....###.....",
+    ".....#.#.....#.#.....",
+    ".....###.....###.....",
+    ".....................",
+    ".....................",
+    "....#############....",
+    "....#...........#....",
+    "....#...........#....",
+    ".....#.........#.....",
+    "......##.....##......",
+    "........#####........"],
+  "Energetic": [3,
+    "....####.....####....",
+    ".....................",
+    ".....................",
+    ".....###.....###.....",
+    ".....#.#.....#.#.....",
+    ".....###.....###.....",
+    ".....................",
+    ".....................",
+    ".......#######.......",
+    ".......#.....#.......",
+    ".......#.....#.......",
+    ".......#.....#.......",
+    ".......#.....#.......",
+    ".......#######......."],
+  "Frantic": [3,
+    "...##...........##...",
+    ".....##.......##.....",
+    ".......#.....#.......",
+    ".....................",
+    "....####.....####....",
+    "....#..#.....#..#....",
+    "....#..#.....#..#....",
+    "....####.....####....",
+    ".....................",
+    ".....................",
+    "....#...#...#...#....",
+    "...#.#.#.#.#.#.#.#...",
+    "......#...#...#......"],
+  "Anxious/Sad": [4,
+    "......##.....##......",
+    "....##.........##....",
+    ".....................",
+    ".....................",
+    ".....##.......##.....",
+    ".....##.......##.....",
+    ".....................",
+    ".....................",
+    ".....................",
+    ".....##.....##.......",
+    "....#..#...#..#..#...",
+    "........###....##...."],
+  "Depression": [7,
+    "...#####.....#####...",
+    ".....##.......##.....",
+    ".....##.......##.....",
+    ".....................",
+    ".....................",
+    ".....................",
+    ".......#######.......",
+    ".....##.......##.....",
+    "....#...........#...."],
+  "Calm": [8,
+    "...#...#.....#...#...",
+    "....###.......###....",
+    ".....................",
+    ".....................",
+    ".....................",
+    ".....................",
+    ".......#.....#.......",
+    "........#####........"],
+  "Contentment": [7,
+    "....###.......###....",
+    "...#...#.....#...#...",
+    ".....................",
+    ".....................",
+    ".....................",
+    "....#...........#....",
+    ".....#.........#.....",
+    "......#########......"],
 };
 
-// Build a <g> pixel-art face for the given mood at (0,0), size x size box.
+const onMood = mood => mood === "Depression" || mood === "Anxious/Sad" ? "#fff" : "#000"; // lines and text on a mood's color
+const FACE_LINES = Object.fromEntries(MOOD_ORDER.map(m => {
+  const [top, ...rows] = FACE_ART[m];
+  return [m, rows.flatMap((row, i) => [...row.matchAll(/#+/g)].map(r => `M${r.index} ${top + i}h${r[0].length}v1h-${r[0].length}z`)).join("")];
+}));
+
+// The face as SVG shapes, size x size. Lines are always whole pixels: the drawing is 21 or 42 wide,
+// and any size in between adds color around it. The edge only shows where a face sits on its own color.
+function moodFaceShapes(mood, size) {
+  const scale = Math.max(1, Math.floor(size / 21)), pad = Math.floor((size - 21 * scale) / 2), s = size;
+  return `<path fill="${MOOD_META[mood].color}" d="M0 0h${s}v${s}h-${s}z"/>
+    <path class="face-edge" d="M0 0h${s}v${scale}h-${s}zM0 ${s - scale}h${s}v${scale}h-${s}zM0 0h${scale}v${s}h-${scale}zM${s - scale} 0h${scale}v${s}h-${scale}z"/>
+    <path fill="${onMood(mood)}" transform="translate(${pad} ${pad}) scale(${scale})" d="${FACE_LINES[mood]}"/>`;
+}
 function moodFaceGroup(mood, size) {
-  const meta = MOOD_META[mood] || MOOD_META["Happy"];
   const g = document.createElementNS(svgNS, "g");
-  const unit = size / 7;
-
-  const bg = document.createElementNS(svgNS, "rect");
-  bg.setAttribute("x", 0); bg.setAttribute("y", 0);
-  bg.setAttribute("width", size); bg.setAttribute("height", size);
-  bg.setAttribute("fill", meta.color);
-  bg.setAttribute("stroke", "#000000");
-  bg.setAttribute("stroke-width", Math.max(0.5, size * 0.03));
-  g.appendChild(bg);
-
-  const pixels = [
-    ...(EYEBROWS[meta.eyebrows] || []),
-    ...(EYES[meta.eyes] || []),
-    ...(MOUTHS[meta.mouth] || []),
-  ];
-  pixels.forEach(([row, col]) => {
-    const px = document.createElementNS(svgNS, "rect");
-    px.setAttribute("x", col * unit);
-    px.setAttribute("y", row * unit);
-    px.setAttribute("width", unit);
-    px.setAttribute("height", unit);
-    px.setAttribute("fill", "#141414");
-    g.appendChild(px);
-  });
+  g.innerHTML = moodFaceShapes(mood, size);
   return g;
 }
-
-// Small HTML (non-SVG) version for tooltips / legend, built as an inline SVG string
 function moodFaceHTML(mood, size) {
-  const meta = MOOD_META[mood] || MOOD_META["Happy"];
-  const unit = size / 7;
-  let rects = `<rect x="0" y="0" width="${size}" height="${size}" fill="${meta.color}" stroke="#000000" stroke-width="${Math.max(0.5,size*0.03)}"/>`;
-  const pixels = [
-    ...(EYEBROWS[meta.eyebrows] || []),
-    ...(EYES[meta.eyes] || []),
-    ...(MOUTHS[meta.mouth] || []),
-  ];
-  pixels.forEach(([row, col]) => {
-    rects += `<rect x="${col*unit}" y="${row*unit}" width="${unit}" height="${unit}" fill="#141414"/>`;
-  });
-  return `<svg class="face" aria-hidden="true" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" shape-rendering="crispEdges">${rects}</svg>`;
+  return `<svg class="face" aria-hidden="true" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" shape-rendering="crispEdges">${moodFaceShapes(mood, size)}</svg>`;
 }
 
 // =================================================================
@@ -300,9 +354,8 @@ panelHead.addEventListener("dragstart", e => {
   e.dataTransfer.effectAllowed = "copy";
 });
 // Mood label filled with the mood's color; the two darkest moods take white text.
-const onMood = mood => mood === "Depression" || mood === "Anxious/Sad" ? "#fff" : "#000";
 function moodPill(mood) {
-  return `<span class="pill" style="--mood:${moodColor(mood)};--on-mood:${onMood(mood)}">${moodFaceHTML(mood, 14)}${mood}</span>`;
+  return `<span class="pill" style="--mood:${moodColor(mood)};--on-mood:${onMood(mood)}">${moodFaceHTML(mood, 21)}${mood}</span>`;
 }
 const icon = name => `<svg class="icon" aria-hidden="true" width="21" height="21" viewBox="0 0 32 32">${ICONS[name]}</svg>`;
 const dateHTML = text => `<span class="date">${icon("calendar")}${text}</span>`;
@@ -336,7 +389,7 @@ const FEATURE_AVG = Object.fromEntries(["energy", "norm_loudness", "norm_tempo",
 const ENERGY_CENTER = 0.5 + (mean("energy_axis") - 0.5) / 4; // same center the scoring uses
 const energyColor = (v, middle) => moodColor(v >= middle ? "Energetic" : "Calm");
 const stressColor = v => moodColor(v >= 0.5 ? "Anxious/Sad" : "Happy");
-const leanNote = (...pairs) => `<div class="lean">${pairs.map(([label, mood]) => `<span>${moodFaceHTML(mood, 14)}${label}</span>`).join("")}</div>`;
+const leanNote = (...pairs) => `<div class="lean">${pairs.map(([label, mood]) => `<span>${moodFaceHTML(mood, 21)}${label}</span>`).join("")}</div>`;
 
 // Background notes fold into the information icon at the corner of their box.
 const infoNote = (label, text) => `<details class="info"><summary aria-label="${label}">${icon("info")}</summary><p>${text}</p></details>`;
@@ -452,7 +505,7 @@ function renderIconChart() {
   const H = plotHeight + M.top + M.bottom, base = M.top + plotHeight;
   const pxDay = (W - M.left - M.right) / span(), end = viewStart + span() * DAY;
   const X = ms => M.left + (ms - viewStart) / DAY * pxDay, Y = v => base - v * plotHeight;
-  const face = pxDay < 5 ? 5 : Math.round(Math.max(14, Math.min(26, pxDay * 1.5)));
+  const face = pxDay < 5 ? 5 : 21;
   svg.setAttribute("width", W); svg.setAttribute("height", H); svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
 
   let grid = "", stems = "", faces = "", ticks = "";
@@ -522,7 +575,7 @@ function drawPick() {
   const p = picked && points.find(q => q.t === picked);
   if (!layer) return;
   if (!p) { layer.innerHTML = ""; return; }
-  const s = 30, y = Math.max(s / 2 + 3, p.y);
+  const s = 42, y = Math.max(s / 2 + 3, p.y);
   layer.innerHTML = `<line x1="${p.x}" x2="${p.x}" y1="${M.top + plotHeight}" y2="${p.y}" stroke="#f5f5f5" stroke-width="2"/>
     <rect x="${p.x - s / 2 - 3}" y="${y - s / 2 - 3}" width="${s + 6}" height="${s + 6}" fill="#000" stroke="#f5f5f5" stroke-width="2"/>`;
   const g = moodFaceGroup(p.t.mood, s);
@@ -711,7 +764,7 @@ const dayTip = key => {
   const d = DAILY[key];
   return `${moodPill(d.mood)}<div class="t-track">${niceDay(key)}</div>
     <div class="t-date">${plural(d.count, "song")}, average valence ${d.avg_valence.toFixed(2)}</div>
-    ${d.songs.slice(0, 5).map(s => `<div class="t-song-row">${moodFaceHTML(s.mood, 16)}<span>${esc(s.track)}</span></div>`).join("")}
+    ${d.songs.slice(0, 5).map(s => `<div class="t-song-row">${moodFaceHTML(s.mood, 21)}<span>${esc(s.track)}</span></div>`).join("")}
     ${d.count > 5 ? `<div class="t-date">+ ${d.count - 5} more</div>` : ""}`;
 };
 calGrid.addEventListener("pointermove", e => { const c = cellOf(e); if (c && e.pointerType !== "touch") showTooltip(e, dayTip(c.dataset.day)); else hideTooltip(); });
@@ -826,7 +879,7 @@ function updateHead(songCount) {
     sub.textContent = "";
     return;
   }
-  title.innerHTML = moodFilter ? `${moodFaceHTML(moodFilter, 48)}${moodFilter}` : "All songs";
+  title.innerHTML = moodFilter ? `${moodFaceHTML(moodFilter, 42)}${moodFilter}` : "All songs";
   const month = d => d.toLocaleDateString("en-US", { month: "short", year: "numeric", timeZone: "UTC" });
   const days = Object.values(DAILY).filter(d => !moodFilter || d.mood === moodFilter).length;
   const count = currentView === "calendar"
@@ -935,7 +988,7 @@ function renderMoodWheelDiagram() {
     const angle = -(i * 45) * Math.PI / 180; // starts at Stress (right), runs counter-clockwise
     const lx = cx + (r * 0.72) * Math.cos(angle);
     const ly = cy + (r * 0.72) * Math.sin(angle);
-    html += `<g transform="translate(${lx - 9},${ly - 15})">${moodFaceHTML(mood, 18)}</g><text x="${lx}" y="${ly + 13}" font-size="11" font-weight="700" fill="#f5f5f5" text-anchor="middle">${mood}</text>`;
+    html += `<g transform="translate(${Math.round(lx - 10.5)},${Math.round(ly - 18)})">${moodFaceHTML(mood, 21)}</g><text x="${lx}" y="${ly + 13}" font-size="11" font-weight="700" fill="#f5f5f5" text-anchor="middle">${mood}</text>`;
   });
   // outer circle
   html += `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="#555555" stroke-width="1.5"/>`;
@@ -973,7 +1026,7 @@ document.getElementById("stats").innerHTML = `
     <dt>Songs</dt><dd>${TRACKS.length.toLocaleString("en-US")}</dd>
     <dt>Days logged</dt><dd>${Object.keys(DAILY).length}</dd>
     <dt>Avg valence</dt><dd>${overallAvg.toFixed(3)}</dd>
-    <dt>Top mood</dt><dd>${moodFaceHTML(topMood, 16)}${topMood}</dd>
+    <dt>Top mood</dt><dd>${moodFaceHTML(topMood, 21)}${topMood}</dd>
   </dl>
   ${glanceSong("Lowest valence", saddest, "glanceLow")}${glanceSong("Highest valence", happiest, "glanceHigh")}`;
 document.getElementById("glanceLow").addEventListener("click", () => openTrack(saddest));
