@@ -86,6 +86,8 @@ async function loadLyrics(t) {
   lyricsBody.innerHTML = `<p class="lyrics-wait">Looking for the lyrics<span aria-hidden="true"></span></p>`;
   const timer = setTimeout(() => load.abort(), 20000);
   try {
+    await new Promise(r => setTimeout(r, 250)); // skipping quickly through songs shouldn't ask for every one
+    if (load !== lyricsLoad) return;
     const found = await findLyrics(t, load.signal);
     if (load !== lyricsLoad) return;
     lyricsFound.set(t.id, found);
