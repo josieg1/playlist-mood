@@ -1,0 +1,415 @@
+<header class="topbar">
+  <a class="brand" href="#" id="brandLink"><span id="brandFace" aria-hidden="true"></span>Playlist Mood</a>
+  <nav class="topnav" aria-label="About this chart">
+    <button id="btnDocsView" class="textlink">Sources</button>
+    <button id="btnWeightsView" class="textlink">How it's weighed</button>
+  </nav>
+</header>
+
+<div class="layout">
+<section class="rail-moods" aria-label="Filter by mood">
+  <div class="groupbox">
+    <h2 class="groupbox-label">Moods</h2>
+    <div id="moodFilter" class="mood-filter"></div>
+  </div>
+</section>
+
+<section class="rail-stats" aria-label="At a glance">
+  <div class="groupbox dotted">
+    <h2 class="groupbox-label">At a glance</h2>
+    <div id="stats"></div>
+  </div>
+</section>
+
+<main>
+<div class="view-head">
+  <h1 id="viewTitle"></h1>
+  <p id="viewSub" class="view-sub" aria-live="polite"></p>
+</div>
+
+<div class="choice-group" id="viewSwitch" role="group" aria-label="View">
+  <button id="btnIconView">Timeline</button>
+  <button id="btnCalendarView">Calendar</button>
+  <button id="btnSongsView">Songs</button>
+</div>
+
+<!-- ========== TIMELINE VIEW ========== -->
+<div id="iconView">
+  <div class="controls">
+    <div class="choice-group small" id="spanSwitch" role="group" aria-label="Dates on screen">
+      <button data-span="30">Month</button><button data-span="90">3 months</button><button data-span="180">6 months</button><button data-span="">All</button>
+    </div>
+    <label for="metricSelect">Height
+    <select id="metricSelect" class="metric-select">
+      <option value="research_valence" selected>Research valence</option>
+      <option value="valence">Spotify valence</option>
+      <option value="happiness_score">Happiness score</option>
+    </select></label>
+    <label class="check"><input type="checkbox" id="toggleAvg" checked> Monthly average</label>
+  </div>
+  <div class="range-bar">
+    <button class="btn" id="rangeBack" aria-label="Earlier">&larr;<span> Earlier</span></button>
+    <p><strong id="rangeText"></strong> <span class="mono" id="rangeCount"></span></p>
+    <button class="btn" id="rangeOn" aria-label="Later"><span>Later </span>&rarr;</button>
+  </div>
+  <div class="chart-wrap">
+    <svg id="chart" tabindex="0" role="application" aria-label="Songs by date added and mood score. Left and right arrows move between songs, Enter opens one."></svg>
+  </div>
+  <div class="overview-wrap"><svg id="overview" aria-hidden="true"></svg></div>
+  <p class="hint">Drag the frame to any date. Pick a song to open it.</p>
+  <p id="chartStatus" class="sr-only" aria-live="polite"></p>
+</div>
+
+<!-- ========== CALENDAR VIEW ========== -->
+<div id="calendarView">
+  <div class="controls">
+    <div class="choice-group small" id="yearSwitch" role="group" aria-label="Year"></div>
+    <span class="hint">Each face is that day's average mood.</span>
+  </div>
+  <div id="calGrid"></div>
+</div>
+
+<!-- ========== SONGS VIEW ========== -->
+<div id="songsView">
+  <div class="controls">
+    <input type="search" id="songSearch" class="field" placeholder="Search songs or artists" aria-label="Search songs or artists">
+    <label for="songSort">Order
+    <select id="songSort" class="metric-select">
+      <option value="new" selected>Newest first</option>
+      <option value="old">Oldest first</option>
+      <option value="intense">Strongest mood first</option>
+    </select></label>
+    <div class="choice-group small" role="group" aria-label="Layout">
+      <button id="layoutGrid">Grid</button><button id="layoutList">List</button>
+    </div>
+  </div>
+  <div id="songResults"></div>
+  <div class="pager" id="songPager"></div>
+</div>
+
+<!-- ========== SOURCES & METHODOLOGY VIEW ========== -->
+<div id="docsView">
+  <div class="docs-intro">
+    Every song in this chart passes through a small pipeline: raw Spotify audio features &rarr;
+    Energy axis + Stress axis &rarr; one of Thayer's 8 moods + a continuous research-valence score.
+    Each stage below is backed by a specific source, with exactly what it contributed and where
+    that shows up in the app.
+  </div>
+
+  <div class="source-card">
+    <div class="source-card-top">
+      <div class="source-title">Thayer's Mood Model &amp; the Intensity/Timbre/Pitch/Rhythm table</div>
+      <span class="source-badge active">Active</span>
+    </div>
+    <div class="source-meta">Tufts Electrical &amp; Computer Engineering Design Handbook &middot; "Music Mood Classification" &middot; Michael Nuzzolo, 2015 &middot; citing Bhat et al., 2014</div>
+    <div class="source-desc">
+      Describes psychologist Robert Thayer's two-axis model (Energy: calm&harr;energetic, Stress: happy&harr;anxious/sad)
+      and the resulting 8 mood categories, plus a correlation table linking each mood to relative levels of
+      Intensity, Timbre, Pitch, and Rhythm.
+    </div>
+    <div class="source-usedfor">
+      Used for:
+      <ul>
+        <li>Defining the 8 moods themselves (Happy, Exuberance, Energetic, Frantic, Anxious/Sad, Depression, Calm, Contentment)</li>
+        <li>The Energy axis formula &mdash; weighting Spotify's Energy, Loudness, Tempo, and Danceability, based on the paper's Intensity/Rhythm/Timbre correlates</li>
+        <li>Using Valence as the primary Stress-axis signal, since the paper identifies pitch as the strongest predictor of that axis, and Valence is the closest thing Spotify exposes to it</li>
+        <li>The 8-point research-valence anchor scale (Timeline spike height) &mdash; derived from the paper's Table 2 mean-pitch values per mood, normalized 0&ndash;1</li>
+      </ul>
+    </div>
+    <a class="source-link" href="https://sites.tufts.edu/eeseniordesignhandbook/2015/music-mood-classification/" target="_blank" rel="noopener">sites.tufts.edu &rarr; Music Mood Classification</a>
+  </div>
+
+  <div class="source-card">
+    <div class="source-card-top">
+      <div class="source-title">Original mood-model diagram &amp; correlation table</div>
+      <span class="source-badge active">Active</span>
+    </div>
+    <div class="source-meta">Josie's reference images, from the start of the project</div>
+    <div class="source-desc">
+      The quadrant diagram (Exuberance / Anxious-Frantic / Contentment / Depression around Energy &amp; Stress axes)
+      and the Mood/Intensity/Timbre/Pitch/Rhythm table were the direct visual starting point for the whole
+      classification system, before the underlying research was pulled in to source them properly.
+    </div>
+    <div class="source-usedfor">
+      Used for: the original 8-mood octant layout and axis labels that everything else was built around.
+    </div>
+  </div>
+
+  <div class="source-card">
+    <div class="source-card-top">
+      <div class="source-title">Schubart's Key Characteristics (1806)</div>
+      <span class="source-badge active">Active</span>
+    </div>
+    <div class="source-meta">Christian Friedrich Daniel Schubart, "Ideen zu einer &Auml;sthetik der Tonkunst" (1806) &middot; translated by Rita Steblin, "A History of Key Characteristics in the 18th and Early 19th Centuries" (UMI Research Press, 1983)</div>
+    <div class="source-desc">
+      An 18th-century treatise assigning a distinct emotional character to each of the 24 major and minor keys
+      &mdash; e.g. F minor described in terms of deep depression and funereal lament, versus A minor described as
+      tender and mild. Notably, not every major key reads as simply "happy" in this framework: Ab major is
+      described in funereal terms ("key of the grave"), and B major as turbulent (wild passions, rage, despair).
+      A traditional/historical framework, not a controlled modern study.
+    </div>
+    <div class="source-usedfor">
+      Used for:
+      <ul>
+        <li>A per-key severity score (0.05&ndash;0.95) for all 24 major and minor keys, replacing a flat binary major/minor flag in the Stress axis</li>
+        <li>The one-line key descriptions shown in each song's Key Wheel breakdown</li>
+      </ul>
+    </div>
+    <a class="source-link" href="https://legacy.wmich.edu/mus-theo/courses/keys.html" target="_blank" rel="noopener">legacy.wmich.edu &rarr; Affective Key Characteristics</a>
+  </div>
+
+  <div class="source-card">
+    <div class="source-card-top">
+      <div class="source-title">Spotify Web API &mdash; Audio Features</div>
+      <span class="source-badge active">Active</span>
+    </div>
+    <div class="source-meta">Spotify Web API documentation &middot; exported per-track via an Exportify-style CSV</div>
+    <div class="source-desc">
+      The foundational per-song data: Valence, Energy, Loudness, Tempo, Danceability, Mode, Key, Acousticness,
+      and Added At timestamps for all 1,786 tracks across 21 months.
+    </div>
+    <div class="source-usedfor">
+      Used for: literally everything downstream &mdash; every axis, mood, and chart in this app starts from these columns.
+    </div>
+  </div>
+
+  <div class="source-card">
+    <div class="source-card-top">
+      <div class="source-title">MusicBrainz + AcousticBrainz (pitch_salience, tuning_frequency)</div>
+      <span class="source-badge pending">Prepared &middot; not yet integrated</span>
+    </div>
+    <div class="source-meta">MusicBrainz Web Service API &middot; AcousticBrainz frozen dataset (data collection stopped Feb 2022)</div>
+    <div class="source-desc">
+      A free source of real low-level acoustic features (via Essentia analysis) for tracks matched by MusicBrainz ID,
+      including pitch_salience &mdash; the closest available real signal to a literal pitch measurement, since
+      neither Spotify nor any current live API exposes raw pitch in Hz.
+    </div>
+    <div class="source-usedfor">
+      Status: a local enrichment script (<code>stress_axis_enrichment.py</code>) was built to fetch this data,
+      but it requires you to run it locally (rate-limited, ~30&ndash;45+ min for this playlist) and upload the
+      result back &mdash; it is not currently affecting any weights in the live chart.
+    </div>
+    <a class="source-link" href="https://acousticbrainz.readthedocs.io/" target="_blank" rel="noopener">acousticbrainz.readthedocs.io</a>
+  </div>
+
+  <div class="source-card">
+    <div class="source-card-top">
+      <div class="source-title">ReccoBeats (Danceability, Energy, Key, Loudness, Mode, Speechiness, Acousticness, Instrumentalness, Liveness, Valence, Tempo)</div>
+      <span class="source-badge active">Active &middot; November 2026 onward</span>
+    </div>
+    <div class="source-meta">ReccoBeats API (api.reccobeats.com) &middot; free, no API key &mdash; built as a drop-in replacement for Spotify's audio-features endpoint</div>
+    <div class="source-desc">
+      Spotify deprecated the audio-features endpoint for new developer apps in November 2024, and tightened access
+      further in a February 2026 crackdown. Exportify's exports used this endpoint under the hood through October
+      2026, but November's export came back with none of these fields. ReccoBeats serves "Spotify-style" audio
+      features for a track looked up by its Spotify ID, so it's used as the replacement source from November 2026
+      forward. These are not Spotify's original numbers &mdash; nobody outside Spotify has those anymore &mdash; they're
+      a separate service's estimates in the same units and scale.
+    </div>
+    <div class="source-usedfor">
+      Used for: every audio-feature input to the Energy and Stress axes, exactly as Spotify's own fields were used
+      for all prior months. 42 of November 2026's 57 tracks matched ReccoBeats' catalog directly. The remaining 15
+      &mdash; mostly brand-new 2026 releases not yet in ReccoBeats' catalog &mdash; were filled via ReccoBeats' separate
+      Audio Analysis endpoint, which extracts features directly from each track's 30-second Spotify preview clip
+      instead of a catalog lookup. That endpoint doesn't return Key or Mode, so those 15 tracks fall back to the
+      dataset's average key severity instead of a specific key reading (flagged in each track's detail panel).
+      Neither ReccoBeats path returns genre tags, which is why November's genre data comes from MusicBrainz instead
+      (see below).
+    </div>
+    <a class="source-link" href="https://reccobeats.com" target="_blank" rel="noopener">reccobeats.com</a>
+  </div>
+
+  <div class="source-card">
+    <div class="source-card-top">
+      <div class="source-title">MusicBrainz (Genres &mdash; November 2026 artists)</div>
+      <span class="source-badge active">Active &middot; November 2026 onward</span>
+    </div>
+    <div class="source-meta">MusicBrainz Web Service API (musicbrainz.org) &middot; free, no API key &mdash; open, community-maintained music encyclopedia</div>
+    <div class="source-desc">
+      Spotify's Get Artist genres field &mdash; which every prior month relied on &mdash; has been progressively stripped
+      from the API for any app without legacy "extended mode" access; a direct test against MCR, Muse, and Radiohead
+      confirmed it now returns no genre data at all. Two other candidates were ruled out first: Last.fm began
+      requiring a Pro subscription for API keys on December 1, 2026, and SoundStat's single-label genre classifier
+      (also tested directly) returned implausible calls like "indie pop" for My Chemical Romance's "Mama."
+      MusicBrainz's community-voted, multi-tag genre lists matched the vocabulary this tool's genre-aggression flag
+      was built around, so it's used as the replacement source.
+    </div>
+    <div class="source-usedfor">
+      Used for: the Genres field for all November 2026 artists, feeding the same genre-aggression flag used in every
+      prior month. 44 of 50 unique November artists resolved to real tag data (some matches needed manual
+      disambiguation &mdash; MusicBrainz's search returned an unrelated "Faith and the Muse" before the actual band
+      Muse, for instance). The remaining 6 &mdash; mostly minor/featured credits like "triple j" (an Australian radio
+      segment, not a band) &mdash; have no tags in MusicBrainz and fall back to the same no-genre-data handling used
+      for the ~35% of pre-November tracks with blank genre fields.
+    </div>
+    <a class="source-link" href="https://musicbrainz.org" target="_blank" rel="noopener">musicbrainz.org</a>
+  </div>
+
+  <div class="source-card">
+    <div class="source-card-top">
+      <div class="source-title">Genre-based aggression flag (Spotify Genres metadata)</div>
+      <span class="source-badge active">Active</span>
+    </div>
+    <div class="source-meta">Spotify Web API &middot; Genres field (artist-level) &middot; informed by Eerola &amp; Vuoskoski-style genre/emotion research showing genre explains only ~16% of valence variance across mixed datasets</div>
+    <div class="source-desc">
+      Neither the key-severity weight nor Acousticness could fix aggressive, high-energy tracks written in
+      musically "positive" keys (e.g. Nine Inch Nails' "Head Like A Hole," A major). The literature's caution
+      against broad genre-to-valence models was taken seriously &mdash; instead of a general model, a narrow,
+      specific keyword flag was built and tested only against known problem cases, not assumed to generalize.
+    </div>
+    <div class="source-usedfor">
+      Used for: a flat +0.30 nudge to the Stress axis when a track's genre tags include specific
+      aggression-coded families (metal, industrial, hardcore, doom, nu metal, and similar) &mdash; capped at 1.0,
+      no-op for the ~35% of tracks with no genre data. Validated against 3 known blind-spot tracks (all fixed)
+      with a low false-positive rate after keyword tuning.
+    </div>
+  </div>
+
+  <div class="docs-footnote">
+    Where formulas make a judgment call not settled by the sources above (axis weights, the specific
+    interpolation between anchor points, sector-boundary handling), that's a design choice made for this
+    chart, not a claim from the literature &mdash; flagged here for transparency rather than presented as research.
+    One exception: the axis equalization step (Stress axis divided by its own standard deviation, same for
+    Energy, before computing angle) is a statistical correction for unequal variance between the two axes,
+    not an editorial choice &mdash; see "How It's Weighed" for details.
+  </div>
+</div>
+
+<!-- ========== HOW IT'S WEIGHED VIEW ========== -->
+<div id="weightsView">
+  <div class="docs-intro">
+    Every song's mood comes from two numbers &mdash; an Energy axis and a Stress axis, each squeezed
+    into a 0&ndash;1 scale &mdash; built from a weighted mix of raw Spotify features. This page shows
+    exactly how much each input counts, how wildly-different raw units get folded into that same
+    0&ndash;1 scale, and how the final (Energy, Stress) point turns into one of 8 moods.
+  </div>
+
+  <div class="weight-section">
+    <div class="weight-section-title">1. Pipeline overview</div>
+    <div class="pipeline-row" id="pipelineDiagram"></div>
+  </div>
+
+  <div class="weight-section">
+    <div class="weight-section-title">2. Energy axis &mdash; what it's made of</div>
+    <div class="weight-bar" id="energyWeightBar"></div>
+    <div class="weight-formula">Energy axis = 0.45&middot;Energy + 0.25&middot;Loudness + 0.20&middot;Tempo + 0.10&middot;Danceability</div>
+  </div>
+
+  <div class="weight-section">
+    <div class="weight-section-title">3. Stress axis &mdash; what it's made of</div>
+    <div class="weight-bar" id="stressWeightBar"></div>
+    <div class="weight-formula">Stress axis = 0.75&middot;(1&minus;Valence) + 0.25&middot;Key severity, then +0.30 if genre-flagged aggressive (capped at 1.0)</div>
+    <div class="weight-subnote">
+      Updated from an initial 0.85/0.15 split after testing against real listening judgments (see note below).
+      That 25% isn't fixed &mdash; it scales with which of the 24 specific keys the song is in
+      (Schubart severity 0.05&ndash;0.95), so the real swing ranges from about 1.3% to 23.75% of the total axis:
+    </div>
+    <div class="key-range-bar" id="keyRangeBar"></div>
+    <div class="weight-limitation-note">
+      <strong>Resolved via a new signal:</strong> the blind spot below was real, and neither
+      raising the key weight nor Acousticness could fix it. The fix came from a source outside the audio
+      features entirely &mdash; Spotify's <code>Genres</code> metadata. Tracks whose genre tags include specific
+      aggression-coded families (metal, industrial, hardcore, doom, nu metal, etc.) get a flat +0.30 nudge to
+      Stress axis. This is deliberately narrow, not a general "genre predicts mood" model &mdash; a 2020 study
+      found genre explains only ~16% of valence variance across 9 datasets, so a broad genre-to-valence model
+      would be shaky. A specific, targeted keyword flag tested much better: it correctly moved "Head Like A
+      Hole" (Nine Inch Nails), "Wretches and Kings" (Linkin Park), and "Scumbag Blues" (Them Crooked Vultures)
+      into Frantic, with only 6 borderline cases out of 1,606 tracks and a low false-positive rate after keyword
+      tuning. Coverage is capped at how many tracks have genre data (currently ~65% of the playlist); untagged
+      tracks get no adjustment.
+    </div>
+  </div>
+
+
+  <div class="weight-section">
+    <div class="weight-section-title">4. How raw features become 0&ndash;1 numbers</div>
+    <table class="norm-table">
+      <thead><tr><th>Feature</th><th>Native range</th><th>Normalization</th><th>Result</th></tr></thead>
+      <tbody>
+        <tr><td>Energy</td><td>0&ndash;1</td><td>Already 0&ndash;1 (Spotify native)</td><td>used as-is</td></tr>
+        <tr><td>Danceability</td><td>0&ndash;1</td><td>Already 0&ndash;1 (Spotify native)</td><td>used as-is</td></tr>
+        <tr><td>Valence</td><td>0&ndash;1</td><td>Already 0&ndash;1 (Spotify native)</td><td>used as 1&minus;Valence</td></tr>
+        <tr><td>Loudness</td><td>&minus;60 to 0 dB (roughly)</td><td>Min&ndash;max normalized across all 1,786 tracks</td><td>0&ndash;1</td></tr>
+        <tr><td>Tempo</td><td>&sim;40&ndash;220 BPM</td><td>Min&ndash;max normalized across all 1,786 tracks</td><td>0&ndash;1</td></tr>
+        <tr><td>Mode</td><td>Binary: 0 (minor) / 1 (major)</td><td>Looked up in the 24-key Schubart severity table</td><td>0.05&ndash;0.95</td></tr>
+        <tr><td>Key</td><td>Integer 0&ndash;11 (pitch class)</td><td>Combined with Mode &rarr; same severity lookup</td><td>0.05&ndash;0.95</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="weight-section">
+    <div class="weight-section-title">4.5. Axis equalization &mdash; a correction, not a preference</div>
+    <div class="weight-formula-note">
+      Both axes are formally 0&ndash;1 and combined with no explicit weight &mdash; the angle is just
+      <code>atan2(Energy&minus;0.5, Stress&minus;0.5)</code>. But across the actual 1,786 songs, Stress
+      swings noticeably wider than Energy (std dev 0.210 vs 0.131 &mdash; about 60% more spread), which
+      silently gave Stress more real influence over the angle than Energy ever got, despite the formula
+      treating them "equally." Before computing the angle, each axis's deviation from center is now
+      divided by its own standard deviation across the dataset, so a swing of "one typical amount" on
+      either axis carries the same weight. This is a statistical correction to a measurement bias, not
+      a subjective tuning choice like the weights above.
+    </div>
+  </div>
+
+  <div class="weight-section">
+    <div class="weight-section-title">4.6. Energy-axis centering &mdash; a second correction (added 2026-12-15)</div>
+    <div class="weight-formula-note">
+      The axis-equalization fix above handled unequal <em>spread</em> between the two axes, but left a
+      second, separate bias unaddressed: both axes were centered at a fixed 0.5 before computing angle,
+      on the assumption that 0.5 is "neutral." That's roughly true for Stress axis (actual dataset mean
+      0.463), but Energy axis's real mean across the full playlist runs noticeably higher &mdash; around
+      0.59 &mdash; because this playlist's raw Energy/Loudness/Tempo/Danceability skew upbeat overall.
+      Centering Energy at 0.5 meant a song that was actually <em>below</em> the playlist's real energy
+      average, but still above the arbitrary 0.5 mark, got pulled toward the "energetic" half of the
+      wheel anyway &mdash; since Energy axis's narrower spread (see 4.5) amplifies even a small deviation
+      from 0.5 into a disproportionately large angle swing. In practice this misclassified a batch of
+      mid-tempo, melancholy tracks (Aimee Mann's "Rainy Days and Mondays," Jethro Tull's "Locomotive
+      Breath," The Verve's "Lucky Man," Coldplay's "A Rush of Blood to the Head," and similar) as Frantic,
+      when they're closer to Anxious/Sad or Depression in character.
+    </div>
+    <div class="weight-formula-note">
+      Fix: Energy axis's z-score center is pulled a quarter of the way from 0.5 toward the dataset's
+      true Energy-axis mean, recomputed from the full dataset the same way the axis-equalization
+      standard deviations are. A quarter-correction was chosen empirically &mdash; it was tested against
+      a full sweep from no correction to full mean-centering; a half or full correction caught a couple
+      more edge cases but started wrongly flipping clearly-upbeat songs the other way (e.g. pulling
+      "I Love You, Honeybear" into Frantic, or "I Just Called To Say I Love You" out of Exuberance),
+      while a quarter-correction fixed the melancholy-labeled-Frantic cases cleanly with well-behaved,
+      adjacent-sector-only collateral change (13.5% of tracks overall). Like the axis-equalization step,
+      this centering value is a statistical property of the dataset re-derived each time new months are
+      added, not a fixed constant.
+    </div>
+  </div>
+
+  <div class="weight-section">
+    <div class="weight-section-title">5. From (Energy, Stress) to a mood</div>
+    <div class="mood-wheel-explainer">
+      <div id="moodWheelDiagram"></div>
+      <div class="mood-wheel-text">
+        <p>Both axes land somewhere in a 0&ndash;1 &times; 0&ndash;1 square. Re-centered on (0.5, 0.5), that
+        point has an <strong>angle</strong> (0&ndash;360&deg;) and a <strong>magnitude</strong> (distance from center).</p>
+        <ul>
+          <li><strong>Angle</strong> &rarr; rounded to the nearest of 8 slices (45&deg; each) &rarr; picks the mood</li>
+          <li><strong>Magnitude</strong> &rarr; scaled 0&ndash;1 &rarr; becomes the song's <em>intensity</em> (how strongly it embodies that mood vs. sitting near neutral)</li>
+          <li>The same angle is separately used to interpolate between the Table&nbsp;2 pitch anchors &rarr; the continuous <em>research valence</em> (0&ndash;1) used as spike height on Timeline</li>
+        </ul>
+        <p class="mood-wheel-footnote">So however many inputs go in &mdash; 7 raw features, 24 keys, weighted formulas &mdash;
+        everything downstream of the axes collapses to three bounded 0&ndash;1 numbers: Energy axis, Stress axis, and intensity.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+</main>
+</div><!-- /.layout -->
+
+<div id="tooltip"></div>
+<div id="panelOverlay"></div>
+<div id="sidePanel" role="dialog" aria-modal="true" aria-labelledby="panelTitle" tabindex="-1">
+  <div class="panel-bar"><div id="panelNav"></div><button class="btn panel-close" id="panelClose" aria-label="Close">&times;</button></div>
+  <div class="panel-header">
+    <h2 class="panel-title" id="panelTitle"></h2>
+  </div>
+  <div class="panel-meta" id="panelMeta"></div>
+  <div id="panelBody"></div>
+</div>

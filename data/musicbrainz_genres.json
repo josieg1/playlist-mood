@@ -1,0 +1,725 @@
+{
+  "A$AP Rocky": {
+    "mbid": "25b7b584-d952-4662-a8b9-dd8cdfbfeb64",
+    "matched_name": "A$AP Rocky",
+    "genres": [
+      "hip hop",
+      "east coast hip hop",
+      "cloud rap",
+      "experimental hip hop",
+      "trap",
+      "hardcore hip hop",
+      "pop rap",
+      "underground hip hop"
+    ],
+    "error": null
+  },
+  "Alice In Chains": {
+    "mbid": "4bd95eea-b9f6-4d70-a36c-cfea77431553",
+    "matched_name": "Alice in Chains",
+    "genres": [
+      "grunge",
+      "alternative rock",
+      "alternative metal",
+      "acoustic rock",
+      "heavy metal",
+      "sludge metal",
+      "hard rock",
+      "rock",
+      "doom metal",
+      "stoner metal",
+      "glam metal"
+    ],
+    "error": null
+  },
+  "Amy Lee": {
+    "mbid": "7ee89158-3446-4044-bb88-0dcc4d4cd6c0",
+    "matched_name": "Amy Lee",
+    "genres": [
+      "alternative metal",
+      "gothic metal",
+      "gothic rock",
+      "symphonic metal",
+      "alternative rock",
+      "classical crossover",
+      "electronica",
+      "industrial rock",
+      "nu metal",
+      "rock"
+    ],
+    "error": null
+  },
+  "Amy Winehouse": {
+    "mbid": "unknown",
+    "matched_name": "Amy Winehouse",
+    "genres": [
+      "soul",
+      "contemporary r&b",
+      "jazz",
+      "neo soul",
+      "jazz pop",
+      "pop soul"
+    ],
+    "error": null
+  },
+  "Beck": {
+    "mbid": "309c62ba-7a22-4277-9f67-4a162526d18a",
+    "matched_name": "Beck",
+    "genres": [
+      "alternative rock",
+      "folk rock",
+      "indie rock",
+      "anti-folk",
+      "electronic",
+      "rock",
+      "singer-songwriter",
+      "alternative dance",
+      "chamber folk",
+      "experimental hip hop",
+      "noise rock",
+      "pop",
+      "psychedelic pop",
+      "slacker rock",
+      "trip hop"
+    ],
+    "error": null
+  },
+  "Billy Joel": {
+    "mbid": "64b94289-9474-4d43-8c93-918ccc1920d1",
+    "matched_name": "Billy Joel",
+    "genres": [
+      "piano rock",
+      "pop",
+      "rock",
+      "pop rock",
+      "soft rock",
+      "classic rock",
+      "singer-songwriter"
+    ],
+    "error": null
+  },
+  "Bruno Mars": {
+    "mbid": "unknown",
+    "matched_name": "Bruno Mars",
+    "genres": [
+      "pop",
+      "funk",
+      "r&b",
+      "contemporary r&b",
+      "hip hop",
+      "new jack swing"
+    ],
+    "error": null
+  },
+  "David Bowie": {
+    "mbid": "5441c29d-3602-4898-b1a1-b77fa23b8e50",
+    "matched_name": "David Bowie",
+    "genres": [
+      "art rock",
+      "glam rock",
+      "alternative rock",
+      "pop",
+      "rock",
+      "art pop",
+      "new wave",
+      "pop rock",
+      "classic rock"
+    ],
+    "error": null
+  },
+  "Em Beihold": {
+    "mbid": "7575e3b8-ba04-4acc-a895-9cc528f86525",
+    "matched_name": "Em Beihold",
+    "genres": [
+      "pop",
+      "singer-songwriter",
+      "teen pop"
+    ],
+    "error": null
+  },
+  "Engelbert Humperdinck": {
+    "mbid": "62c28bc0-f696-4c50-8e54-5f8e9120bdb8",
+    "matched_name": "Engelbert Humperdinck",
+    "genres": [
+      "pop",
+      "ballad",
+      "easy listening"
+    ],
+    "error": null
+  },
+  "Evie Irie": {
+    "mbid": "78819eaf-d64b-429b-bf2a-4c36b45b905b",
+    "matched_name": "Evie Irie",
+    "genres": [],
+    "error": null
+  },
+  "Fleetwood Mac": {
+    "mbid": "bd13909f-1c29-4c27-a874-d4aaf27c5b1a",
+    "matched_name": "Fleetwood Mac",
+    "genres": [
+      "rock",
+      "soft rock",
+      "blues rock",
+      "pop rock",
+      "blues",
+      "british blues",
+      "pop",
+      "classic rock",
+      "folk"
+    ],
+    "error": null
+  },
+  "Gary Numan": {
+    "mbid": "unknown",
+    "matched_name": "Gary Numan",
+    "genres": [
+      "new wave",
+      "post-punk",
+      "electronic",
+      "synth-pop",
+      "gothic rock",
+      "industrial"
+    ],
+    "error": null
+  },
+  "Geese": {
+    "mbid": "e0c97a4d-c392-41a9-a374-57af3e3eeab3",
+    "matched_name": "Geese",
+    "genres": [
+      "art punk",
+      "indie rock",
+      "post-punk",
+      "cowpunk",
+      "punk blues",
+      "rock"
+    ],
+    "error": null
+  },
+  "George Harrison": {
+    "mbid": "unknown",
+    "matched_name": "George Harrison",
+    "genres": [
+      "rock",
+      "electronic",
+      "experimental",
+      "folk",
+      "folk pop",
+      "pop"
+    ],
+    "error": null
+  },
+  "Goldfrapp": {
+    "mbid": "7b885d42-3c41-4f43-9944-a5855ec5155e",
+    "matched_name": "Goldfrapp",
+    "genres": [
+      "electropop",
+      "art pop",
+      "electronica",
+      "ambient pop",
+      "electronic",
+      "trip hop",
+      "alternative pop",
+      "alternative rock",
+      "chamber pop",
+      "dance",
+      "downtempo",
+      "dream pop",
+      "electroclash",
+      "indie rock",
+      "pop",
+      "synth-pop"
+    ],
+    "error": null
+  },
+  "Gorillaz": {
+    "mbid": "e21857d5-3256-4547-afb3-4b6ded592596",
+    "matched_name": "Gorillaz",
+    "genres": [
+      "electronic",
+      "alternative rock",
+      "trip hop",
+      "hip hop",
+      "electropop",
+      "alternative dance",
+      "art pop",
+      "rock",
+      "electronica",
+      "synth-pop",
+      "pop",
+      "alternative hip hop",
+      "alternative pop",
+      "bassline",
+      "breakbeat",
+      "breaks",
+      "dance",
+      "disco",
+      "experimental",
+      "future bass",
+      "indie rock",
+      "latin",
+      "pop rock",
+      "tech house",
+      "trap",
+      "uk garage"
+    ],
+    "error": null
+  },
+  "Ivy Rush": {
+    "mbid": null,
+    "matched_name": null,
+    "genres": [],
+    "error": "no_match"
+  },
+  "Justin Timberlake": {
+    "mbid": "596ffa74-3d08-44ef-b113-765d43d12738",
+    "matched_name": "Justin Timberlake",
+    "genres": [
+      "pop",
+      "dance-pop",
+      "r&b",
+      "contemporary r&b",
+      "disco",
+      "boogie",
+      "dance",
+      "electropop",
+      "hip hop",
+      "neo soul",
+      "latin",
+      "soul",
+      "synth funk",
+      "teen pop"
+    ],
+    "error": null
+  },
+  "Kid Cudi": {
+    "mbid": "e0e1db18-f7ba-4dee-95ff-7ae8cf545460",
+    "matched_name": "Kid Cudi",
+    "genres": [
+      "alternative hip hop",
+      "hip hop",
+      "pop rap",
+      "electronic",
+      "contemporary r&b",
+      "house",
+      "pop",
+      "trap"
+    ],
+    "error": null
+  },
+  "Korn": {
+    "mbid": "unknown",
+    "matched_name": "Korn",
+    "genres": [
+      "nu metal",
+      "alternative metal",
+      "metal",
+      "alternative rock",
+      "rock",
+      "hard rock"
+    ],
+    "error": null
+  },
+  "Lindsey Buckingham": {
+    "mbid": "5d12875c-a197-43b2-8f29-41dc0ad895c3",
+    "matched_name": "Lindsey Buckingham",
+    "genres": [
+      "rock",
+      "blues",
+      "soft rock"
+    ],
+    "error": null
+  },
+  "MF DOOM": {
+    "mbid": "188711ed-c99b-439c-844a-ca831f63a727",
+    "matched_name": "MF DOOM",
+    "genres": [
+      "east coast hip hop",
+      "hip hop",
+      "underground hip hop",
+      "abstract hip hop",
+      "alternative hip hop",
+      "experimental hip hop"
+    ],
+    "error": null
+  },
+  "Moby": {
+    "mbid": "unknown",
+    "matched_name": "Moby",
+    "genres": [
+      "electronic",
+      "ambient",
+      "downtempo",
+      "techno",
+      "electronica",
+      "house"
+    ],
+    "error": null
+  },
+  "Muse": {
+    "mbid": "9c9f1380-2516-4fc9-a3e6-f9f61941d090",
+    "matched_name": "Muse",
+    "genres": [
+      "alternative rock",
+      "rock",
+      "progressive rock",
+      "symphonic rock",
+      "pop rock",
+      "alternative metal",
+      "art rock",
+      "alternative dance",
+      "neo-progressive rock",
+      "post-grunge",
+      "alternative pop",
+      "dance",
+      "dubstep",
+      "electronica",
+      "hard rock",
+      "house",
+      "pop",
+      "psychedelic rock",
+      "space rock"
+    ],
+    "error": null
+  },
+  "My Chemical Romance": {
+    "mbid": "c07f0676-9143-4217-8a9f-4c26bd636f13",
+    "matched_name": "My Chemical Romance",
+    "genres": [
+      "pop punk",
+      "alternative rock",
+      "emo",
+      "rock",
+      "post-hardcore",
+      "emo pop",
+      "hard rock",
+      "indie rock",
+      "pop screamo",
+      "post-punk revival",
+      "power pop",
+      "rock opera"
+    ],
+    "error": null
+  },
+  "Nine Inch Nails": {
+    "mbid": "b7ffd2af-418f-4be2-bdd1-22f8b48613da",
+    "matched_name": "Nine Inch Nails",
+    "genres": [
+      "industrial rock",
+      "industrial",
+      "alternative rock",
+      "electronic",
+      "industrial metal",
+      "electro-industrial",
+      "rock",
+      "nu metal",
+      "post-industrial",
+      "dance",
+      "dark ambient",
+      "darksynth",
+      "electronic rock",
+      "techno"
+    ],
+    "error": null
+  },
+  "Olivia Rodrigo": {
+    "mbid": "6925db17-f35e-42f3-a4eb-84ee6bf5d4b0",
+    "matched_name": "Olivia Rodrigo",
+    "genres": [
+      "pop",
+      "pop rock",
+      "pop punk",
+      "power pop",
+      "singer-songwriter",
+      "folk pop",
+      "rock",
+      "freestyle",
+      "musical",
+      "new jack swing",
+      "r&b",
+      "teen pop"
+    ],
+    "error": null
+  },
+  "Pearl Jam": {
+    "mbid": "83b9cbe7-9857-49e2-ab8e-b57b01038103",
+    "matched_name": "Pearl Jam",
+    "genres": [
+      "grunge",
+      "alternative rock",
+      "rock",
+      "hard rock",
+      "experimental rock",
+      "funk rock",
+      "indie rock",
+      "pop rock",
+      "acoustic rock",
+      "art rock",
+      "classic rock",
+      "post-grunge"
+    ],
+    "error": null
+  },
+  "Pebbles The Invisible Girl": {
+    "mbid": "ee6ce10a-c130-424e-9c34-611668a8fd5a",
+    "matched_name": "Pebbles the Invisible Girl",
+    "genres": [],
+    "error": null
+  },
+  "Pink Floyd": {
+    "mbid": "83d91898-7763-47d7-b03b-b92132375c47",
+    "matched_name": "Pink Floyd",
+    "genres": [
+      "progressive rock",
+      "psychedelic rock",
+      "rock",
+      "art rock",
+      "space rock",
+      "progressive",
+      "rock opera",
+      "classic rock",
+      "psychedelic",
+      "blues rock",
+      "acid rock",
+      "experimental rock",
+      "psychedelic pop",
+      "symphonic rock"
+    ],
+    "error": null
+  },
+  "Pulp": {
+    "mbid": "76b2e842-5e85-4c97-ab62-d5bc315595b5",
+    "matched_name": "Pulp",
+    "genres": [
+      "britpop",
+      "alternative rock",
+      "art rock",
+      "indie pop",
+      "glam rock",
+      "post-punk",
+      "chamber pop",
+      "rock",
+      "alternative pop",
+      "indie rock",
+      "madchester",
+      "pop"
+    ],
+    "error": null
+  },
+  "Radiohead": {
+    "mbid": "a74b1b7f-71a5-4011-9441-d0b5e4122711",
+    "matched_name": "Radiohead",
+    "genres": [
+      "alternative rock",
+      "art rock",
+      "rock",
+      "electronic",
+      "experimental rock",
+      "indie rock",
+      "art pop",
+      "experimental",
+      "britpop",
+      "electronica",
+      "post-britpop",
+      "ambient pop",
+      "chamber pop",
+      "crossover prog",
+      "electronic rock",
+      "idm",
+      "indietronica",
+      "post-grunge"
+    ],
+    "error": null
+  },
+  "Richard & Linda Thompson": {
+    "mbid": "fc60e1ff-04f2-4417-8d33-dde3aae9d8e9",
+    "matched_name": "Richard & Linda Thompson",
+    "genres": [
+      "british folk rock",
+      "folk",
+      "folk rock"
+    ],
+    "error": null
+  },
+  "SZA": {
+    "mbid": "272989c8-5535-492d-a25c-9f58803e027f",
+    "matched_name": "SZA",
+    "genres": [
+      "contemporary r&b",
+      "electronic",
+      "r&b",
+      "alternative r&b",
+      "hip hop soul",
+      "neo soul",
+      "pop",
+      "soul"
+    ],
+    "error": null
+  },
+  "September": {
+    "mbid": "f97b55a8-7d03-4ebe-a277-a9cadc2a9f86",
+    "matched_name": "September",
+    "genres": [
+      "dance"
+    ],
+    "error": null
+  },
+  "Sex Pistols": {
+    "mbid": "e5db18cb-4b1f-496d-a308-548b611090d3",
+    "matched_name": "Sex Pistols",
+    "genres": [
+      "punk rock",
+      "punk"
+    ],
+    "error": null
+  },
+  "Slayyyter": {
+    "mbid": "9058d01e-8afc-47a4-8664-621fb5f159c0",
+    "matched_name": "Slayyyter",
+    "genres": [
+      "hyperpop",
+      "pop",
+      "dance-pop",
+      "dance",
+      "electropop",
+      "electronica",
+      "hip hop",
+      "teen pop"
+    ],
+    "error": null
+  },
+  "Snake River Conspiracy": {
+    "mbid": "unknown",
+    "matched_name": "Snake River Conspiracy",
+    "genres": [
+      "industrial rock"
+    ],
+    "error": null
+  },
+  "Sneaker Pimps": {
+    "mbid": "696d8523-39a0-44e2-9add-afaa183a2f46",
+    "matched_name": "Sneaker Pimps",
+    "genres": [
+      "downtempo",
+      "trip hop"
+    ],
+    "error": null
+  },
+  "Soundgarden": {
+    "mbid": "153c9281-268f-4cf3-8938-f5a4593e5df4",
+    "matched_name": "Soundgarden",
+    "genres": [
+      "grunge",
+      "alternative rock",
+      "alternative metal",
+      "hard rock",
+      "sludge metal",
+      "psychedelic rock"
+    ],
+    "error": null
+  },
+  "Stephen Sanchez": {
+    "mbid": "a9c38fd2-04be-4bc6-a3bc-96508b226508",
+    "matched_name": "Stephen Sanchez",
+    "genres": [
+      "folk pop",
+      "jangle pop",
+      "pop"
+    ],
+    "error": null
+  },
+  "T.I.": {
+    "mbid": "f7ba7fbe-c6bd-4ac0-bee9-c25c558d7d62",
+    "matched_name": "T.I.",
+    "genres": [
+      "hip hop",
+      "dirty south",
+      "southern hip hop",
+      "gangsta rap",
+      "pop rap",
+      "hardcore hip hop",
+      "trap"
+    ],
+    "error": null
+  },
+  "TOOL": {
+    "mbid": "66fc5bf8-daa4-4241-b378-9bc9077939d2",
+    "matched_name": "Tool",
+    "genres": [
+      "progressive metal",
+      "alternative metal",
+      "progressive rock",
+      "rock",
+      "metal",
+      "alternative rock",
+      "art rock",
+      "electronic",
+      "heavy metal",
+      "post-metal"
+    ],
+    "error": null
+  },
+  "The O'Jays": {
+    "mbid": "8153c6ef-026c-481f-b081-974f2c948d9f",
+    "matched_name": "The O\u2019Jays",
+    "genres": [
+      "r&b",
+      "smooth soul",
+      "soul",
+      "disco",
+      "funk",
+      "philly soul",
+      "pop soul"
+    ],
+    "error": null
+  },
+  "The Smashing Pumpkins": {
+    "mbid": "ba0d6274-db14-4ef5-b28d-657ebde1a396",
+    "matched_name": "The Smashing Pumpkins",
+    "genres": [
+      "alternative rock",
+      "dream pop",
+      "neo-psychedelia",
+      "shoegaze",
+      "grunge",
+      "rock",
+      "progressive rock",
+      "symphonic rock",
+      "synth-pop"
+    ],
+    "error": null
+  },
+  "The Terrys": {
+    "mbid": "5850170f-df0c-4706-9df2-703b46ace61b",
+    "matched_name": "The Terrys",
+    "genres": [],
+    "error": null
+  },
+  "Thom Yorke": {
+    "mbid": "8ed2e0b3-aa4c-4e13-bec3-dc7393ed4d6b",
+    "matched_name": "Thom Yorke",
+    "genres": [
+      "electronic",
+      "alternative rock",
+      "ambient",
+      "ambient pop",
+      "glitch pop",
+      "idm",
+      "rock",
+      "art pop",
+      "art rock"
+    ],
+    "error": null
+  },
+  "Trent Reznor and Atticus Ross": {
+    "mbid": null,
+    "matched_name": null,
+    "genres": [],
+    "error": "failed_after_retries"
+  },
+  "triple j": {
+    "mbid": "4d424845-000e-4f62-a7c0-1abc6fc01b89",
+    "matched_name": "Triple J",
+    "genres": [],
+    "error": null
+  }
+}

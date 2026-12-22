@@ -1,1 +1,66 @@
-# playlist-mood
+# Playlist Mood Timeline
+
+Every song in a day-by-day playlist, sorted into Thayer's eight moods (Happy, Exuberance, Energetic, Frantic, Anxious/Sad, Depression, Calm, Contentment) and drawn as colored pixel faces. 1,786 tracks, 413 days, March 2025 – November 2026.
+
+The interface uses the dark mode of the [ccatalog.fun design system](https://ccatalog.fun/design-system): grayscale chrome, notched corners, group boxes, instant state changes. Color is reserved for the mood faces.
+
+- **Timeline**: every song by date added, height set by its mood score. Shows a month to everything at once; drag the strip underneath to reach any date.
+- **Calendar**: each day's average mood, laid out month by month.
+- **Songs**: search and browse every song with its album cover.
+
+Picking a mood in the sidebar filters all three views.
+
+## Run it
+
+It is a single static file. Open `dist/index.html`, or serve the folder (for example with GitHub Pages).
+
+```
+python3 scripts/build_site.py     # src/ + data/ -> dist/index.html
+```
+
+## How a song becomes a mood
+
+```
+Exportify CSVs ──► scripts/pipeline.py ──► scripts/export_data.py ──► data/mood_data.json
+                    (audio features,        (tracks / monthly / daily)        │
+                     key, genre flag)                                          ▼
+                                       data/spotify_meta.json ───────► scripts/build_site.py ──► dist/index.html
+```
+
+- `energy_axis = 0.45·Energy + 0.25·loudness + 0.20·tempo + 0.10·Danceability` (loudness and tempo normalized), mean-centered at ≈0.523.
+- `stress_axis = 0.75·(1 − Valence) + 0.25·key_severity (+ 0.30 if the artist's genres are aggression-flagged)`, capped at 1.
+- Both axes are z-scored, the angle picks one of eight 45° sectors, and the distance from center is the intensity.
+- The *How it's weighed* and *Sources* pages inside the app document every constant and source (Thayer, Schubart's key characteristics, ReccoBeats, MusicBrainz).
+
+## Album covers
+
+`scripts/fetch_covers_oembed.py` fills in any missing cover from Spotify's public oEmbed endpoint. It needs no key, and it only asks for songs that don't have a cover yet.
+
+```
+python3 scripts/fetch_covers_oembed.py
+python3 scripts/build_site.py
+```
+
+`scripts/fetch_spotify_meta.py` is optional. It adds album names and release dates through the Spotify Web API, and stops if the app's daily limit is spent.
+
+```
+export SPOTIFY_CLIENT_ID=...  SPOTIFY_CLIENT_SECRET=...
+python3 scripts/fetch_spotify_meta.py
+```
+
+Credentials are read from the environment (or a local, git-ignored `spotify_creds.json`) and are never written into the page or the repo.
+
+## Layout
+
+| Path | What |
+| --- | --- |
+| `src/` | `style.css`, `body.html`, `app.js` — the interface |
+| `data/` | exported mood data, Spotify cover metadata, MusicBrainz genres |
+| `scripts/` | pipeline, export, id attach, cover fetch, site build |
+| `scripts/enrichment/` | one-off provenance scripts (ReccoBeats audio features, audio-file analysis, MusicBrainz genres) |
+| `dist/index.html` | the built site |
+
+## Notes
+
+- Spotify's audio-features and artist-genre endpoints are closed to new apps, so missing features came from ReccoBeats and genres from MusicBrainz.
+- Redaction 20 and Red Hat Display, Text and Mono load from Google Fonts. Offline, the headlines fall back to Georgia.

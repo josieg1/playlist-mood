@@ -1,0 +1,122 @@
+import pandas as pd
+import numpy as np
+import glob
+import math
+import json
+
+KEY_NAMES = {0:"C",1:"C#/Db",2:"D",3:"D#/Eb",4:"E",5:"F",6:"F#/Gb",7:"G",8:"G#/Ab",9:"A",10:"A#/Bb",11:"B"}
+
+# (key, mode) -> severity, reconstructed from the live dataset
+KEY_SEVERITY = {
+    (0,0):0.55, (0,1):0.05,
+    (1,0):0.65, (1,1):0.35,
+    (2,0):0.55, (2,1):0.05,
+    (3,0):0.95, (3,1):0.10,
+    (4,0):0.30, (4,1):0.05,
+    (5,0):0.95, (5,1):0.15,
+    (6,0):0.60, (6,1):0.10,
+    (7,0):0.55, (7,1):0.05,
+    (8,0):0.75, (8,1):0.80,
+    (9,0):0.25, (9,1):0.05,
+    (10,0):0.90,(10,1):0.10,
+    (11,0):0.35,(11,1):0.75,
+}
+
+GENRE_STRONG = ['glam metal','heavy metal','thrash metal','speed metal','black metal','doom metal',
+    'stoner rock','stoner metal','industrial rock','industrial metal','nu metal','rap metal',
+    'metalcore','deathcore','hardcore punk','post-hardcore','screamo','horrorcore','noise rock',
+    'progressive metal']
+GENRE_WEAK = ['hard rock','gothic rock','rap rock','gangster rap']
+
+MOODS = ['Happy','Exuberance','Energetic','Frantic','Anxious/Sad','Depression','Calm','Contentment']
+RV_ANCHORS = [1.0, 0.592, 0.328, 0.165, 0.0, 0.134, 0.329, 0.758]
+
+def genre_flag(genres_raw):
+    if not isinstance(genres_raw, str) or not genres_raw:
+        return False
+    low = genres_raw.lower()
+    s = sum(1 for k in GENRE_STRONG if k in low)
+    w = sum(1 for k in GENRE_WEAK if k in low)
+    return s >= 1 or (s + w) >= 2
+
+def research_valence(angle_deg):
+    sector = int(angle_deg // 45) % 8
+    nxt = (sector + 1) % 8
+    frac = (angle_deg - sector*45) / 45
+    return RV_ANCHORS[sector]*(1-frac) + RV_ANCHORS[nxt]*frac
+
+def run_pipeline(csv_files):
+    dfs = [pd.read_csv(f) for f in csv_files]
+    full = pd.concat(dfs, ignore_index=True)
+    full["Added At"] = pd.to_datetime(full["Added At"])
+    full = full.sort_values("Added At").reset_index(drop=True)
+
+    min_loud, max_loud = full["Loudness"].min(), full["Loudness"].max()
+    min_tempo, max_tempo = full["Tempo"].min(), full["Tempo"].max()
+
+    full["norm_loudness"] = (full["Loudness"] - min_loud) / (max_loud - min_loud)
+    full["norm_tempo"] = (full["Tempo"] - min_tempo) / (max_tempo - min_tempo)
+
+    full["energy_axis"] = (0.45*full["Energy"] + 0.25*full["norm_loudness"] +
+                            0.20*full["norm_tempo"] + 0.10*full["Danceability"])
+
+    full["key_has_data"] = full["Key"].notna() & full["Mode"].notna()
+    # Mean key_severity across tracks with known keys -- neutral fallback for tracks whose
+    # Key/Mode is unknown (e.g. recovered via direct audio-file analysis rather than a
+    # catalog lookup, which doesn't return key/mode at all). Documented transparently via
+    # key_has_data, same pattern as the existing genre_has_data flag for missing genre text.
+    known = full[full["Key"].notna() & full["Mode"].notna()]
+    mean_key_severity = (
+        known.apply(lambda r: KEY_SEVERITY[(int(r["Key"]), int(r["Mode"]))], axis=1).mean()
+        if len(known) else 0.283
+    )
+
+    def _key_severity(r):
+        if pd.isna(r["Key"]) or pd.isna(r["Mode"]):
+            return mean_key_severity
+        return KEY_SEVERITY[(int(r["Key"]), int(r["Mode"]))]
+
+    full["key_severity"] = full.apply(_key_severity, axis=1)
+    full["key_name"] = full["Key"].apply(lambda k: KEY_NAMES[int(k)] if pd.notna(k) else "Unknown")
+    full["genre_flag"] = full["Genres"].apply(genre_flag)
+    full["genre_has_data"] = full["Genres"].apply(lambda g: isinstance(g,str) and len(g)>0)
+
+    stress_raw = 0.75*(1-full["Valence"]) + 0.25*full["key_severity"] + full["genre_flag"].map({True:0.30, False:0.0})
+    full["stress_axis"] = stress_raw.clip(upper=1.0).round(3)
+    full["happiness_score"] = (1 - full["stress_axis"]).round(3)
+
+    std_energy = full["energy_axis"].std()
+    std_stress = full["stress_axis"].std()
+
+    # Energy-axis mean-centering correction (committed 2026-12-15): energy_axis's true
+    # dataset mean runs well above the arbitrary 0.5 fixed point used for stress_axis
+    # (whose own mean sits close to 0.5), so a fixed 0.5 center on energy systematically
+    # over-promoted below-average-energy, melancholy tracks into the "energetic" half of
+    # the mood wheel (e.g. Frantic catching mid-tempo moody songs like "Rainy Days and
+    # Mondays" or "Locomotive Breath"). Center is pulled a quarter of the way from 0.5
+    # toward the dataset's true energy_axis mean -- validated as the point that fixes the
+    # melancholy-labeled-Frantic cases without overcorrecting into new misclassifications
+    # (a half/full correction starts wrongly flipping clearly upbeat songs the other way).
+    mean_energy = full["energy_axis"].mean()
+    energy_center = 0.5 + 0.25 * (mean_energy - 0.5)
+
+    ez = (full["energy_axis"] - energy_center) / std_energy
+    hz = (0.5 - full["stress_axis"]) / std_stress
+    ang = np.degrees(np.arctan2(ez, hz)) % 360
+    r = np.sqrt(ez**2 + hz**2)
+
+    full["angle"] = ang
+    full["mood"] = ang.apply(lambda a: MOODS[int((a+22.5)//45) % 8])
+    full["intensity"] = np.minimum(r/2.6, 1.0).round(3)
+    full["research_valence"] = ang.apply(research_valence).round(3)
+    full["energy_axis"] = full["energy_axis"].round(3)
+
+    return full, std_energy, std_stress, energy_center
+
+if __name__ == "__main__":
+    import sys
+    files = sorted(glob.glob("/mnt/user-data/uploads/*.csv"))
+    files_18mo = [f for f in files if "september_2026" not in f and "october_2026" not in f]
+    full, se, ss, ec = run_pipeline(files_18mo)
+    full.to_pickle("/home/claude/validate_18mo.pkl")
+    print("18mo rows:", len(full), "std_energy:", se, "std_stress:", ss, "energy_center:", ec)
