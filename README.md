@@ -4,8 +4,8 @@ Every song in a day-by-day playlist, sorted into Thayer's eight moods (Happy, Ex
 
 The interface uses the dark mode of the [ccatalog.fun design system](https://ccatalog.fun/design-system): grayscale chrome, notched corners, group boxes, instant state changes. Color is reserved for the mood faces.
 
-- **Timeline**: every song by date added, height set by its mood score.
-- **Calendar**: each day's average mood.
+- **Timeline**: every song by date added, height set by its mood score. Shows a month to everything at once; drag the strip underneath to reach any date.
+- **Calendar**: each day's average mood, laid out month by month.
 - **Songs**: search and browse every song with its album cover.
 
 Picking a mood in the sidebar filters all three views.
