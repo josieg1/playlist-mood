@@ -6,6 +6,8 @@ d = json.loads(rd("data/mood_data.json"))
 # Moods Josie set by hand, one song at a time. Scores stay as computed; the scored mood is kept so the page can show both.
 MOODS = {"Happy", "Exuberance", "Energetic", "Frantic", "Anxious/Sad", "Depression", "Calm", "Contentment"}
 songs = d["tracks"] + [s for day in d["daily"].values() for s in day["songs"]]
+for s in songs:
+    s["artist"] = ", ".join(a.strip() for a in s["artist"].split(";"))  # the export joins artists with ";"
 for o in json.loads(rd("data/mood_overrides.json")):
     hits = [s for s in songs if s["id"] == o["id"]]
     if not hits or o["mood"] not in MOODS:

@@ -225,17 +225,15 @@ function hideTooltip() { tooltip.style.display = "none"; }
 // ---- side panel (click-to-open, scrollable, doesn't disappear on mouse move) ----
 const sidePanel = document.getElementById("sidePanel");
 const panelOverlay = document.getElementById("panelOverlay");
-const panelTitle = document.getElementById("panelTitle");
-const panelMeta = document.getElementById("panelMeta");
+const panelHead = document.getElementById("panelHead");
 const panelBody = document.getElementById("panelBody");
 
 let panelReturnFocus = null;
 // nav: { back, prev, next } — each { label, go } or null
 let panelNav = {};
-function openPanel(title, meta, bodyHtml, nav) {
+function openPanel(headHtml, bodyHtml, nav) {
   if (!sidePanel.classList.contains("open")) panelReturnFocus = document.activeElement;
-  panelTitle.textContent = title;
-  panelMeta.innerHTML = meta;
+  panelHead.innerHTML = headHtml;
   panelBody.innerHTML = bodyHtml;
   const hadFocus = document.activeElement && document.activeElement.dataset.nav;
   panelNav = nav || {};
@@ -283,24 +281,28 @@ function stepper(list, item, go) {
 
 // Spotify's largest cover (640px), so a dragged cover is good quality.
 const fullCover = id => (coverUrl(id, true) || "").replace("ab67616d00001e02", "ab67616d0000b273");
-const coverFileName = t => `${t.artist.split(";").join(", ")} - ${t.track}`.replace(/[\\/:*?"<>|]+/g, " ").replace(/\s+/g, " ").trim().slice(0, 120) + ".jpg";
+const coverFileName = t => `${t.artist} - ${t.track}`.replace(/[\\/:*?"<>|]+/g, " ").replace(/\s+/g, " ").trim().slice(0, 120) + ".jpg";
 
-function songHeroHTML(t) {
-  const c = (typeof COVERS !== "undefined" && COVERS[t.id]) || null, big = fullCover(t.id);
-  return `<div class="panel-hero"><span class="cover" style="--cs:200px">${big ? `<img id="heroCover" src="${esc(big)}" alt="Album cover" title="Drag to your desktop or another app" draggable="true" data-name="${esc(coverFileName(t))}" onerror="this.remove()">` : ""}</span></div>
-    <div class="panel-actions">${moodPill(t.mood)}<a class="btn primary" href="${esc(spotifyTrackUrl(t.id))}" target="_blank" rel="noopener">Open in Spotify &nearr;</a></div>
-    ${c && c.a ? `<p class="album-name">From <em>${esc(c.a)}</em></p>` : ""}`;
+// The top of a song's details: a record sleeve in the color of the song's mood.
+function songHeadHTML(t, when) {
+  const c = (typeof COVERS !== "undefined" && COVERS[t.id]) || null, big = fullCover(t.id), album = c && c.a;
+  const cover = `<span class="cover">${big ? `<img id="heroCover" src="${esc(big)}" alt="Album cover" title="Drag to your desktop or another app" draggable="true" data-name="${esc(coverFileName(t))}" onerror="this.remove()">` : ""}</span>`;
+  const title = `<h2 class="panel-title${t.track.length > 34 ? " long" : ""}" id="panelTitle">${esc(t.track)}</h2>`;
+  return `<div class="song-head" style="--mood:${moodColor(t.mood)};--on-mood:${onMood(t.mood)}">
+    <div class="head-main">${cover}<div class="head-text"><div class="head-mood">${moodFaceHTML(t.mood, 21)}<strong>${t.mood}</strong></div>
+      ${title}<p class="panel-artist">${esc(t.artist)}</p>${album ? `<p class="album-name">${esc(album)}</p>` : ""}</div></div>
+    <div class="head-foot">${when ? dateHTML(when) : ""}<a class="btn" href="${esc(spotifyTrackUrl(t.id))}" target="_blank" rel="noopener">Open in Spotify &nearr;</a></div></div>`;
 }
-panelBody.addEventListener("dragstart", e => {
+panelHead.addEventListener("dragstart", e => {
   if (e.target.id !== "heroCover") return;
   // Chrome and Edge use this to name the dropped file; other browsers pick their own name.
   e.dataTransfer.setData("DownloadURL", `image/jpeg:${e.target.dataset.name.replace(/:/g, " ")}:${e.target.src}`);
   e.dataTransfer.effectAllowed = "copy";
 });
 // Mood label filled with the mood's color; the two darkest moods take white text.
+const onMood = mood => mood === "Depression" || mood === "Anxious/Sad" ? "#fff" : "#000";
 function moodPill(mood) {
-  const light = mood === "Depression" || mood === "Anxious/Sad";
-  return `<span class="pill" style="--mood:${moodColor(mood)};--on-mood:${light ? "#fff" : "#000"}">${moodFaceHTML(mood, 14)}${mood}</span>`;
+  return `<span class="pill" style="--mood:${moodColor(mood)};--on-mood:${onMood(mood)}">${moodFaceHTML(mood, 14)}${mood}</span>`;
 }
 const icon = name => `<svg class="icon" aria-hidden="true" width="21" height="21" viewBox="0 0 32 32">${ICONS[name]}</svg>`;
 const dateHTML = text => `<span class="date">${icon("calendar")}${text}</span>`;
@@ -369,8 +371,7 @@ function buildBreakdownHtml(t) {
 
 function openSongDetailPanel(t, contextLabel, extra, nav) {
   const meta = contextLabel || t.time || "";
-  openPanel(t.track, `<span class="panel-artist">${esc(t.artist)}</span>${meta ? dateHTML(meta) : ""}`,
-    songHeroHTML(t) + buildBreakdownHtml(t) + (extra || ""), nav);
+  openPanel(songHeadHTML(t, meta), buildBreakdownHtml(t) + (extra || ""), nav);
 }
 const niceDay = key => new Date(key + "T00:00:00Z").toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
 // A song plus everything else added the same day. With a list, Previous and Next walk through it.
@@ -737,7 +738,7 @@ function focusDay(cell) {
 }
 function openDay(key) {
   const d = DAILY[key], keys = DAY_KEYS.filter(dayInFilter);
-  openPanel(niceDay(key), `${plural(d.count, "song")}, average valence ${d.avg_valence.toFixed(2)}`,
+  openPanel(`<h2 class="panel-title" id="panelTitle">${niceDay(key)}</h2><p class="panel-meta">${plural(d.count, "song")}, average valence ${d.avg_valence.toFixed(2)}</p>`,
     `<div class="panel-actions">${moodPill(d.mood)}<span class="mono">Day average</span></div>
      <div class="groupbox"><h3 class="groupbox-label">${icon("calendarHeart")}Songs added this day</h3>${d.songs.map(panelSongRow).join("")}</div>`,
     stepper(keys, key, k => {
@@ -857,7 +858,7 @@ document.getElementById("brandLink").addEventListener("click", (e) => { e.preven
 
 document.getElementById("moodFilter").innerHTML =
   `<button data-mood=""><span class="mf-name">All songs</span><span class="mono">${TRACKS.length}</span></button>` +
-  MOOD_ORDER.map(m => `<button data-mood="${m}" style="--mood:${moodColor(m)};--on-mood:${m === "Depression" || m === "Anxious/Sad" ? "#fff" : "#000"}">${moodFaceHTML(m, 21)}<span class="mf-name">${m}</span><span class="mono">${moodCounts[m] || 0}</span></button>`).join("");
+  MOOD_ORDER.map(m => `<button data-mood="${m}" style="--mood:${moodColor(m)};--on-mood:${onMood(m)}">${moodFaceHTML(m, 21)}<span class="mf-name">${m}</span><span class="mono">${moodCounts[m] || 0}</span></button>`).join("");
 document.querySelectorAll("#moodFilter button").forEach(b => b.addEventListener("click", () => {
   const m = b.dataset.mood || null;
   setMood(m === moodFilter ? null : m); // pressing the chosen mood again clears it
