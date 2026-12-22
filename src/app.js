@@ -53,47 +53,41 @@ const MAJOR_KEY_BLURBS = [
   "Wild passions: anger, rage, fury, despair",                     // B major
 ];
 
-function severityColor(severity) {
-  // 0 severity reads green (no negative pull), 1 reads red -- same scale used everywhere else
-  return valenceColor(1 - severity);
-}
+// The mood each key's Schubart description fits best: [major, minor] for C, C#, D ... B.
+const KEY_MOODS = [
+  ["Contentment", "Anxious/Sad"], ["Anxious/Sad", "Depression"], ["Energetic", "Depression"], ["Contentment", "Anxious/Sad"],
+  ["Exuberance", "Calm"], ["Calm", "Depression"], ["Happy", "Anxious/Sad"], ["Contentment", "Anxious/Sad"],
+  ["Depression", "Frantic"], ["Happy", "Calm"], ["Happy", "Depression"], ["Frantic", "Calm"],
+];
+const keyMood = (key, mode) => KEY_MOODS[key][mode === 1 ? 0 : 1];
+const moodColor = mood => MOOD_META[mood].color;
 
-function keyWheelHTML(keyIdx, mode, color) {
-  const size = 96, cx = size / 2, cy = size / 2, r = 34;
+// All 12 keys of the song's mode, each in its mood's color, with the song's own key enlarged.
+function keyWheelHTML(keyIdx, mode) {
+  const size = 112, c = size / 2, r = 44;
   let ticks = "";
   for (let i = 0; i < 12; i++) {
-    const angle = (i * 30 - 90) * Math.PI / 180;
-    const tx = cx + r * Math.cos(angle);
-    const ty = cy + r * Math.sin(angle);
-    const isCurrent = i === keyIdx;
-    if (isCurrent) {
-      ticks += `<circle cx="${tx}" cy="${ty}" r="7" fill="${color}" stroke="#fff" stroke-width="1.5"/>`;
-    } else {
-      ticks += `<circle cx="${tx}" cy="${ty}" r="2.5" fill="#555555"/>`;
-    }
+    const angle = (i * 30 - 90) * Math.PI / 180, current = i === keyIdx, w = current ? 18 : 8;
+    const x = Math.round(c + r * Math.cos(angle) - w / 2), y = Math.round(c + r * Math.sin(angle) - w / 2);
+    ticks += `<rect x="${x}" y="${y}" width="${w}" height="${w}" fill="${moodColor(keyMood(i, mode))}"${current ? ' stroke="#f5f5f5" stroke-width="2"' : ""}/>`;
   }
-  return `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" style="flex-shrink:0;">
-    <circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="#333333" stroke-width="1.5"/>
-    ${ticks}
-    <text x="${cx}" y="${cy+8}" text-anchor="middle" font-size="24" font-weight="700" fill="${color}">${KEY_NAMES_WHEEL[keyIdx]}</text>
-  </svg>`;
+  return `<svg class="key-wheel" aria-hidden="true" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">
+    ${ticks}<text x="${c}" y="${c + 9}" text-anchor="middle">${KEY_NAMES_WHEEL[keyIdx]}</text></svg>`;
 }
 
 function keyDetailHTML(t) {
-  const color = severityColor(t.key_severity);
   if (t.key === null || t.key === undefined || t.mode === null || t.mode === undefined) {
-    const sub = `<div class="key-note-text">Key unknown for this track &mdash; recovered via direct audio-file
-      analysis (no catalog key/mode data available), so Stress severity falls back to the dataset's average
-      key severity instead of a specific key reading.</div>`;
-    const severityMeter = meterRow("Stress severity (fallback avg.)", t.key_severity, color, { composite: true });
-    return `<div class="key-detail-row"><div class="key-detail-text"><div class="key-detail-title">Key: Unknown</div>${sub}</div></div>${severityMeter}`;
+    return `<div class="key-detail-title">Key unknown</div>
+      <div class="key-note-text">This song was analyzed from its audio, which doesn't give a key, so its stress severity is the playlist's average.</div>
+      ${meterRow("Stress severity (average)", t.key_severity, "#8c8c8c", { composite: true })}`;
   }
-  const wheel = keyWheelHTML(t.key, t.mode, color);
-  const label = t.mode === 1 ? `${t.key_name} major` : `${t.key_name} minor`;
-  const blurb = t.mode === 1 ? MAJOR_KEY_BLURBS[t.key] : MINOR_KEY_BLURBS[t.key];
-  const sub = `<div class="key-note-text">Schubart (1806): ${blurb}</div>`;
-  const severityMeter = meterRow("Stress severity", t.key_severity, color, { composite: true });
-  return `<div class="key-detail-row">${wheel}<div class="key-detail-text"><div class="key-detail-title">${label}</div>${sub}</div></div>${severityMeter}`;
+  const mood = keyMood(t.key, t.mode);
+  const blurb = (t.mode === 1 ? MAJOR_KEY_BLURBS : MINOR_KEY_BLURBS)[t.key];
+  return `<div class="key-detail-row">${keyWheelHTML(t.key, t.mode)}<div class="key-detail-text">
+      <div class="key-detail-title">${t.key_name} ${t.mode === 1 ? "major" : "minor"}</div>
+      ${moodPill(mood)}
+      <div class="key-note-text">Schubart (1806): ${blurb}</div></div></div>
+    ${meterRow("Stress severity", t.key_severity, moodColor(mood), { composite: true })}`;
 }
 
 const EYEBROWS = {
@@ -165,18 +159,6 @@ function moodFaceHTML(mood, size) {
   });
   return `<svg class="face" aria-hidden="true" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" shape-rendering="crispEdges">${rects}</svg>`;
 }
-
-function valenceColor(v) {
-  const stops = [[0.0,[96,96,96]],[1.0,[245,245,245]]]; // grayscale ramp: chrome stays gray, only faces carry color
-  let lo = stops[0], hi = stops[stops.length-1];
-  for (let i = 0; i < stops.length - 1; i++) {
-    if (v >= stops[i][0] && v <= stops[i+1][0]) { lo = stops[i]; hi = stops[i+1]; break; }
-  }
-  const t = (v - lo[0]) / (hi[0] - lo[0] || 1);
-  const c = lo[1].map((c0, i) => Math.round(c0 + (hi[1][i] - c0) * t));
-  return `rgb(${c[0]},${c[1]},${c[2]})`;
-}
-
 
 // =================================================================
 // ALBUM COVERS — baked from the Spotify Web API (COVERS) with a keyless
@@ -299,20 +281,15 @@ function stepper(list, item, go) {
   return { prev: to(i - 1), next: to(i + 1) };
 }
 
-// Spotify's largest cover (640px), so a dragged or saved cover is good quality.
+// Spotify's largest cover (640px), so a dragged cover is good quality.
 const fullCover = id => (coverUrl(id, true) || "").replace("ab67616d00001e02", "ab67616d0000b273");
 const coverFileName = t => `${t.artist.split(";").join(", ")} - ${t.track}`.replace(/[\\/:*?"<>|]+/g, " ").replace(/\s+/g, " ").trim().slice(0, 120) + ".jpg";
 
 function songHeroHTML(t) {
   const c = (typeof COVERS !== "undefined" && COVERS[t.id]) || null, big = fullCover(t.id);
-  return `<div class="panel-hero">
-      <span class="cover" style="--cs:144px">${big ? `<img id="heroCover" src="${esc(big)}" alt="Album cover" title="Drag to your desktop or another app" draggable="true" data-name="${esc(coverFileName(t))}" onerror="this.remove()">` : ""}</span>
-      <div class="hero-side">${moodPill(t.mood)}
-        ${c && c.a ? `<p class="album-name">From <em>${esc(c.a)}</em></p>` : ""}
-        <div class="hero-actions">
-          ${big ? `<button class="btn" id="saveCover">Save cover</button>` : ""}
-          <a class="btn primary" href="${esc(spotifyTrackUrl(t.id))}" target="_blank" rel="noopener">Open in Spotify &nearr;</a>
-        </div></div></div>`;
+  return `<div class="panel-hero"><span class="cover" style="--cs:200px">${big ? `<img id="heroCover" src="${esc(big)}" alt="Album cover" title="Drag to your desktop or another app" draggable="true" data-name="${esc(coverFileName(t))}" onerror="this.remove()">` : ""}</span></div>
+    <div class="panel-actions">${moodPill(t.mood)}<a class="btn primary" href="${esc(spotifyTrackUrl(t.id))}" target="_blank" rel="noopener">Open in Spotify &nearr;</a></div>
+    ${c && c.a ? `<p class="album-name">From <em>${esc(c.a)}</em></p>` : ""}`;
 }
 panelBody.addEventListener("dragstart", e => {
   if (e.target.id !== "heroCover") return;
@@ -320,21 +297,13 @@ panelBody.addEventListener("dragstart", e => {
   e.dataTransfer.setData("DownloadURL", `image/jpeg:${e.target.dataset.name.replace(/:/g, " ")}:${e.target.src}`);
   e.dataTransfer.effectAllowed = "copy";
 });
-panelBody.addEventListener("click", async e => {
-  if (e.target.id !== "saveCover") return;
-  const img = document.getElementById("heroCover");
-  if (!img) return;
-  try {
-    const r = await fetch(img.src);
-    if (!r.ok) throw new Error(r.status);
-    const url = URL.createObjectURL(await r.blob());
-    const a = Object.assign(document.createElement("a"), { href: url, download: img.dataset.name });
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(url), 10000);
-  } catch (err) { window.open(img.src, "_blank", "noopener"); }
-});
-
-function moodPill(mood) { return `<span class="pill">${moodFaceHTML(mood, 14)}${mood}</span>`; }
+// Mood label filled with the mood's color; the two darkest moods take white text.
+function moodPill(mood) {
+  const light = mood === "Depression" || mood === "Anxious/Sad";
+  return `<span class="pill" style="--mood:${moodColor(mood)};--on-mood:${light ? "#fff" : "#000"}">${moodFaceHTML(mood, 14)}${mood}</span>`;
+}
+const icon = name => `<svg class="icon" aria-hidden="true" width="21" height="21" viewBox="0 0 32 32">${ICONS[name]}</svg>`;
+const dateHTML = text => `<span class="date">${icon("calendar")}${text}</span>`;
 
 function panelSongRow(s, idx) {
   return `<button class="song-row" data-song-idx="${idx}">
@@ -359,42 +328,42 @@ function meterRow(label, value, color, opts = {}) {
   </div>`;
 }
 
+// A score takes the color of the mood it leans toward: the pole of the mood wheel on its side of the middle.
+const mean = f => TRACKS.reduce((a, t) => a + t[f], 0) / TRACKS.length;
+const FEATURE_AVG = Object.fromEntries(["energy", "norm_loudness", "norm_tempo", "danceability"].map(f => [f, mean(f)]));
+const ENERGY_CENTER = 0.5 + (mean("energy_axis") - 0.5) / 4; // same center the scoring uses
+const energyColor = (v, middle) => moodColor(v >= middle ? "Energetic" : "Calm");
+const stressColor = v => moodColor(v >= 0.5 ? "Anxious/Sad" : "Happy");
+const leanNote = (...pairs) => `<div class="lean">${pairs.map(([label, mood]) => `<span>${moodFaceHTML(mood, 14)}${label}</span>`).join("")}</div>`;
+
 function buildBreakdownHtml(t) {
-  let html = '<div class="groupbox"><h3 class="groupbox-label">Mood breakdown</h3>';
+  const part = (name, label, f) => meterRow(icon(name) + label, t[f], energyColor(t[f], FEATURE_AVG[f]), { sub: true });
+  const genres = t.genre_has_data || t.genre_flag ? esc(t.genres_raw.split(",").slice(0, 3).join(", ")) : "";
+  let html = `<div class="groupbox"><h3 class="groupbox-label">${icon("heartbeat")}Mood breakdown</h3>`;
   if (t.scored_mood) html += `<p class="set-by-hand">Mood set by hand to ${t.mood}. The scores below give ${t.scored_mood}.</p>`;
-  html += '<div class="panel-meter-group">';
-  html += meterRow("Energy axis", t.energy_axis, "#f5f5f5", { composite: true });
-  html += meterRow("Energy", t.energy, "#8c8c8c", { sub: true });
-  html += meterRow("Loudness", t.norm_loudness, "#8c8c8c", { sub: true });
-  html += meterRow("Tempo", t.norm_tempo, "#8c8c8c", { sub: true });
-  html += meterRow("Danceability", t.danceability, "#8c8c8c", { sub: true });
-  html += '</div>';
-  html += '<div class="panel-meter-group">';
-  html += meterRow("Stress axis", t.stress_axis, "#bdbdbd", { composite: true });
-  html += meterRow("Valence (inverted)", 1 - t.valence, "#6e6e6e", { sub: true });
-  if (t.genre_flag) {
-    html += `<div class="metric-explainer">Genre flagged aggressive (${esc(t.genres_raw.split(",").slice(0,3).join(", "))}) &mdash; +0.30 nudge applied to Stress axis.</div>`;
-  } else if (t.genre_has_data) {
-    html += `<div class="metric-explainer">Genres: ${esc(t.genres_raw.split(",").slice(0,3).join(", "))} &mdash; not in the aggression-flagged list.</div>`;
-  } else {
-    html += `<div class="metric-explainer">No genre data available for this track.</div>`;
-  }
-  html += '</div></div>';
-  html += '<div class="groupbox"><h3 class="groupbox-label">Scores compared</h3>';
-  html += '<div class="panel-meter-group">';
-  html += meterRow("Spotify Valence", t.valence, "#bdbdbd", { composite: true });
-  html += meterRow("Research Valence", t.research_valence, "#f5f5f5", { composite: true });
-  html += meterRow("Happiness Score", t.happiness_score, valenceColor(t.happiness_score), { composite: true });
-  html += '<div class="metric-explainer">Happiness score = 1 &minus; Stress axis &mdash; energy-independent, so an energetic-happy song and a calm-happy song can score the same.</div>';
-  html += '</div></div>';
-  html += '<div class="groupbox dotted"><h3 class="groupbox-label">Key</h3>';
-  html += keyDetailHTML(t) + '</div>';
+  html += '<div class="panel-meter-group">'
+    + meterRow("Energy axis", t.energy_axis, energyColor(t.energy_axis, ENERGY_CENTER), { composite: true })
+    + part("flash", "Energy", "energy") + part("sound", "Loudness", "norm_loudness")
+    + part("clock", "Tempo", "norm_tempo") + part("vinyl", "Danceability", "danceability")
+    + leanNote(["Higher energy", "Energetic"], ["Lower energy", "Calm"]) + '</div>';
+  html += '<div class="panel-meter-group">'
+    + meterRow("Stress axis", t.stress_axis, stressColor(t.stress_axis), { composite: true })
+    + meterRow(icon("notes") + "Valence (inverted)", 1 - t.valence, stressColor(1 - t.valence), { sub: true })
+    + leanNote(["Higher stress", "Anxious/Sad"], ["Lower stress", "Happy"]);
+  html += `<div class="metric-explainer">${t.genre_flag ? `Genre flagged aggressive (${genres}) &mdash; +0.30 nudge applied to Stress axis.`
+    : t.genre_has_data ? `Genres: ${genres} &mdash; not in the aggression-flagged list.` : "No genre data available for this track."}</div></div></div>`;
+  html += `<div class="groupbox"><h3 class="groupbox-label">${icon("scale")}Scores compared</h3><div class="panel-meter-group">`
+    + meterRow("Spotify Valence", t.valence, stressColor(1 - t.valence), { composite: true })
+    + meterRow("Research Valence", t.research_valence, moodColor(t.scored_mood || t.mood), { composite: true })
+    + meterRow("Happiness Score", t.happiness_score, stressColor(1 - t.happiness_score), { composite: true })
+    + '<div class="metric-explainer">Happiness score = 1 &minus; Stress axis &mdash; energy-independent, so an energetic-happy song and a calm-happy song can score the same.</div></div></div>';
+  html += `<div class="groupbox dotted"><h3 class="groupbox-label">${icon("clef")}Key</h3>${keyDetailHTML(t)}</div>`;
   return html;
 }
 
 function openSongDetailPanel(t, contextLabel, extra, nav) {
   const meta = contextLabel || t.time || "";
-  openPanel(t.track, `${esc(t.artist)}${meta ? " &middot; " + meta : ""}`,
+  openPanel(t.track, `<span class="panel-artist">${esc(t.artist)}</span>${meta ? dateHTML(meta) : ""}`,
     songHeroHTML(t) + buildBreakdownHtml(t) + (extra || ""), nav);
 }
 const niceDay = key => new Date(key + "T00:00:00Z").toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
@@ -404,7 +373,7 @@ function openTrack(t, list, onShow) {
   const nice = niceDay(t.date);
   const others = (DAILY[t.date] ? DAILY[t.date].songs : []).filter(s => s.track !== t.track || s.artist !== t.artist);
   openSongDetailPanel(t, nice, others.length
-    ? `<div class="groupbox"><h3 class="groupbox-label">Also added this day</h3>${others.map(panelSongRow).join("")}</div>` : "",
+    ? `<div class="groupbox"><h3 class="groupbox-label">${icon("calendarHeart")}Also added this day</h3>${others.map(panelSongRow).join("")}</div>` : "",
     list ? stepper(list, t, n => openTrack(n, list, onShow)) : null);
   wireSongRowClicks(panelBody, others, nice, () => openTrack(t, list, onShow), "Back to song");
 }
@@ -557,7 +526,7 @@ function pick(t) { if (t !== picked) { picked = t; drawPick(); } }
 
 const songTip = t => `<div class="t-body">${coverHTML(t.id, 64)}<div class="t-info">${moodPill(t.mood)}
   <div class="t-track">${esc(t.track)}</div><div class="t-artist">${esc(t.artist)}</div>
-  <div class="t-date">${niceDay(t.date)}</div><div class="t-date">${METRIC_LABELS[spikeMetric]} ${t[spikeMetric].toFixed(2)}</div></div></div>`;
+  <div class="t-when">${dateHTML(niceDay(t.date))}</div><div class="t-date">${METRIC_LABELS[spikeMetric]} ${t[spikeMetric].toFixed(2)}</div></div></div>`;
 
 // You never have to hit a thin line: the nearest face to the pointer is the one that's picked.
 function nearestSong(e, reach) {
@@ -764,7 +733,7 @@ function openDay(key) {
   const d = DAILY[key], keys = DAY_KEYS.filter(dayInFilter);
   openPanel(niceDay(key), `${plural(d.count, "song")}, average valence ${d.avg_valence.toFixed(2)}`,
     `<div class="panel-actions">${moodPill(d.mood)}<span class="mono">Day average</span></div>
-     <div class="groupbox"><h3 class="groupbox-label">Songs added this day</h3>${d.songs.map(panelSongRow).join("")}</div>`,
+     <div class="groupbox"><h3 class="groupbox-label">${icon("calendarHeart")}Songs added this day</h3>${d.songs.map(panelSongRow).join("")}</div>`,
     stepper(keys, key, k => {
       if (k.slice(0, 4) !== calYear) { calYear = k.slice(0, 4); renderCalendar(); }
       openDay(k);
@@ -804,12 +773,12 @@ function renderSongs() {
   songResults.className = songLayout === "grid" ? "song-grid" : "song-list";
   songResults.innerHTML = shown.map((t, i) => songLayout === "grid"
     ? `<button class="song-card" data-i="${i}">${coverHTML(t.id, 300)}
-        <span class="card-meta">${moodPill(t.mood)}<span class="mono">${day(t)}</span></span>
-        <span class="song-title">${esc(t.track)}</span><span class="song-artist">${esc(t.artist)}</span></button>`
+        <span class="card-mood">${moodPill(t.mood)}</span>
+        <span class="song-title">${esc(t.track)}</span><span class="song-artist">${esc(t.artist)}</span>${dateHTML(day(t))}</button>`
     : `<button class="song-row" data-i="${i}">${coverHTML(t.id, 48)}
         <span class="song-info"><span class="song-title">${esc(t.track)}</span><span class="song-artist">${esc(t.artist)}</span></span>
-        <span class="song-side">${moodPill(t.mood)}<span class="mono">${day(t)}</span></span></button>`
-  ).join("") || `<div class="empty-state"><p>No songs match.</p><button class="btn" id="clearSongs">Clear search and mood</button></div>`;
+        <span class="song-side">${moodPill(t.mood)}${dateHTML(day(t))}</span></button>`
+  ).join("") || `<div class="empty-state">${icon("searchRemove")}<p>No songs match.</p><button class="btn" id="clearSongs">Clear search and mood</button></div>`;
   songResults.querySelectorAll("[data-i]").forEach(el => el.addEventListener("click", () => openTrack(shown[+el.dataset.i], list)));
   const clear = document.getElementById("clearSongs");
   if (clear) clear.addEventListener("click", () => { songSearch.value = ""; setMood(null); });
@@ -882,7 +851,7 @@ document.getElementById("brandLink").addEventListener("click", (e) => { e.preven
 
 document.getElementById("moodFilter").innerHTML =
   `<button data-mood=""><span class="mf-name">All songs</span><span class="mono">${TRACKS.length}</span></button>` +
-  MOOD_ORDER.map(m => `<button data-mood="${m}">${moodFaceHTML(m, 21)}<span class="mf-name">${m}</span><span class="mono">${moodCounts[m] || 0}</span></button>`).join("");
+  MOOD_ORDER.map(m => `<button data-mood="${m}" style="--mood:${moodColor(m)};--on-mood:${m === "Depression" || m === "Anxious/Sad" ? "#fff" : "#000"}">${moodFaceHTML(m, 21)}<span class="mf-name">${m}</span><span class="mono">${moodCounts[m] || 0}</span></button>`).join("");
 document.querySelectorAll("#moodFilter button").forEach(b => b.addEventListener("click", () => {
   const m = b.dataset.mood || null;
   setMood(m === moodFilter ? null : m); // pressing the chosen mood again clears it
@@ -895,8 +864,8 @@ function renderPipelineDiagram() {
   const stages = [
     { title: "Raw Spotify features", sub: "Energy, Loudness, Tempo, Danceability, Valence, Mode, Key" },
     { title: "Normalize to 0\u20131", sub: "min\u2013max scaling / severity lookup" },
-    { title: "Energy axis (0\u20131)", sub: "+" },
-    { title: "Stress axis (0\u20131)", sub: "" },
+    { title: "Energy axis (0\u20131)", sub: "calm to energetic", mood: "Energetic" },
+    { title: "Stress axis (0\u20131)", sub: "happy to anxious/sad", mood: "Anxious/Sad" },
     { title: "Z-score equalize", sub: "corrects for Stress's wider natural spread" },
     { title: "Angle + magnitude", sub: "point re-centered on (0.5, 0.5)" },
     { title: "Mood + Intensity + Research Valence", sub: "all bounded 0\u20131" },
@@ -904,7 +873,7 @@ function renderPipelineDiagram() {
   const el = document.getElementById("pipelineDiagram");
   let html = "";
   stages.forEach((s, i) => {
-    html += `<div class="pipeline-box"><div class="pb-title">${s.title}</div><div class="pb-sub">${s.sub}</div></div>`;
+    html += `<div class="pipeline-box"${s.mood ? ` style="border-color:${moodColor(s.mood)}"` : ""}><div class="pb-title">${s.title}</div><div class="pb-sub">${s.sub}</div></div>`;
     if (i < stages.length - 1) html += `<div class="pipeline-arrow">&rarr;</div>`;
   });
   el.innerHTML = html;
@@ -920,18 +889,27 @@ function renderWeightBar(containerId, segments) {
 
 function renderKeyRangeBar() {
   const el = document.getElementById("keyRangeBar");
-  const stops = [];
-  for (let i = 0; i <= 20; i++) {
-    const sev = i / 20;
-    stops.push(`${valenceColor(1 - sev)} ${i * 5}%`);
-  }
-  el.style.background = `linear-gradient(to right, ${stops.join(",")})`;
+  el.style.background = `linear-gradient(to right, ${moodColor("Happy")}, ${moodColor("Anxious/Sad")})`;
   el.innerHTML = `<span class="krb-label left">0.05 (A major) \u2192 1.3% of axis</span><span class="krb-label right">0.95 (F / D#/Eb minor) \u2192 23.75% of axis</span>`;
+}
+
+// The 24 keys, sorted into the mood each one is colored as.
+function renderKeyMoods() {
+  document.getElementById("keyMoods").innerHTML = MOOD_ORDER.map(m => {
+    const keys = [1, 0].flatMap(mode => KEY_NAMES_WHEEL.flatMap((k, i) => keyMood(i, mode) === m ? [`${k} ${mode ? "major" : "minor"}`] : []));
+    return `<dt>${moodPill(m)}</dt><dd>${keys.join(", ")}</dd>`;
+  }).join("");
 }
 
 function renderMoodWheelDiagram() {
   const size = 380, cx = size / 2, cy = size / 2, r = 140;
   let html = `<svg width="460" viewBox="-40 0 ${size + 80} ${size}" role="img" aria-label="Mood wheel: energy runs bottom to top, stress left to right">`;
+  // each slice in its mood's color
+  const sectorMoods = ["Anxious/Sad","Frantic","Energetic","Exuberance","Happy","Contentment","Calm","Depression"];
+  const rim = deg => `${cx + r * Math.cos(deg * Math.PI / 180)} ${cy - r * Math.sin(deg * Math.PI / 180)}`;
+  sectorMoods.forEach((mood, i) => {
+    html += `<path d="M${cx} ${cy}L${rim(i * 45 - 22.5)}A${r} ${r} 0 0 0 ${rim(i * 45 + 22.5)}Z" fill="${moodColor(mood)}" fill-opacity=".28"/>`;
+  });
   // axis lines
   html += `<line x1="${cx-r-15}" y1="${cy}" x2="${cx+r+15}" y2="${cy}" stroke="#555555" stroke-width="1"/>`;
   html += `<line x1="${cx}" y1="${cy-r-15}" x2="${cx}" y2="${cy+r+15}" stroke="#555555" stroke-width="1"/>`;
@@ -946,7 +924,6 @@ function renderMoodWheelDiagram() {
     html += `<line x1="${cx}" y1="${cy}" x2="${x2}" y2="${y2}" stroke="#555555" stroke-width="1" stroke-dasharray="2,3"/>`;
   }
   // mood labels at sector centers (0,45,90...315 degrees, matching MOODS_BY_SECTOR order)
-  const sectorMoods = ["Anxious/Sad","Frantic","Energetic","Exuberance","Happy","Contentment","Calm","Depression"];
   sectorMoods.forEach((mood, i) => {
     const angle = -(i * 45) * Math.PI / 180; // starts at Stress (right), runs counter-clockwise
     const lx = cx + (r * 0.72) * Math.cos(angle);
@@ -962,16 +939,17 @@ function renderMoodWheelDiagram() {
 
 renderPipelineDiagram();
 renderWeightBar("energyWeightBar", [
-  { label: "Energy", pct: 45, color: "#f5f5f5" },
-  { label: "Loudness", pct: 25, color: "#d4d4d4" },
-  { label: "Tempo", pct: 20, color: "#b0b0b0" },
-  { label: "Danceability", pct: 10, color: "#8c8c8c" },
+  { label: "Energy", pct: 45, color: "#FF5E5E" },
+  { label: "Loudness", pct: 25, color: "#FF7E7E" },
+  { label: "Tempo", pct: 20, color: "#FF9E9E" },
+  { label: "Dance", pct: 10, color: "#FFBEBE" },
 ]);
 renderWeightBar("stressWeightBar", [
-  { label: "Valence (inv.)", pct: 75, color: "#bdbdbd" },
-  { label: "Key severity", pct: 25, color: "#6e6e6e" },
+  { label: "Valence (inv.)", pct: 75, color: "#A98BCF" },
+  { label: "Key severity", pct: 25, color: "#C5B1DF" },
 ]);
 renderKeyRangeBar();
+renderKeyMoods();
 renderMoodWheelDiagram();
 
 // =================================================================
@@ -995,5 +973,6 @@ document.getElementById("glanceLow").addEventListener("click", () => openTrack(s
 document.getElementById("glanceHigh").addEventListener("click", () => openTrack(happiest));
 document.getElementById("brandFace").innerHTML = moodFaceHTML(topMood, 28);
 hydrateCovers(document.getElementById("stats"));
+document.querySelectorAll("[data-icon]").forEach(el => el.insertAdjacentHTML("afterbegin", icon(el.dataset.icon)));
 document.querySelector('#moodFilter button[data-mood=""]').setAttribute("aria-pressed", "true");
 setView("icon");

@@ -1,4 +1,4 @@
-"""Assemble the single-file site: src/style.css + src/body.html + data + src/app.js -> index.html"""
+"""Assemble the single-file site: src/style.css + src/body.html + data + src/icons.js + src/app.js -> index.html"""
 import json, os, sys
 root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 rd = lambda p: open(os.path.join(root, p), encoding="utf-8").read()
@@ -37,6 +37,7 @@ html = f"""<!DOCTYPE html>
 <script>
 {data_js}</script>
 <script>
+{rd('src/icons.js')}
 {rd('src/app.js')}
 </script>
 </body>
