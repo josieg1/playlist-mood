@@ -317,7 +317,7 @@ sidePanel.addEventListener("keydown", (e) => {
   if (arrow && panelNav[arrow]) { e.preventDefault(); panelNav[arrow].go(); return; }
   // keep Tab inside the open panel
   if (e.key !== "Tab") return;
-  const f = [...sidePanel.querySelectorAll("button:not(:disabled), a[href], summary")].filter(el => !el.closest("[inert]") && el.offsetParent), first = f[0], last = f[f.length - 1];
+  const f = [...sidePanel.querySelectorAll("button:not(:disabled), a[href], summary, [role='button']")].filter(el => !el.closest("[inert]") && el.offsetParent), first = f[0], last = f[f.length - 1];
   if (e.shiftKey && (document.activeElement === first || document.activeElement === sidePanel)) { e.preventDefault(); last.focus(); }
   else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
 });
@@ -341,12 +341,12 @@ const coverFileName = t => `${t.artist} - ${t.track}`.replace(/[\\/:*?"<>|]+/g, 
 // The top of a song's details: a record sleeve in the color of the song's mood.
 function songHeadHTML(t, when) {
   const c = (typeof COVERS !== "undefined" && COVERS[t.id]) || null, big = fullCover(t.id), album = c && c.a;
-  const cover = `<span class="cover">${big ? `<img id="heroCover" src="${esc(big)}" alt="Album cover" title="Drag to your desktop or another app" draggable="true" data-name="${esc(coverFileName(t))}" onerror="this.remove()">` : ""}</span>`;
+  const cover = listenCoverHTML(t, big ? `<img id="heroCover" src="${esc(big)}" alt="Album cover" title="Click to listen, or drag to save the cover" draggable="true" data-name="${esc(coverFileName(t))}" onerror="this.remove()">` : "");
   const title = `<h2 class="panel-title${t.track.length > 34 ? " long" : ""}" id="panelTitle">${esc(t.track)}</h2>`;
   return `<div class="song-head" style="--mood:${moodColor(t.mood)};--on-mood:${onMood(t.mood)}">
     <div class="head-main">${cover}<div class="head-text"><div class="head-mood">${moodFaceHTML(t.mood, 21)}<strong>${t.mood}</strong></div>
       ${title}<p class="panel-artist">${esc(t.artist)}</p>${album ? `<p class="album-name">${esc(album)}</p>` : ""}</div></div>
-    <div class="head-foot">${when ? dateHTML(when) : ""}<a class="btn" href="${esc(spotifyTrackUrl(t.id))}" target="_blank" rel="noopener">Open in Spotify &nearr;</a></div></div>`;
+    ${when ? `<div class="head-foot">${dateHTML(when)}</div>` : ""}</div>`;
 }
 panelHead.addEventListener("dragstart", e => {
   if (e.target.id !== "heroCover") return;

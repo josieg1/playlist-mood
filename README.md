@@ -65,11 +65,15 @@ python3 scripts/track_lengths.py path/to/csv-folder
 python3 scripts/build_site.py
 ```
 
+## Listening
+
+Clicking the album cover in a song's details opens a window of streaming services. Spotify opens the song itself; the others open a search for it, because the data only has Spotify's song ids. The list is at the top of `src/listen.js`.
+
 ## Layout
 
 | Path | What |
 | --- | --- |
-| `src/` | `style.css`, `body.html`, `app.js`, `lyrics.js` — the interface |
+| `src/` | `style.css`, `body.html`, `app.js`, `lyrics.js`, `listen.js` — the interface |
 | `data/` | exported mood data, Spotify cover metadata, MusicBrainz genres |
 | `scripts/` | pipeline, export, id attach, cover fetch, site build |
 | `scripts/enrichment/` | one-off provenance scripts (ReccoBeats audio features, audio-file analysis, MusicBrainz genres) |
@@ -78,5 +82,5 @@ python3 scripts/build_site.py
 ## Notes
 
 - Spotify's audio-features and artist-genre endpoints are closed to new apps, so missing features came from ReccoBeats and genres from MusicBrainz.
-- Pixel icons in `src/icons.js` are Streamline Pixel (CC BY 4.0), the set the ccatalog.fun design system uses. The dancer is the exception, drawn for this page because the set has none.
+- Pixel icons in `src/icons.js` are Streamline Pixel (CC BY 4.0), the set the ccatalog.fun design system uses. The dancer and the streaming service marks other than Spotify's are the exceptions, drawn for this page because the set has none.
 - Redaction 20 and Red Hat Display, Text and Mono load from Google Fonts. Offline, the headlines fall back to Georgia.

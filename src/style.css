@@ -229,6 +229,22 @@ input[type="checkbox"]:checked { background: linear-gradient(45deg, transparent 
 @keyframes dots { from { width: 0; } }
 @media (max-width: 1000px) { #lyricsPanel { right: 0; width: min(440px, 100vw); } }
 
+/* ---------- listen: the cover opens a window of streaming services ---------- */
+#listenOpen { position: relative; align-self: flex-start; cursor: pointer; }
+.song-head #listenOpen img { cursor: pointer; }
+.cover-cue { position: absolute; left: 0; bottom: 0; display: flex; align-items: center; gap: 6px; padding: 3px 8px 3px 5px; background: var(--paper); color: var(--ink); font-family: var(--font-mono); font-size: 12px; font-weight: 700; line-height: 21px; pointer-events: none; }
+#listenOpen:hover .cover-cue { background: var(--ink); color: var(--paper); }
+#listenOpen:focus-visible { outline-color: var(--on-mood); }
+#listenWindow { width: 380px; max-width: calc(100vw - 32px); max-height: calc(100dvh - 32px); padding: 0; overflow-y: auto; border: 1px solid var(--ink); background: var(--popover); color: var(--ink); box-shadow: var(--shadow-hard); }
+#listenWindow::backdrop { background: rgb(0 0 0 / .7); }
+#listenWindow .panel-bar { top: 0; margin: 0; padding: 8px 8px 8px 16px; background: var(--popover); }
+#listenSong { display: flex; flex-direction: column; padding: 14px 16px 10px; line-height: 1.35; overflow-wrap: anywhere; }
+#listenSong strong { font-family: var(--font-display); font-size: 21px; line-height: 1.15; }
+#listenList a { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 0 16px; border-top: 1px dotted var(--rule-strong); font-family: var(--font-sans); font-size: 16px; text-decoration: none; }
+#listenList .mono { margin-left: auto; }
+#listenList a:hover, #listenList a:hover .mono { background: var(--ink); color: var(--paper); }
+#listenList a:focus-visible { outline-offset: -4px; }
+
 /* meters */
 .panel-meter-group + .panel-meter-group { margin-top: 16px; }
 .panel-meter-row { display: flex; align-items: center; gap: 10px; margin-bottom: 7px; font-size: 13px; }
