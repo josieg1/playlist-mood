@@ -34,12 +34,18 @@ Exportify CSVs ──► scripts/pipeline.py ──► scripts/export_data.py �
 
 ## Album covers
 
-`scripts/fetch_spotify_meta.py` batches track ids through the Spotify Web API (Client Credentials) into `data/spotify_meta.json`. It is resumable and respects `Retry-After`. Any track without a baked cover is filled in the browser from Spotify's keyless oEmbed endpoint and cached in `localStorage`.
+`scripts/fetch_covers_oembed.py` fills in any missing cover from Spotify's public oEmbed endpoint. It needs no key, and it only asks for songs that don't have a cover yet.
+
+```
+python3 scripts/fetch_covers_oembed.py
+python3 scripts/build_site.py
+```
+
+`scripts/fetch_spotify_meta.py` is optional. It adds album names and release dates through the Spotify Web API, and stops if the app's daily limit is spent.
 
 ```
 export SPOTIFY_CLIENT_ID=...  SPOTIFY_CLIENT_SECRET=...
 python3 scripts/fetch_spotify_meta.py
-python3 scripts/build_site.py
 ```
 
 Credentials are read from the environment (or a local, git-ignored `spotify_creds.json`) and are never written into the page or the repo.

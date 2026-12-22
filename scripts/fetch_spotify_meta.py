@@ -1,6 +1,6 @@
 """Fetch album art + link metadata for every track via Spotify's Web API (Client Credentials).
 Reads SPOTIFY_CLIENT_ID / SPOTIFY_CLIENT_SECRET from the environment (or spotify_creds.json for local use).
-Writes data/spotify_meta.json keyed by track id. Resumable: skips ids already cached."""
+Writes data/spotify_meta.json keyed by track id. Resumable: skips ids that already have album details."""
 import json, os, sys, time, requests
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -25,7 +25,7 @@ def pick(images, want):
 def main(data_path, out_path):
     ids = sorted({t["id"] for t in json.load(open(data_path))["tracks"] if t.get("id")})
     cache = json.load(open(out_path)) if os.path.exists(out_path) else {}
-    todo = [i for i in ids if i not in cache]
+    todo = [i for i in ids if "album" not in cache.get(i, {})]
     print(len(ids), "tracks;", len(todo), "to fetch", flush=True)
     H = {"Authorization": "Bearer " + token()}
     for n in range(0, len(todo), 50):
