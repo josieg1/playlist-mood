@@ -206,13 +206,13 @@ const FACE_LINES = Object.fromEntries(MOOD_ORDER.map(m => {
   return [m, rows.flatMap((row, i) => [...row.matchAll(/#+/g)].map(r => `M${r.index} ${top + i}h${r[0].length}v1h-${r[0].length}z`)).join("")];
 }));
 
-// The face as SVG shapes, size x size. Lines are always whole pixels: the drawing is 21 or 42 wide,
-// and any size in between adds color around it. The edge only shows where a face sits on its own color.
+// The face as SVG shapes: a square with stepped, rounded corners on the icons' 21-pixel grid.
+// Use 21 or 42 so its pixels stay whole and match the icons. The edge only shows where a face sits on its own color.
+const FACE_TILE = "M3 0h15v1h2v2h1v15h-1v2h-2v1h-15v-1h-2v-2h-1v-15h1v-2h2z";
+const FACE_EDGE = "M3 0h15v1h-15zM3 20h15v1h-15zM0 3h1v15h-1zM20 3h1v15h-1zM1 1h2v1h-1v1h-1zM18 1h2v2h-1v-1h-1zM1 18h1v1h1v1h-2zM19 18h1v2h-2v-1h1z";
 function moodFaceShapes(mood, size) {
-  const scale = Math.max(1, Math.floor(size / 21)), pad = Math.floor((size - 21 * scale) / 2), s = size;
-  return `<path fill="${MOOD_META[mood].color}" d="M0 0h${s}v${s}h-${s}z"/>
-    <path class="face-edge" d="M0 0h${s}v${scale}h-${s}zM0 ${s - scale}h${s}v${scale}h-${s}zM0 0h${scale}v${s}h-${scale}zM${s - scale} 0h${scale}v${s}h-${scale}z"/>
-    <path fill="${onMood(mood)}" transform="translate(${pad} ${pad}) scale(${scale})" d="${FACE_LINES[mood]}"/>`;
+  return `<g transform="scale(${size / 21})"><path fill="${MOOD_META[mood].color}" d="${FACE_TILE}"/>
+    <path class="face-edge" d="${FACE_EDGE}"/><path fill="${onMood(mood)}" d="${FACE_LINES[mood]}"/></g>`;
 }
 function moodFaceGroup(mood, size) {
   const g = document.createElementNS(svgNS, "g");
@@ -554,7 +554,7 @@ function renderIconChart() {
     const color = MOOD_META[t.mood].color;
     stems += `<line x1="${x}" x2="${x}" y1="${base}" y2="${y}" stroke="${color}" stroke-opacity=".4"/>`;
     faces += face === 5 ? `<rect x="${x - 2.5}" y="${y - 2.5}" width="5" height="5" fill="${color}"/>`
-      : `<use href="#face-${MOOD_ORDER.indexOf(t.mood)}" x="${x - face / 2}" y="${y - face / 2}"/>`;
+      : `<use href="#face-${MOOD_ORDER.indexOf(t.mood)}" x="${Math.round(x - face / 2)}" y="${Math.round(y - face / 2)}"/>`;
   });
 
   const avg = MONTHLY.map(m => ({ x: X(dayMs(m.month + "-15")), y: Y(m[monthlyKey()]) }));
@@ -577,17 +577,18 @@ function renderIconChart() {
   renderStrip();
 }
 
-// The picked song: full-strength stem, framed face, always on top.
+// The picked song: full-strength stem, large face with a white edge, always on top.
 function drawPick() {
   const layer = document.getElementById("pickLayer");
   const p = picked && points.find(q => q.t === picked);
   if (!layer) return;
   if (!p) { layer.innerHTML = ""; return; }
   const s = 42, y = Math.max(s / 2 + 3, p.y);
-  layer.innerHTML = `<line x1="${p.x}" x2="${p.x}" y1="${M.top + plotHeight}" y2="${p.y}" stroke="#f5f5f5" stroke-width="2"/>
-    <rect x="${p.x - s / 2 - 3}" y="${y - s / 2 - 3}" width="${s + 6}" height="${s + 6}" fill="#000" stroke="#f5f5f5" stroke-width="2"/>`;
+  layer.innerHTML = `<line x1="${p.x}" x2="${p.x}" y1="${M.top + plotHeight}" y2="${p.y}" stroke="#f5f5f5" stroke-width="2"/>`;
   const g = moodFaceGroup(p.t.mood, s);
-  g.setAttribute("transform", `translate(${p.x - s / 2},${y - s / 2})`);
+  g.setAttribute("class", "picked-face");
+  g.setAttribute("shape-rendering", "crispEdges");
+  g.setAttribute("transform", `translate(${Math.round(p.x - s / 2)},${Math.round(y - s / 2)})`);
   layer.appendChild(g);
 }
 function pick(t) { if (t !== picked) { picked = t; drawPick(); } }
@@ -750,7 +751,7 @@ function renderCalendar() {
       if (!day) { cells += `<span class="cal-day none">${n}</span>`; continue; }
       songs += day.count;
       cells += `<button class="cal-day${dayInFilter(key) ? "" : " off"}" data-day="${key}" tabindex="-1"
-        aria-label="${niceDay(key)}, ${day.mood}, ${plural(day.count, "song")}">${moodFaceHTML(day.mood, 28)}<span>${n}</span></button>`;
+        aria-label="${niceDay(key)}, ${day.mood}, ${plural(day.count, "song")}">${moodFaceHTML(day.mood, 21)}<span>${n}</span></button>`;
     }
     const name = fmtDay(first, { month: "long" });
     return `<section class="cal-month"><header><h2>${name}</h2><button class="textlink" data-month="${m}" aria-label="${plural(songs, "song")} in ${name}, show on the timeline">${plural(songs, "song")}</button></header>
@@ -1040,7 +1041,7 @@ document.getElementById("stats").innerHTML = `
   ${glanceSong("Lowest valence", saddest, "glanceLow")}${glanceSong("Highest valence", happiest, "glanceHigh")}`;
 document.getElementById("glanceLow").addEventListener("click", () => openTrack(saddest));
 document.getElementById("glanceHigh").addEventListener("click", () => openTrack(happiest));
-document.getElementById("brandFace").innerHTML = moodFaceHTML(topMood, 28);
+document.getElementById("brandFace").innerHTML = moodFaceHTML(topMood, 42);
 hydrateCovers(document.getElementById("stats"));
 document.querySelectorAll("[data-icon]").forEach(el => el.insertAdjacentHTML("afterbegin", icon(el.dataset.icon)));
 document.querySelector('#moodFilter button[data-mood=""]').setAttribute("aria-pressed", "true");

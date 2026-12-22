@@ -34,7 +34,7 @@ html = f"""<!DOCTYPE html>
 <meta name="color-scheme" content="dark">
 <title>Playlist Mood</title>
 <meta name="description" content="Every song in a day-by-day playlist, sorted into eight moods and drawn as pixel faces.">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 7 7' shape-rendering='crispEdges'%3E%3Cpath fill='%23FF9F40' d='M0 0h7v7H0z'/%3E%3Cpath fill='%23141414' d='M1 0h1v1h-1zM5 0h1v1h-1zM1 2h1v1h-1zM2 2h1v1h-1zM4 2h1v1h-1zM5 2h1v1h-1zM1 4h1v1h-1zM1 5h1v1h-1zM2 5h1v1h-1zM3 5h1v1h-1zM4 5h1v1h-1zM5 5h1v1h-1zM5 4h1v1h-1z'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 21 21'%3E%3Cpath fill='%23FF9F40' d='M3 0h15v1h2v2h1v15h-1v2h-2v1h-15v-1h-2v-2h-1v-15h1v-2h2z'/%3E%3Cpath d='M5 3h3v1h-3zM13 3h3v1h-3zM4 4h1v1h-1zM8 4h1v1h-1zM12 4h1v1h-1zM16 4h1v1h-1zM5 6h3v1h-3zM13 6h3v1h-3zM5 7h1v1h-1zM7 7h1v1h-1zM13 7h1v1h-1zM15 7h1v1h-1zM5 8h3v1h-3zM13 8h3v1h-3zM4 11h13v1h-13zM4 12h1v1h-1zM16 12h1v1h-1zM4 13h1v1h-1zM16 13h1v1h-1zM5 14h1v1h-1zM15 14h1v1h-1zM6 15h2v1h-2zM13 15h2v1h-2zM8 16h5v1h-5z'/%3E%3C/svg%3E">
 <style>
 {rd('src/style.css')}
 </style>
