@@ -1,59 +1,87 @@
-
-
-
-<div class="page">
-<header class="masthead">
-  <div>
-    <div class="eyebrow">Playlist mood archive &middot; no. 001</div>
-    <h1>Playlist Mood <em>Timeline</em></h1>
-    <p class="subtitle">Every song of the year, sorted into Thayer's eight moods from Spotify's audio features, then drawn as colored pixel faces.</p>
-  </div>
-  <div class="mood-strip" id="moodStrip" aria-label="Mood key"></div>
+<header class="topbar">
+  <a class="brand" href="#" id="brandLink"><span id="brandFace" aria-hidden="true"></span>Playlist Mood</a>
+  <nav class="topnav" aria-label="About this chart">
+    <button id="btnDocsView" class="textlink">Sources</button>
+    <button id="btnWeightsView" class="textlink">How it's weighed</button>
+  </nav>
 </header>
-<div class="dither-rule" aria-hidden="true"></div>
 
-<div class="stats" id="stats"></div>
+<div class="layout">
+<section class="rail-moods" aria-label="Filter by mood">
+  <div class="groupbox">
+    <h2 class="groupbox-label">Moods</h2>
+    <div id="moodFilter" class="mood-filter"></div>
+  </div>
+</section>
 
-<div class="view-switch">
-  <button id="btnIconView" class="active">Icon at Tip</button>
-  <button id="btnCalendarView">Calendar Grid</button>
-  <button id="btnDocsView">Sources &amp; Methodology</button>
-  <button id="btnWeightsView">How It's Weighed</button>
+<section class="rail-stats" aria-label="At a glance">
+  <div class="groupbox dotted">
+    <h2 class="groupbox-label">At a glance</h2>
+    <div id="stats"></div>
+  </div>
+</section>
+
+<main>
+<div class="view-head">
+  <h1 id="viewTitle"></h1>
+  <p id="viewSub" class="view-sub" aria-live="polite"></p>
 </div>
 
-<!-- ========== ICON-AT-TIP VIEW ========== -->
+<div class="choice-group" id="viewSwitch" role="group" aria-label="View">
+  <button id="btnIconView">Timeline</button>
+  <button id="btnCalendarView">Calendar</button>
+  <button id="btnSongsView">Songs</button>
+</div>
+
+<!-- ========== TIMELINE VIEW ========== -->
 <div id="iconView">
   <div class="controls">
-    <label for="metricSelect">Spike height:</label>
+    <label for="metricSelect">Height
     <select id="metricSelect" class="metric-select">
-      <option value="research_valence" selected>Research Valence</option>
-      <option value="valence">Spotify Valence</option>
-      <option value="happiness_score">Happiness Score</option>
-    </select>
-    <label><input type="checkbox" id="toggleAvg" checked> Show monthly average trend line</label>
+      <option value="research_valence" selected>Research valence</option>
+      <option value="valence">Spotify valence</option>
+      <option value="happiness_score">Happiness score</option>
+    </select></label>
+    <label class="check"><input type="checkbox" id="toggleAvg" checked> Monthly average</label>
     <span class="zoom-controls">
-      <button id="zoomOut" class="zbtn">&minus;</button>
-      <input type="range" id="zoomSlider" min="1" max="30" step="0.5" value="9">
-      <button id="zoomIn" class="zbtn">+</button>
-      <button id="zoomFit" class="zbtn">Fit to screen</button>
-      <button id="zoomReset" class="zbtn">Reset</button>
+      <button id="zoomOut" class="btn" aria-label="Zoom out">&minus;</button>
+      <input type="range" id="zoomSlider" min="1" max="30" step="0.5" value="9" aria-label="Zoom">
+      <button id="zoomIn" class="btn" aria-label="Zoom in">+</button>
+      <button id="zoomFit" class="btn">Fit all</button>
+      <button id="zoomReset" class="btn">Reset</button>
     </span>
-    <span id="rangeLabel"></span>
   </div>
   <div class="chart-wrap">
-    <svg id="chart"></svg>
+    <svg id="chart" role="img" aria-label="Every song by date added and mood score. The Songs view lists the same songs."></svg>
   </div>
+  <p id="rangeLabel" class="hint"></p>
 </div>
 
-<!-- ========== CALENDAR GRID VIEW ========== -->
+<!-- ========== CALENDAR VIEW ========== -->
 <div id="calendarView">
-  <div class="controls">
-    <span id="calRangeLabel"></span>
-  </div>
   <div class="chart-wrap cal-scroll">
     <div id="calMonthLabels" class="cal-month-labels"></div>
     <div id="calGrid" class="cal-grid"></div>
   </div>
+  <p id="calRangeLabel" class="hint"></p>
+</div>
+
+<!-- ========== SONGS VIEW ========== -->
+<div id="songsView">
+  <div class="controls">
+    <input type="search" id="songSearch" class="field" placeholder="Search songs or artists" aria-label="Search songs or artists">
+    <label for="songSort">Order
+    <select id="songSort" class="metric-select">
+      <option value="new" selected>Newest first</option>
+      <option value="old">Oldest first</option>
+      <option value="intense">Strongest mood first</option>
+    </select></label>
+    <div class="choice-group small" role="group" aria-label="Layout">
+      <button id="layoutGrid">Grid</button><button id="layoutList">List</button>
+    </div>
+  </div>
+  <div id="songResults"></div>
+  <div class="pager" id="songPager"></div>
 </div>
 
 <!-- ========== SOURCES & METHODOLOGY VIEW ========== -->
@@ -82,7 +110,7 @@
         <li>Defining the 8 moods themselves (Happy, Exuberance, Energetic, Frantic, Anxious/Sad, Depression, Calm, Contentment)</li>
         <li>The Energy axis formula &mdash; weighting Spotify's Energy, Loudness, Tempo, and Danceability, based on the paper's Intensity/Rhythm/Timbre correlates</li>
         <li>Using Valence as the primary Stress-axis signal, since the paper identifies pitch as the strongest predictor of that axis, and Valence is the closest thing Spotify exposes to it</li>
-        <li>The 8-point research-valence anchor scale (Icon at Tip spike height) &mdash; derived from the paper's Table 2 mean-pitch values per mood, normalized 0&ndash;1</li>
+        <li>The 8-point research-valence anchor scale (Timeline spike height) &mdash; derived from the paper's Table 2 mean-pitch values per mood, normalized 0&ndash;1</li>
       </ul>
     </div>
     <a class="source-link" href="https://sites.tufts.edu/eeseniordesignhandbook/2015/music-mood-classification/" target="_blank" rel="noopener">sites.tufts.edu &rarr; Music Mood Classification</a>
@@ -90,10 +118,10 @@
 
   <div class="source-card">
     <div class="source-card-top">
-      <div class="source-title">Your uploaded mood-model diagram &amp; correlation table</div>
+      <div class="source-title">Original mood-model diagram &amp; correlation table</div>
       <span class="source-badge active">Active</span>
     </div>
-    <div class="source-meta">Provided by you, early in this conversation</div>
+    <div class="source-meta">Josie's reference images, from the start of the project</div>
     <div class="source-desc">
       The quadrant diagram (Exuberance / Anxious-Frantic / Contentment / Depression around Energy &amp; Stress axes)
       and the Mood/Intensity/Timbre/Pitch/Rhythm table were the direct visual starting point for the whole
@@ -135,7 +163,7 @@
     <div class="source-meta">Spotify Web API documentation &middot; exported per-track via an Exportify-style CSV</div>
     <div class="source-desc">
       The foundational per-song data: Valence, Energy, Loudness, Tempo, Danceability, Mode, Key, Acousticness,
-      and Added At timestamps for all 1,536 tracks across your 17 monthly playlists.
+      and Added At timestamps for all 1,786 tracks across 21 months.
     </div>
     <div class="source-usedfor">
       Used for: literally everything downstream &mdash; every axis, mood, and chart in this app starts from these columns.
@@ -274,8 +302,8 @@
       (Schubart severity 0.05&ndash;0.95), so the real swing ranges from about 1.3% to 23.75% of the total axis:
     </div>
     <div class="key-range-bar" id="keyRangeBar"></div>
-    <div class="weight-limitation-note" style="border-color: rgba(88,196,138,0.25); background: rgba(88,196,138,0.08);">
-      <strong style="color:#58C48A">Resolved via a new signal:</strong> the blind spot below was real, and neither
+    <div class="weight-limitation-note">
+      <strong>Resolved via a new signal:</strong> the blind spot below was real, and neither
       raising the key weight nor Acousticness could fix it. The fix came from a source outside the audio
       features entirely &mdash; Spotify's <code>Genres</code> metadata. Tracks whose genre tags include specific
       aggression-coded families (metal, industrial, hardcore, doom, nu metal, etc.) get a flat +0.30 nudge to
@@ -298,8 +326,8 @@
         <tr><td>Energy</td><td>0&ndash;1</td><td>Already 0&ndash;1 (Spotify native)</td><td>used as-is</td></tr>
         <tr><td>Danceability</td><td>0&ndash;1</td><td>Already 0&ndash;1 (Spotify native)</td><td>used as-is</td></tr>
         <tr><td>Valence</td><td>0&ndash;1</td><td>Already 0&ndash;1 (Spotify native)</td><td>used as 1&minus;Valence</td></tr>
-        <tr><td>Loudness</td><td>&minus;60 to 0 dB (roughly)</td><td>Min&ndash;max normalized across all 1,536 tracks</td><td>0&ndash;1</td></tr>
-        <tr><td>Tempo</td><td>&sim;40&ndash;220 BPM</td><td>Min&ndash;max normalized across all 1,536 tracks</td><td>0&ndash;1</td></tr>
+        <tr><td>Loudness</td><td>&minus;60 to 0 dB (roughly)</td><td>Min&ndash;max normalized across all 1,786 tracks</td><td>0&ndash;1</td></tr>
+        <tr><td>Tempo</td><td>&sim;40&ndash;220 BPM</td><td>Min&ndash;max normalized across all 1,786 tracks</td><td>0&ndash;1</td></tr>
         <tr><td>Mode</td><td>Binary: 0 (minor) / 1 (major)</td><td>Looked up in the 24-key Schubart severity table</td><td>0.05&ndash;0.95</td></tr>
         <tr><td>Key</td><td>Integer 0&ndash;11 (pitch class)</td><td>Combined with Mode &rarr; same severity lookup</td><td>0.05&ndash;0.95</td></tr>
       </tbody>
@@ -310,8 +338,8 @@
     <div class="weight-section-title">4.5. Axis equalization &mdash; a correction, not a preference</div>
     <div class="weight-formula-note">
       Both axes are formally 0&ndash;1 and combined with no explicit weight &mdash; the angle is just
-      <code>atan2(Energy&minus;0.5, Stress&minus;0.5)</code>. But across the actual 1,536 songs, Stress
-      swings noticeably wider than Energy (std dev 0.195 vs 0.131 &mdash; about 27% more spread), which
+      <code>atan2(Energy&minus;0.5, Stress&minus;0.5)</code>. But across the actual 1,786 songs, Stress
+      swings noticeably wider than Energy (std dev 0.210 vs 0.131 &mdash; about 60% more spread), which
       silently gave Stress more real influence over the angle than Energy ever got, despite the formula
       treating them "equally." Before computing the angle, each axis's deviation from center is now
       divided by its own standard deviation across the dataset, so a swing of "one typical amount" on
@@ -326,7 +354,7 @@
       The axis-equalization fix above handled unequal <em>spread</em> between the two axes, but left a
       second, separate bias unaddressed: both axes were centered at a fixed 0.5 before computing angle,
       on the assumption that 0.5 is "neutral." That's roughly true for Stress axis (actual dataset mean
-      0.459), but Energy axis's real mean across the full playlist runs noticeably higher &mdash; around
+      0.463), but Energy axis's real mean across the full playlist runs noticeably higher &mdash; around
       0.59 &mdash; because this playlist's raw Energy/Loudness/Tempo/Danceability skew upbeat overall.
       Centering Energy at 0.5 meant a song that was actually <em>below</em> the playlist's real energy
       average, but still above the arbitrary 0.5 mark, got pulled toward the "energetic" half of the
@@ -360,7 +388,7 @@
         <ul>
           <li><strong>Angle</strong> &rarr; rounded to the nearest of 8 slices (45&deg; each) &rarr; picks the mood</li>
           <li><strong>Magnitude</strong> &rarr; scaled 0&ndash;1 &rarr; becomes the song's <em>intensity</em> (how strongly it embodies that mood vs. sitting near neutral)</li>
-          <li>The same angle is separately used to interpolate between the Table&nbsp;2 pitch anchors &rarr; the continuous <em>research valence</em> (0&ndash;1) used as spike height on Icon at Tip</li>
+          <li>The same angle is separately used to interpolate between the Table&nbsp;2 pitch anchors &rarr; the continuous <em>research valence</em> (0&ndash;1) used as spike height on Timeline</li>
         </ul>
         <p class="mood-wheel-footnote">So however many inputs go in &mdash; 7 raw features, 24 keys, weighted formulas &mdash;
         everything downstream of the axes collapses to three bounded 0&ndash;1 numbers: Energy axis, Stress axis, and intensity.</p>
@@ -369,18 +397,16 @@
   </div>
 </div>
 
-<div class="legend" id="moodLegend"></div>
-
-</div><!-- /.page -->
+</main>
+</div><!-- /.layout -->
 
 <div id="tooltip"></div>
 <div id="panelOverlay"></div>
-<div id="sidePanel">
+<div id="sidePanel" role="dialog" aria-modal="true" aria-labelledby="panelTitle" tabindex="-1">
   <div class="panel-header">
-    <div class="panel-title" id="panelTitle"></div>
-    <button class="panel-close" id="panelClose">&times;</button>
+    <h2 class="panel-title" id="panelTitle"></h2>
+    <button class="btn panel-close" id="panelClose" aria-label="Close">&times;</button>
   </div>
   <div class="panel-meta" id="panelMeta"></div>
   <div id="panelBody"></div>
 </div>
-

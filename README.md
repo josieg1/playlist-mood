@@ -2,7 +2,13 @@
 
 Every song in a day-by-day playlist, sorted into Thayer's eight moods (Happy, Exuberance, Energetic, Frantic, Anxious/Sad, Depression, Calm, Contentment) and drawn as colored pixel faces. 1,786 tracks, 413 days, March 2025 – November 2026.
 
-The interface uses the dark mode of the [ccatalog.fun design system](https://ccatalog.fun/design-system): grayscale chrome, hairline rules, square corners, dither textures. Color is reserved for the mood faces.
+The interface uses the dark mode of the [ccatalog.fun design system](https://ccatalog.fun/design-system): grayscale chrome, notched corners, group boxes, instant state changes. Color is reserved for the mood faces.
+
+- **Timeline**: every song by date added, height set by its mood score.
+- **Calendar**: each day's average mood.
+- **Songs**: search and browse every song with its album cover.
+
+Picking a mood in the sidebar filters all three views.
 
 ## Run it
 
@@ -24,7 +30,7 @@ Exportify CSVs ──► scripts/pipeline.py ──► scripts/export_data.py �
 - `energy_axis = 0.45·Energy + 0.25·loudness + 0.20·tempo + 0.10·Danceability` (loudness and tempo normalized), mean-centered at ≈0.523.
 - `stress_axis = 0.75·(1 − Valence) + 0.25·key_severity (+ 0.30 if the artist's genres are aggression-flagged)`, capped at 1.
 - Both axes are z-scored, the angle picks one of eight 45° sectors, and the distance from center is the intensity.
-- The *How It's Weighed* and *Sources & Methodology* tabs inside the app document every constant and source (Thayer, Schubart's key characteristics, ReccoBeats, MusicBrainz).
+- The *How it's weighed* and *Sources* pages inside the app document every constant and source (Thayer, Schubart's key characteristics, ReccoBeats, MusicBrainz).
 
 ## Album covers
 
@@ -51,4 +57,4 @@ Credentials are read from the environment (or a local, git-ignored `spotify_cred
 ## Notes
 
 - Spotify's audio-features and artist-genre endpoints are closed to new apps, so missing features came from ReccoBeats and genres from MusicBrainz.
-- The display type is Redaction 20 when installed locally; otherwise it falls back to Georgia. Red Hat Display, Text and Mono load from Google Fonts.
+- Redaction 20 and Red Hat Display, Text and Mono load from Google Fonts. Offline, the headlines fall back to Georgia.

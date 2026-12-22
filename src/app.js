@@ -1,6 +1,8 @@
 
 const svgNS = "http://www.w3.org/2000/svg";
 const tooltip = document.getElementById("tooltip");
+const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+let moodFilter = null; // null = every mood
 
 // ---------------------------------------------------------------
 // MOOD DEFINITIONS — pixel-art face styles for Thayer's 8 moods
@@ -126,7 +128,6 @@ function moodFaceGroup(mood, size) {
   const bg = document.createElementNS(svgNS, "rect");
   bg.setAttribute("x", 0); bg.setAttribute("y", 0);
   bg.setAttribute("width", size); bg.setAttribute("height", size);
-  bg.setAttribute("rx", Math.max(1, size*0.1));
   bg.setAttribute("fill", meta.color);
   bg.setAttribute("stroke", "#000000");
   bg.setAttribute("stroke-width", Math.max(0.5, size * 0.03));
@@ -153,7 +154,7 @@ function moodFaceGroup(mood, size) {
 function moodFaceHTML(mood, size) {
   const meta = MOOD_META[mood] || MOOD_META["Happy"];
   const unit = size / 7;
-  let rects = `<rect x="0" y="0" width="${size}" height="${size}" rx="${Math.max(1, size*0.1)}" fill="${meta.color}" stroke="#000000" stroke-width="${Math.max(0.5,size*0.03)}"/>`;
+  let rects = `<rect x="0" y="0" width="${size}" height="${size}" fill="${meta.color}" stroke="#000000" stroke-width="${Math.max(0.5,size*0.03)}"/>`;
   const pixels = [
     ...(EYEBROWS[meta.eyebrows] || []),
     ...(EYES[meta.eyes] || []),
@@ -162,7 +163,7 @@ function moodFaceHTML(mood, size) {
   pixels.forEach(([row, col]) => {
     rects += `<rect x="${col*unit}" y="${row*unit}" width="${unit}" height="${unit}" fill="#141414"/>`;
   });
-  return `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">${rects}</svg>`;
+  return `<svg class="face" aria-hidden="true" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" shape-rendering="crispEdges">${rects}</svg>`;
 }
 
 function valenceColor(v) {
@@ -194,9 +195,9 @@ function coverUrl(id, big) {
 }
 function coverHTML(id, size, cls) {
   const url = coverUrl(id, size > 64);
-  const style = `--cs:${size}px`;
-  return `<img class="cover ${cls || ""}${url ? "" : " empty"}" style="${style}" data-cid="${id || ""}" alt="" loading="lazy" onerror="this.removeAttribute('src');this.classList.add('empty')" ${url ? `src="${url}"` : ""}>`;
+  return `<span class="cover ${cls || ""}" style="--cs:${size}px" data-cid="${id || ""}">${url ? coverImg(url) : ""}</span>`;
 }
+function coverImg(url) { return `<img src="${esc(url)}" alt="" loading="lazy" onerror="this.remove()">`; }
 const coverQueue = []; let coverInflight = 0; const coverTried = new Set();
 function pumpCovers() {
   while (coverInflight < 4 && coverQueue.length) {
@@ -206,32 +207,36 @@ function pumpCovers() {
       .then(j => {
         if (j && j.thumbnail_url) {
           coverCache[id] = j.thumbnail_url; saveCoverCache();
-          document.querySelectorAll(`img.cover[data-cid="${id}"]`).forEach(img => { img.src = j.thumbnail_url; img.classList.remove("empty"); });
+          document.querySelectorAll(`.cover[data-cid="${id}"]`).forEach(el => { el.innerHTML = coverImg(j.thumbnail_url); });
         }
       })
       .catch(() => {})
       .finally(() => { coverInflight--; pumpCovers(); });
   }
 }
-function hydrateCovers(root) {
-  (root || document).querySelectorAll("img.cover.empty[data-cid]").forEach(img => {
-    const id = img.dataset.cid;
-    if (!id || coverTried.has(id)) return;
-    const u = coverUrl(id, true);
-    if (u) { img.src = u; img.classList.remove("empty"); return; }
-    coverTried.add(id); coverQueue.push(id);
+function requestCover(el) {
+  const id = el.dataset.cid;
+  if (!id || el.firstChild || coverTried.has(id)) return;
+  coverTried.add(id); coverQueue.push(id); pumpCovers();
+}
+// Long lists only ask for covers as they scroll into view.
+const coverWatcher = new IntersectionObserver(entries => entries.forEach(e => {
+  if (e.isIntersecting) { coverWatcher.unobserve(e.target); requestCover(e.target); }
+}), { rootMargin: "200px" });
+function hydrateCovers(root, lazy) {
+  (root || document).querySelectorAll(".cover[data-cid]").forEach(el => {
+    if (el.firstChild) return;
+    if (lazy) coverWatcher.observe(el); else requestCover(el);
   });
-  pumpCovers();
 }
 function spotifyTrackUrl(id) { return (COVERS[id] && COVERS[id].u) || `https://open.spotify.com/track/${id}`; }
 
-function showTooltip(e, html, borderColor) {
+function showTooltip(e, html) {
+  if (tooltip.dataset.html !== html) { tooltip.innerHTML = html; tooltip.dataset.html = html; hydrateCovers(tooltip); }
   tooltip.style.display = "block";
-  tooltip.style.left = (e.clientX + 14) + "px";
-  tooltip.style.top = (e.clientY + 14) + "px";
-  tooltip.style.borderLeftColor = borderColor || "#f5f5f5";
-  tooltip.innerHTML = html;
-  hydrateCovers(tooltip);
+  const w = tooltip.offsetWidth, h = tooltip.offsetHeight;
+  tooltip.style.left = Math.max(8, e.clientX + 14 + w > innerWidth ? e.clientX - w - 14 : e.clientX + 14) + "px";
+  tooltip.style.top = Math.max(8, Math.min(e.clientY + 14, innerHeight - h - 8)) + "px";
 }
 function hideTooltip() { tooltip.style.display = "none"; }
 
@@ -242,41 +247,52 @@ const panelTitle = document.getElementById("panelTitle");
 const panelMeta = document.getElementById("panelMeta");
 const panelBody = document.getElementById("panelBody");
 
+let panelReturnFocus = null;
 function openPanel(title, meta, bodyHtml) {
+  if (!sidePanel.classList.contains("open")) panelReturnFocus = document.activeElement;
   panelTitle.textContent = title;
   panelMeta.innerHTML = meta;
   panelBody.innerHTML = bodyHtml;
   hydrateCovers(sidePanel);
   sidePanel.classList.add("open");
   panelOverlay.classList.add("open");
+  sidePanel.scrollTop = 0;
+  sidePanel.focus();
   hideTooltip();
 }
 function closePanel() {
   sidePanel.classList.remove("open");
   panelOverlay.classList.remove("open");
+  if (panelReturnFocus && panelReturnFocus.isConnected) panelReturnFocus.focus({ preventScroll: true });
 }
 document.getElementById("panelClose").addEventListener("click", closePanel);
 panelOverlay.addEventListener("click", closePanel);
-document.addEventListener("keydown", (e) => { if (e.key === "Escape") closePanel(); });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && sidePanel.classList.contains("open")) closePanel(); });
+sidePanel.addEventListener("keydown", (e) => { // keep Tab inside the open panel
+  if (e.key !== "Tab") return;
+  const f = [...sidePanel.querySelectorAll("button, a[href]")], first = f[0], last = f[f.length - 1];
+  if (e.shiftKey && (document.activeElement === first || document.activeElement === sidePanel)) { e.preventDefault(); last.focus(); }
+  else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+});
 
 function songHeroHTML(t) {
   const c = (typeof COVERS !== "undefined" && COVERS[t.id]) || null;
-  return `<div class="panel-hero">${coverHTML(t.id, 96, "cover-lg")}
-      <div class="panel-links">${c && c.a ? `<span class="album-name">${c.a}</span>` : ""}<a href="${spotifyTrackUrl(t.id)}" target="_blank" rel="noopener">Open in Spotify &nearr;</a></div>
-    </div>`;
+  return `<div class="panel-hero">${coverHTML(t.id, 300, "cover-lg")}</div>
+    <div class="panel-actions">${moodPill(t.mood)}<a class="btn primary" href="${esc(spotifyTrackUrl(t.id))}" target="_blank" rel="noopener">Open in Spotify &nearr;</a></div>
+    ${c && c.a ? `<p class="album-name">From <em>${esc(c.a)}</em></p>` : ""}`;
 }
 
+function moodPill(mood) { return `<span class="pill">${moodFaceHTML(mood, 14)}${mood}</span>`; }
+
 function panelSongRow(s, idx) {
-  const color = (MOOD_META[s.mood] || MOOD_META["Happy"]).color;
-  return `<div class="panel-song-row clickable" data-song-idx="${idx}">
-    ${coverHTML(s.id, 40)}
-    <div class="panel-song-info">
-      <div class="panel-song-title">${s.track}</div>
-      <div class="panel-song-artist">${s.artist}</div>
-      <div class="panel-song-mood" style="color:${color}">${s.time ? s.time + " &middot; " : ""}${s.mood}${s.research_valence !== undefined ? " &middot; RV " + s.research_valence.toFixed(2) : ""}</div>
-    </div>
-    ${moodFaceHTML(s.mood, 30)}
-  </div>`;
+  return `<button class="song-row" data-song-idx="${idx}">
+    ${coverHTML(s.id, 48)}
+    <span class="song-info">
+      <span class="song-title">${esc(s.track)}</span>
+      <span class="song-artist">${esc(s.artist)}</span>
+    </span>
+    <span class="song-side">${moodPill(s.mood)}${s.time ? `<span class="mono">${s.time}</span>` : ""}</span>
+  </button>`;
 }
 
 function meterRow(label, value, color, opts = {}) {
@@ -292,7 +308,7 @@ function meterRow(label, value, color, opts = {}) {
 }
 
 function buildBreakdownHtml(t) {
-  let html = '<div class="panel-section-label">Mood breakdown</div>';
+  let html = '<div class="groupbox"><h3 class="groupbox-label">Mood breakdown</h3>';
   html += '<div class="panel-meter-group">';
   html += meterRow("Energy axis", t.energy_axis, "#f5f5f5", { composite: true });
   html += meterRow("Energy", t.energy, "#8c8c8c", { sub: true });
@@ -304,42 +320,42 @@ function buildBreakdownHtml(t) {
   html += meterRow("Stress axis", t.stress_axis, "#bdbdbd", { composite: true });
   html += meterRow("Valence (inverted)", 1 - t.valence, "#6e6e6e", { sub: true });
   if (t.genre_flag) {
-    html += `<div class="metric-explainer" style="color:#e63950;">Genre flagged aggressive (${t.genres_raw.split(",").slice(0,3).join(", ")}) &mdash; +0.30 nudge applied to Stress axis.</div>`;
+    html += `<div class="metric-explainer">Genre flagged aggressive (${esc(t.genres_raw.split(",").slice(0,3).join(", "))}) &mdash; +0.30 nudge applied to Stress axis.</div>`;
   } else if (t.genre_has_data) {
-    html += `<div class="metric-explainer">Genres: ${t.genres_raw.split(",").slice(0,3).join(", ")} &mdash; not in the aggression-flagged list.</div>`;
+    html += `<div class="metric-explainer">Genres: ${esc(t.genres_raw.split(",").slice(0,3).join(", "))} &mdash; not in the aggression-flagged list.</div>`;
   } else {
     html += `<div class="metric-explainer">No genre data available for this track.</div>`;
   }
-  html += '</div>';
-  html += '<div class="panel-section-label">Metrics compared</div>';
+  html += '</div></div>';
+  html += '<div class="groupbox"><h3 class="groupbox-label">Scores compared</h3>';
   html += '<div class="panel-meter-group">';
   html += meterRow("Spotify Valence", t.valence, "#bdbdbd", { composite: true });
   html += meterRow("Research Valence", t.research_valence, "#f5f5f5", { composite: true });
   html += meterRow("Happiness Score", t.happiness_score, valenceColor(t.happiness_score), { composite: true });
   html += '<div class="metric-explainer">Happiness score = 1 &minus; Stress axis &mdash; energy-independent, so an energetic-happy song and a calm-happy song can score the same.</div>';
-  html += '</div>';
-  html += '<div class="panel-section-label">Key</div>';
-  html += keyDetailHTML(t);
+  html += '</div></div>';
+  html += '<div class="groupbox dotted"><h3 class="groupbox-label">Key</h3>';
+  html += keyDetailHTML(t) + '</div>';
   return html;
 }
 
-function openSongDetailPanel(t, contextLabel) {
-  const color = (MOOD_META[t.mood] || MOOD_META["Happy"]).color;
-  const meta = contextLabel || (t.time ? t.time : "");
-  openPanel(
-    t.track,
-    `${t.artist}${meta ? " &middot; " + meta : ""}`,
-    `${songHeroHTML(t)}
-    <div class="panel-mood-row">${moodFaceHTML(t.mood, 40)}
-      <div><div class="panel-mood-name" style="color:${color}">${t.mood}</div>
-      <div class="panel-mood-sub">Research valence ${t.research_valence.toFixed(2)} <span style="opacity:0.7">(Spotify ${t.valence.toFixed(2)})</span></div></div>
-    </div>
-    ${buildBreakdownHtml(t)}`
-  );
+function openSongDetailPanel(t, contextLabel, extra) {
+  const meta = contextLabel || t.time || "";
+  openPanel(t.track, `${esc(t.artist)}${meta ? " &middot; " + meta : ""}`,
+    songHeroHTML(t) + buildBreakdownHtml(t) + (extra || ""));
+}
+const niceDay = key => new Date(key + "T00:00:00Z").toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
+// A song plus everything else added the same day.
+function openTrack(t) {
+  const nice = niceDay(t.date);
+  const others = (DAILY[t.date] ? DAILY[t.date].songs : []).filter(s => s.track !== t.track || s.artist !== t.artist);
+  openSongDetailPanel(t, nice, others.length
+    ? `<div class="groupbox"><h3 class="groupbox-label">Also added this day</h3>${others.map(panelSongRow).join("")}</div>` : "");
+  wireSongRowClicks(panelBody, others, nice);
 }
 
 function wireSongRowClicks(container, songsArray, dayLabel) {
-  container.querySelectorAll(".panel-song-row[data-song-idx]").forEach(el => {
+  container.querySelectorAll(".song-row[data-song-idx]").forEach(el => {
     el.addEventListener("click", () => {
       const s = songsArray[parseInt(el.dataset.songIdx, 10)];
       openSongDetailPanel(s, dayLabel);
@@ -352,7 +368,7 @@ function wireSongRowClicks(container, songsArray, dayLabel) {
 // =================================================================
 const svg = document.getElementById("chart");
 const marginLeft = 50, marginRight = 20, marginTop = 30, marginBottom = 40;
-const rowHeight = 320;
+const rowHeight = Math.round(Math.max(280, Math.min(480, window.innerHeight - 440)));
 const DEFAULT_PX_PER_DAY = 9;
 
 const dates = TRACKS.map(t => new Date(t.datetime));
@@ -386,6 +402,9 @@ function renderIconChart() {
   svg.setAttribute("height", chartHeight);
   svg.setAttribute("viewBox", `0 0 ${chartWidth} ${chartHeight}`);
   while (svg.firstChild) svg.removeChild(svg.firstChild);
+  const axisGroup = document.createElementNS(svgNS, "g");
+  axisGroup.setAttribute("id", "axisGroup");
+  axisGroup.innerHTML = `<rect x="0" y="0" width="${marginLeft - 4}" height="${chartHeight}" class="axis-bg"/>`;
 
   const baseline = document.createElementNS(svgNS, "line");
   baseline.setAttribute("x1", marginLeft); baseline.setAttribute("x2", chartWidth - marginRight);
@@ -403,7 +422,7 @@ function renderIconChart() {
     lbl.setAttribute("x", marginLeft - 8); lbl.setAttribute("y", yForValence(v) + 4);
     lbl.setAttribute("text-anchor", "end"); lbl.setAttribute("class", "axis-label");
     lbl.textContent = v.toFixed(2);
-    svg.appendChild(lbl);
+    axisGroup.appendChild(lbl);
   });
 
   const minLabelSpacing = 34;
@@ -432,12 +451,20 @@ function renderIconChart() {
   const showFaces = pxPerDay >= 4;
   const faceSize = Math.max(10, Math.min(pxPerDay * 1.6, 20));
 
-  TRACKS.forEach(t => {
+  // One drawing per mood, reused for every song.
+  const defs = document.createElementNS(svgNS, "defs");
+  MOOD_ORDER.forEach(m => { const g = moodFaceGroup(m, faceSize); g.id = "face-" + MOOD_ORDER.indexOf(m); g.setAttribute("shape-rendering", "crispEdges"); defs.appendChild(g); });
+  svg.appendChild(defs);
+
+  // Filtered-out songs stay as faint stems behind the chosen mood, for context.
+  const ordered = moodFilter ? [...TRACKS.filter(t => t.mood !== moodFilter), ...TRACKS.filter(t => t.mood === moodFilter)] : TRACKS;
+  ordered.forEach(t => {
+    const off = moodFilter && t.mood !== moodFilter;
     const d = new Date(t.datetime);
     const x = xForDate(d);
     const y = yForValence(t[spikeMetric]);
     const meta = MOOD_META[t.mood] || MOOD_META["Happy"];
-    const color = meta.color;
+    const color = off ? "#2e2e2e" : meta.color;
     const visualWidth = pxPerDay < 3 ? "1" : "1.6";
 
     const line = document.createElementNS(svgNS, "line");
@@ -446,15 +473,17 @@ function renderIconChart() {
     line.setAttribute("stroke", color); line.setAttribute("stroke-width", visualWidth);
     line.style.pointerEvents = "none";
     svg.appendChild(line);
+    if (off) return;
 
     if (showFaces) {
-      const faceG = moodFaceGroup(t.mood, faceSize);
+      const faceG = document.createElementNS(svgNS, "use");
+      faceG.setAttribute("href", "#face-" + MOOD_ORDER.indexOf(t.mood));
       faceG.setAttribute("transform", `translate(${x - faceSize/2}, ${y - faceSize - 2})`);
       faceG.style.pointerEvents = "none";
       svg.appendChild(faceG);
     } else {
-      const dot = document.createElementNS(svgNS, "circle");
-      dot.setAttribute("cx", x); dot.setAttribute("cy", y); dot.setAttribute("r", 2.5);
+      const dot = document.createElementNS(svgNS, "rect");
+      dot.setAttribute("x", x - 2.5); dot.setAttribute("y", y - 2.5); dot.setAttribute("width", 5); dot.setAttribute("height", 5);
       dot.setAttribute("fill", color);
       dot.style.pointerEvents = "none";
       svg.appendChild(dot);
@@ -468,49 +497,23 @@ function renderIconChart() {
     hit.style.cursor = "pointer";
     hit.addEventListener("mouseenter", () => {
       line.setAttribute("stroke-width", "3"); line.setAttribute("stroke", "#ffffff");
-      line.style.filter = `drop-shadow(0 0 4px ${color})`;
     });
     hit.addEventListener("mousemove", (e) => {
-      const niceDate = d.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", year: "numeric" });
       showTooltip(e, `<div class="t-body">
-        ${coverHTML(t.id, 56)}
+        ${coverHTML(t.id, 64)}
         <div class="t-info">
-          <div class="t-track">${t.track}</div>
-          <div class="t-artist">${t.artist}</div>
-          <div class="t-date">${niceDate}</div>
-          <div class="t-mood" style="color:${color}">${t.mood} &middot; ${METRIC_LABELS[spikeMetric]} ${t[spikeMetric].toFixed(2)} <span style="color:var(--muted)">(valence ${t.valence.toFixed(2)}, happy ${t.happiness_score.toFixed(2)})</span></div>
+          ${moodPill(t.mood)}
+          <div class="t-track">${esc(t.track)}</div>
+          <div class="t-artist">${esc(t.artist)}</div>
+          <div class="t-date">${niceDay(t.date)} &middot; ${METRIC_LABELS[spikeMetric]} ${t[spikeMetric].toFixed(2)}</div>
         </div>
-        ${moodFaceHTML(t.mood, 46)}
-      </div>`, color);
+      </div>`);
     });
     hit.addEventListener("mouseleave", () => {
       hideTooltip();
       line.setAttribute("stroke-width", visualWidth); line.setAttribute("stroke", color);
-      line.style.filter = "none";
     });
-    hit.addEventListener("click", () => {
-      const niceDate = d.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", year: "numeric" });
-      const dayKey = t.date;
-      const dayData = DAILY[dayKey];
-      const others = dayData ? dayData.songs.filter(s => s.track !== t.track || s.artist !== t.artist) : [];
-      let extra = "";
-      if (others.length > 0) {
-        extra = `<div class="panel-section-label">Also added ${niceDate}</div>` +
-          others.map((s, i) => panelSongRow(s, i)).join("");
-      }
-      openPanel(
-        t.track,
-        `${t.artist} &middot; ${niceDate}`,
-        `${songHeroHTML(t)}
-        <div class="panel-mood-row">${moodFaceHTML(t.mood, 40)}
-          <div><div class="panel-mood-name" style="color:${color}">${t.mood}</div>
-          <div class="panel-mood-sub">Research valence ${t.research_valence.toFixed(2)} <span style="opacity:0.7">(Spotify ${t.valence.toFixed(2)})</span></div></div>
-        </div>
-        ${buildBreakdownHtml(t)}
-        ${extra}`
-      );
-      if (others.length > 0) wireSongRowClicks(panelBody, others, niceDate);
-    });
+    hit.addEventListener("click", () => openTrack(t));
     svg.appendChild(hit);
   });
 
@@ -531,18 +534,25 @@ function renderIconChart() {
     dot.setAttribute("cx", p.x); dot.setAttribute("cy", p.y); dot.setAttribute("r", 4.5);
     dot.setAttribute("fill", valenceColor(p.m[monthlyMetricKey(spikeMetric)])); dot.setAttribute("class", "month-avg-dot");
     dot.addEventListener("mousemove", (e) => {
-      const dotColor = valenceColor(p.m[monthlyMetricKey(spikeMetric)]);
       const [yy, mm] = p.m.month.split("-").map(Number);
       const niceMonth = new Date(yy, mm - 1, 1).toLocaleDateString("en-US", { month: "long", year: "numeric" });
-      showTooltip(e, `<div class="t-track">${niceMonth}</div><div class="t-date">Monthly average</div><div class="t-mood" style="color:${dotColor}">${METRIC_LABELS[spikeMetric]} ${p.m[monthlyMetricKey(spikeMetric)].toFixed(3)} <span style="color:var(--muted)">(valence ${p.m.avg_valence.toFixed(3)})</span></div>`, dotColor);
+      showTooltip(e, `<div class="t-track">${niceMonth}</div><div class="t-date">Monthly average</div><div class="t-mood" >${METRIC_LABELS[spikeMetric]} ${p.m[monthlyMetricKey(spikeMetric)].toFixed(3)} <span style="color:var(--muted)">(valence ${p.m.avg_valence.toFixed(3)})</span></div>`);
     });
     dot.addEventListener("mouseleave", hideTooltip);
     avgGroup.appendChild(dot);
   });
   svg.appendChild(avgGroup);
+  svg.appendChild(axisGroup);
+  pinAxis();
   avgGroup.style.display = document.getElementById("toggleAvg").checked ? "block" : "none";
 }
 
+// The value scale stays in view while the timeline scrolls sideways.
+function pinAxis() {
+  const g = document.getElementById("axisGroup");
+  if (g) g.setAttribute("transform", `translate(${Math.max(0, document.querySelector("#iconView .chart-wrap").scrollLeft - 16)}, 0)`);
+}
+document.querySelector("#iconView .chart-wrap").addEventListener("scroll", pinAxis, { passive: true });
 renderIconChart();
 document.getElementById("toggleAvg").addEventListener("change", (e) => {
   const avgGroup = document.getElementById("avgGroup");
@@ -557,11 +567,13 @@ document.getElementById("metricSelect").addEventListener("change", (e) => {
 const zoomSlider = document.getElementById("zoomSlider");
 const chartWrap = document.querySelector("#iconView .chart-wrap");
 function setZoom(newPxPerDay, opts = {}) {
-  newPxPerDay = Math.min(30, Math.max(1, newPxPerDay));
+  newPxPerDay = Math.min(30, Math.max(opts.scrollToStart ? 0.3 : 1, newPxPerDay));
+  const oldPx = pxPerDay;
   pxPerDay = newPxPerDay;
   zoomSlider.value = pxPerDay;
+  const mid = (chartWrap.scrollLeft + chartWrap.clientWidth / 2 - marginLeft) / oldPx; // keep the same date centred
   renderIconChart();
-  if (opts.scrollToStart) chartWrap.scrollLeft = 0;
+  chartWrap.scrollLeft = opts.scrollToStart ? 0 : mid * pxPerDay + marginLeft - chartWrap.clientWidth / 2;
 }
 zoomSlider.addEventListener("input", (e) => setZoom(parseFloat(e.target.value)));
 document.getElementById("zoomIn").addEventListener("click", () => setZoom(pxPerDay + 2));
@@ -581,7 +593,7 @@ function updateRangeLabel() {
     happiness_score: "happiness score (0=sad/anxious, 1=happy, energy-independent)",
   };
   document.getElementById("rangeLabel").textContent =
-    `${minDate.toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"})} — ${maxDate.toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"})} · height = ${metricDesc[spikeMetric]} · scroll to see full timeline`;
+    `Height is ${metricDesc[spikeMetric]}. Scroll sideways for the full timeline, or pick a song for its breakdown.`;
 }
 updateRangeLabel();
 
@@ -601,8 +613,8 @@ function renderCalendar() {
   end.setUTCDate(end.getUTCDate() + (6 - end.getUTCDay()));
 
   const totalWeeks = Math.round((end - start) / (7 * 86400000)) + 1;
-  calGrid.style.gridTemplateColumns = `repeat(${totalWeeks}, 15px)`;
-  calMonthLabels.style.gridTemplateColumns = `repeat(${totalWeeks}, 15px)`;
+  calGrid.style.gridTemplateColumns = `repeat(${totalWeeks}, 18px)`;
+  calMonthLabels.style.gridTemplateColumns = `repeat(${totalWeeks}, 18px)`;
 
   let cursor = new Date(start);
   let lastMonth = -1;
@@ -621,46 +633,25 @@ function renderCalendar() {
 
     for (let d = 0; d < 7; d++) {
       const dayKey = cursor.toISOString().slice(0, 10);
-      const cell = document.createElement("div");
       const dayData = (cursor >= start && cursor <= end) ? DAILY[dayKey] : null;
+      const cell = document.createElement(dayData ? "button" : "div");
 
       if (dayData) {
-        cell.className = "cal-cell";
-        cell.innerHTML = moodFaceHTML(dayData.mood, 15);
-        const meta = MOOD_META[dayData.mood];
-        const niceDate = new Date(dayKey + "T00:00:00Z").toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
+        cell.className = "cal-cell" + (moodFilter && dayData.mood !== moodFilter ? " off" : "");
+        cell.innerHTML = moodFaceHTML(dayData.mood, 18);
+        const niceDate = niceDay(dayKey);
+        const daySub = `${dayData.count} song${dayData.count > 1 ? "s" : ""} &middot; avg valence ${dayData.avg_valence.toFixed(2)}`;
+        cell.setAttribute("aria-label", `${niceDate}, ${dayData.mood}, ${dayData.count} song${dayData.count > 1 ? "s" : ""}`);
         cell.addEventListener("mousemove", (e) => {
-          let songRows = dayData.songs.slice(0, 6).map(s => {
-            return `<div class="t-song-row">${coverHTML(s.id, 26)}${moodFaceHTML(s.mood, 18)}
-              <div><div class="t-song-title">${s.track}</div><div class="t-song-artist">${s.artist} &middot; ${s.mood}</div></div>
-              <div class="t-song-time">${s.time}</div>
-            </div>`;
-          }).join("");
-          const hint = dayData.count > 6
-            ? `<div class="t-hint">+ ${dayData.count - 6} more &middot; click to view full list</div>`
-            : `<div class="t-hint">Click to open in side panel</div>`;
-          showTooltip(e, `<div class="t-body">
-            <div class="t-info">
-              <div class="t-track">${niceDate}</div>
-              <div class="t-mood" style="color:${meta.color}">${dayData.mood} &middot; ${dayData.count} song${dayData.count > 1 ? "s" : ""} &middot; avg valence ${dayData.avg_valence.toFixed(2)}</div>
-              <div class="t-songlist">${songRows}</div>
-              ${hint}
-            </div>
-          </div>`, meta.color);
+          const rows = dayData.songs.slice(0, 5).map(s => `<div class="t-song-row">${moodFaceHTML(s.mood, 16)}<span>${esc(s.track)}</span></div>`).join("");
+          showTooltip(e, `${moodPill(dayData.mood)}
+            <div class="t-track">${niceDate}</div><div class="t-date">${daySub}</div>${rows}
+            ${dayData.count > 5 ? `<div class="t-date">+ ${dayData.count - 5} more</div>` : ""}`);
         });
         cell.addEventListener("mouseleave", hideTooltip);
         cell.addEventListener("click", () => {
-          const bodyHtml = dayData.songs.map((s, i) => panelSongRow(s, i)).join("");
-          openPanel(
-            niceDate,
-            `${dayData.mood} &middot; ${dayData.count} song${dayData.count > 1 ? "s" : ""} &middot; avg valence ${dayData.avg_valence.toFixed(2)}`,
-            `<div class="panel-mood-row">${moodFaceHTML(dayData.mood, 40)}
-              <div><div class="panel-mood-name" style="color:${meta.color}">${dayData.mood}</div>
-              <div class="panel-mood-sub">Day average across ${dayData.count} song${dayData.count > 1 ? "s" : ""}</div></div>
-            </div>
-            <div class="panel-section-label">Songs added this day &middot; click a song for its full breakdown</div>
-            ${bodyHtml}`
-          );
+          openPanel(niceDate, daySub, `<div class="panel-actions">${moodPill(dayData.mood)}<span class="mono">Day average</span></div>
+            <div class="groupbox"><h3 class="groupbox-label">Songs added this day</h3>${dayData.songs.map(panelSongRow).join("")}</div>`);
           wireSongRowClicks(panelBody, dayData.songs, niceDate);
         });
       } else {
@@ -673,42 +664,122 @@ function renderCalendar() {
   }
 
   document.getElementById("calRangeLabel").textContent =
-    `${minDate.toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"})} — ${maxDate.toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"})} · each cell = that day's average mood`;
+    "Each face is one day's average mood. Columns are weeks, Sunday at the top.";
 }
 
-let calendarRendered = false;
-
 // =================================================================
-// VIEW SWITCHING
+// SONGS VIEW — searchable catalog of every song, covers first
 // =================================================================
-const btnIcon = document.getElementById("btnIconView");
-const btnCal = document.getElementById("btnCalendarView");
-const btnDocs = document.getElementById("btnDocsView");
-const btnWeights = document.getElementById("btnWeightsView");
-const iconView = document.getElementById("iconView");
-const calendarView = document.getElementById("calendarView");
-const docsView = document.getElementById("docsView");
-const weightsView = document.getElementById("weightsView");
+const PAGE_SIZE = 48;
+let songPage = 0, songLayout = "grid";
+const songSearch = document.getElementById("songSearch");
+const songSort = document.getElementById("songSort");
+const songResults = document.getElementById("songResults");
+const songPager = document.getElementById("songPager");
+const plain = s => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+const searchText = new Map(TRACKS.map(t => [t, plain(t.track + " " + t.artist)]));
 
-function setActiveView(activeBtn) {
-  [btnIcon, btnCal, btnDocs, btnWeights].forEach(b => b.classList.toggle("active", b === activeBtn));
-  iconView.style.display = activeBtn === btnIcon ? "block" : "none";
-  calendarView.style.display = activeBtn === btnCal ? "block" : "none";
-  docsView.style.display = activeBtn === btnDocs ? "block" : "none";
-  weightsView.style.display = activeBtn === btnWeights ? "block" : "none";
+function matchingSongs() {
+  const words = plain(songSearch.value).split(/\s+/).filter(Boolean);
+  const list = TRACKS.filter(t => (!moodFilter || t.mood === moodFilter) && words.every(w => searchText.get(t).includes(w)));
+  if (songSort.value === "new") list.reverse();
+  if (songSort.value === "intense") list.sort((x, y) => y.intensity - x.intensity);
+  return list;
 }
 
-btnIcon.addEventListener("click", () => setActiveView(btnIcon));
-btnCal.addEventListener("click", () => {
-  setActiveView(btnCal);
-  if (!calendarRendered) { renderCalendar(); calendarRendered = true; }
-});
-btnDocs.addEventListener("click", () => setActiveView(btnDocs));
-btnWeights.addEventListener("click", () => setActiveView(btnWeights));
+function renderSongs() {
+  const list = matchingSongs();
+  const pages = Math.max(1, Math.ceil(list.length / PAGE_SIZE));
+  songPage = Math.min(songPage, pages - 1);
+  const shown = list.slice(songPage * PAGE_SIZE, (songPage + 1) * PAGE_SIZE);
+  const day = t => new Date(t.date + "T00:00:00Z").toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
+  songResults.className = songLayout === "grid" ? "song-grid" : "song-list";
+  songResults.innerHTML = shown.map((t, i) => songLayout === "grid"
+    ? `<button class="song-card" data-i="${i}">${coverHTML(t.id, 300)}
+        <span class="card-meta">${moodPill(t.mood)}<span class="mono">${day(t)}</span></span>
+        <span class="song-title">${esc(t.track)}</span><span class="song-artist">${esc(t.artist)}</span></button>`
+    : `<button class="song-row" data-i="${i}">${coverHTML(t.id, 48)}
+        <span class="song-info"><span class="song-title">${esc(t.track)}</span><span class="song-artist">${esc(t.artist)}</span></span>
+        <span class="song-side">${moodPill(t.mood)}<span class="mono">${day(t)}</span></span></button>`
+  ).join("") || `<div class="empty-state"><p>No songs match.</p><button class="btn" id="clearSongs">Clear search and mood</button></div>`;
+  songResults.querySelectorAll("[data-i]").forEach(el => el.addEventListener("click", () => openTrack(shown[+el.dataset.i])));
+  const clear = document.getElementById("clearSongs");
+  if (clear) clear.addEventListener("click", () => { songSearch.value = ""; setMood(null); });
+  hydrateCovers(songResults, true);
+
+  songPager.innerHTML = pages > 1
+    ? `<button class="btn" id="prevPage" ${songPage === 0 ? "disabled" : ""}>Previous</button>
+       <span class="mono">Page ${songPage + 1} of ${pages}</span>
+       <button class="btn" id="nextPage" ${songPage === pages - 1 ? "disabled" : ""}>Next</button>` : "";
+  const go = step => { songPage += step; renderSongs(); document.getElementById("viewSwitch").scrollIntoView(); };
+  if (pages > 1) {
+    document.getElementById("prevPage").addEventListener("click", () => go(-1));
+    document.getElementById("nextPage").addEventListener("click", () => go(1));
+  }
+  document.getElementById("layoutGrid").setAttribute("aria-pressed", songLayout === "grid");
+  document.getElementById("layoutList").setAttribute("aria-pressed", songLayout === "list");
+  if (currentView === "songs") updateHead(list.length);
+}
+songSearch.addEventListener("input", () => { songPage = 0; renderSongs(); });
+songSort.addEventListener("change", () => { songPage = 0; renderSongs(); });
+document.getElementById("layoutGrid").addEventListener("click", () => { songLayout = "grid"; renderSongs(); });
+document.getElementById("layoutList").addEventListener("click", () => { songLayout = "list"; renderSongs(); });
 
 // =================================================================
-// LEGEND + STATS
+// VIEW SWITCHING + MOOD FILTER
 // =================================================================
+const VIEWS = { icon: ["btnIconView", "iconView"], calendar: ["btnCalendarView", "calendarView"], songs: ["btnSongsView", "songsView"],
+  docs: ["btnDocsView", "docsView"], weights: ["btnWeightsView", "weightsView"] };
+let currentView = "icon";
+const moodCounts = {};
+TRACKS.forEach(t => { moodCounts[t.mood] = (moodCounts[t.mood] || 0) + 1; });
+const plural = (n, w) => `${n.toLocaleString("en-US")} ${w}${n === 1 ? "" : "s"}`;
+
+function updateHead(songCount) {
+  const title = document.getElementById("viewTitle"), sub = document.getElementById("viewSub");
+  if (currentView === "docs" || currentView === "weights") {
+    title.textContent = currentView === "docs" ? "Sources & methodology" : "How it's weighed";
+    sub.textContent = "";
+    return;
+  }
+  title.innerHTML = moodFilter ? `${moodFaceHTML(moodFilter, 48)}${moodFilter}` : "All songs";
+  const month = d => d.toLocaleDateString("en-US", { month: "short", year: "numeric", timeZone: "UTC" });
+  const days = Object.values(DAILY).filter(d => !moodFilter || d.mood === moodFilter).length;
+  const count = currentView === "calendar"
+    ? (moodFilter ? `${plural(days, "day")} averaged ${moodFilter}` : `${plural(days, "day")} logged`)
+    : plural(currentView === "songs" ? songCount : (moodFilter ? moodCounts[moodFilter] || 0 : TRACKS.length), "song");
+  sub.textContent = `${count} · ${month(minDate)} – ${month(maxDate)}`;
+}
+
+const stale = { icon: false, calendar: true, songs: true }; // which views need drawing before they are shown
+function setView(name) {
+  currentView = name;
+  Object.entries(VIEWS).forEach(([k, [btn, view]]) => {
+    document.getElementById(btn).setAttribute("aria-pressed", k === name);
+    document.getElementById(view).style.display = k === name ? "block" : "none";
+  });
+  updateHead(0);
+  if (stale[name]) { stale[name] = false; ({ icon: renderIconChart, calendar: renderCalendar, songs: renderSongs })[name](); }
+  else if (name === "songs") updateHead(matchingSongs().length);
+}
+function setMood(mood) {
+  moodFilter = mood;
+  songPage = 0;
+  document.querySelectorAll("#moodFilter button").forEach(b => b.setAttribute("aria-pressed", (b.dataset.mood || null) === mood));
+  stale.icon = stale.calendar = stale.songs = true;
+  setView(VIEWS[currentView] && stale[currentView] ? currentView : "icon");
+}
+Object.entries(VIEWS).forEach(([k, [btn]]) => document.getElementById(btn).addEventListener("click", () => setView(k)));
+document.getElementById("brandLink").addEventListener("click", (e) => { e.preventDefault(); currentView = "icon"; setMood(null); });
+
+document.getElementById("moodFilter").innerHTML =
+  `<button data-mood=""><span class="mf-name">All songs</span><span class="mono">${TRACKS.length}</span></button>` +
+  MOOD_ORDER.map(m => `<button data-mood="${m}">${moodFaceHTML(m, 21)}<span class="mf-name">${m}</span><span class="mono">${moodCounts[m] || 0}</span></button>`).join("");
+document.querySelectorAll("#moodFilter button").forEach(b => b.addEventListener("click", () => {
+  const m = b.dataset.mood || null;
+  setMood(m === moodFilter ? null : m); // pressing the chosen mood again clears it
+}));
+
 // =================================================================
 // HOW IT'S WEIGHED — pipeline diagram, weight bars, mood wheel
 // =================================================================
@@ -751,39 +822,32 @@ function renderKeyRangeBar() {
 }
 
 function renderMoodWheelDiagram() {
-  const size = 260, cx = size / 2, cy = size / 2, r = 95;
-  let html = `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">`;
+  const size = 380, cx = size / 2, cy = size / 2, r = 140;
+  let html = `<svg width="460" viewBox="-40 0 ${size + 80} ${size}" role="img" aria-label="Mood wheel: energy runs bottom to top, stress left to right">`;
   // axis lines
   html += `<line x1="${cx-r-15}" y1="${cy}" x2="${cx+r+15}" y2="${cy}" stroke="#555555" stroke-width="1"/>`;
   html += `<line x1="${cx}" y1="${cy-r-15}" x2="${cx}" y2="${cy+r+15}" stroke="#555555" stroke-width="1"/>`;
-  html += `<text x="${cx+r+18}" y="${cy+4}" font-size="9" fill="#bdbdbd">Stress \u2192</text>`;
-  html += `<text x="${cx-r-18}" y="${cy+4}" font-size="9" fill="#bdbdbd" text-anchor="end">Happy</text>`;
-  html += `<text x="${cx}" y="${cy-r-20}" font-size="9" fill="#bdbdbd" text-anchor="middle">Energetic</text>`;
-  html += `<text x="${cx}" y="${cy+r+28}" font-size="9" fill="#bdbdbd" text-anchor="middle">Calm</text>`;
+  html += `<text x="${cx+r+18}" y="${cy+4}" font-size="11" fill="#bdbdbd">High stress</text>`;
+  html += `<text x="${cx-r-18}" y="${cy+4}" font-size="11" fill="#bdbdbd" text-anchor="end">Low stress</text>`;
+  html += `<text x="${cx}" y="${cy-r-20}" font-size="11" fill="#bdbdbd" text-anchor="middle">High energy</text>`;
+  html += `<text x="${cx}" y="${cy+r+28}" font-size="11" fill="#bdbdbd" text-anchor="middle">Low energy</text>`;
   // 8 sector divider lines at 22.5, 67.5, ... degrees
   for (let i = 0; i < 8; i++) {
     const angle = (22.5 + i * 45 - 90) * Math.PI / 180;
     const x2 = cx + r * Math.cos(angle), y2 = cy + r * Math.sin(angle);
-    html += `<line x1="${cx}" y1="${cy}" x2="${x2}" y2="${y2}" stroke="#333333" stroke-width="1" stroke-dasharray="2,3"/>`;
+    html += `<line x1="${cx}" y1="${cy}" x2="${x2}" y2="${y2}" stroke="#555555" stroke-width="1" stroke-dasharray="2,3"/>`;
   }
   // mood labels at sector centers (0,45,90...315 degrees, matching MOODS_BY_SECTOR order)
   const sectorMoods = ["Anxious/Sad","Frantic","Energetic","Exuberance","Happy","Contentment","Calm","Depression"];
   sectorMoods.forEach((mood, i) => {
-    const angle = (i * 45 - 90) * Math.PI / 180;
-    const lx = cx + (r * 0.62) * Math.cos(angle);
-    const ly = cy + (r * 0.62) * Math.sin(angle);
-    const color = MOOD_META[mood].color;
-    html += `<text x="${lx}" y="${ly}" font-size="9" font-weight="700" fill="${color}" text-anchor="middle">${mood}</text>`;
+    const angle = -(i * 45) * Math.PI / 180; // starts at Stress (right), runs counter-clockwise
+    const lx = cx + (r * 0.72) * Math.cos(angle);
+    const ly = cy + (r * 0.72) * Math.sin(angle);
+    html += `<g transform="translate(${lx - 9},${ly - 15})">${moodFaceHTML(mood, 18)}</g><text x="${lx}" y="${ly + 13}" font-size="11" font-weight="700" fill="#f5f5f5" text-anchor="middle">${mood}</text>`;
   });
   // outer circle
   html += `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="#555555" stroke-width="1.5"/>`;
-  // sample point
-  const sampleAngle = -25 * Math.PI / 180;
-  const px = cx + r * 0.7 * Math.cos(sampleAngle), py = cy + r * 0.7 * Math.sin(sampleAngle);
-  html += `<line x1="${cx}" y1="${cy}" x2="${px}" y2="${py}" stroke="#f5f5f5" stroke-width="1.5"/>`;
-  html += `<circle cx="${px}" cy="${py}" r="4.5" fill="#f5f5f5" stroke="#000000" stroke-width="1"/>`;
   html += `<circle cx="${cx}" cy="${cy}" r="2.5" fill="#f5f5f5"/>`;
-  html += `<text x="${px+10}" y="${py-6}" font-size="9" fill="#f5f5f5">example song</text>`;
   html += `</svg>`;
   document.getElementById("moodWheelDiagram").innerHTML = html;
 }
@@ -802,30 +866,26 @@ renderWeightBar("stressWeightBar", [
 renderKeyRangeBar();
 renderMoodWheelDiagram();
 
-const legend = document.getElementById("moodLegend");
-MOOD_ORDER.forEach(mood => {
-  const item = document.createElement("div");
-  item.className = "legend-item";
-  item.innerHTML = `${moodFaceHTML(mood, 18)}<span>${mood}</span>`;
-  legend.appendChild(item);
-});
-
-const allVal = TRACKS.map(t => t.valence);
-const overallAvg = allVal.reduce((a,b) => a+b, 0) / allVal.length;
+// =================================================================
+// AT A GLANCE
+// =================================================================
+const overallAvg = TRACKS.reduce((a, t) => a + t.valence, 0) / TRACKS.length;
 const saddest = TRACKS.reduce((a,b) => a.valence < b.valence ? a : b);
 const happiest = TRACKS.reduce((a,b) => a.valence > b.valence ? a : b);
-const moodCounts = {};
-TRACKS.forEach(t => { moodCounts[t.mood] = (moodCounts[t.mood] || 0) + 1; });
-const topMood = Object.entries(moodCounts).sort((a,b) => b[1]-a[1])[0];
-
+const topMood = Object.entries(moodCounts).sort((a,b) => b[1]-a[1])[0][0];
+const glanceSong = (label, t, id) => `<div class="mono glance-label">${label}</div>
+  <button class="song-row" id="${id}">${coverHTML(t.id, 48)}<span class="song-info"><span class="song-title">${esc(t.track)}</span><span class="song-artist">${esc(t.artist)}</span></span></button>`;
 document.getElementById("stats").innerHTML = `
-  <div class="stat"><div class="label">Total songs</div><div class="value">${TRACKS.length}</div></div>
-  <div class="stat"><div class="label">Days logged</div><div class="value">${Object.keys(DAILY).length}</div></div>
-  <div class="stat"><div class="label">Overall avg valence</div><div class="value">${overallAvg.toFixed(3)}</div></div>
-  <div class="stat"><div class="label">Most common mood</div><div class="stat-cover" style="margin-top:6px">${moodFaceHTML(topMood[0], 34)}<div class="value" style="font-size:20px;margin:0">${topMood[0]} <span style="color:var(--muted);font-family:var(--font-mono);font-size:11px;font-weight:400">${topMood[1]}</span></div></div></div>
-  <div class="stat"><div class="label">Saddest song</div><div class="stat-cover" style="margin-top:6px">${coverHTML(saddest.id, 40)}<div class="value" style="font-size:13px">${saddest.track}<br><span style="color:var(--muted);font-weight:400">${saddest.artist} &middot; ${saddest.mood}</span></div></div></div>
-  <div class="stat"><div class="label">Happiest song</div><div class="stat-cover" style="margin-top:6px">${coverHTML(happiest.id, 40)}<div class="value" style="font-size:13px">${happiest.track}<br><span style="color:var(--muted);font-weight:400">${happiest.artist} &middot; ${happiest.mood}</span></div></div></div>
-`;
-const moodStrip = document.getElementById("moodStrip");
-if (moodStrip) MOOD_ORDER.forEach(m => { moodStrip.insertAdjacentHTML("beforeend", `<div class="ms-face">${moodFaceHTML(m, 30)}<span class="ms-name">${m}</span></div>`); });
-hydrateCovers(document);
+  <dl class="props">
+    <dt>Songs</dt><dd>${TRACKS.length.toLocaleString("en-US")}</dd>
+    <dt>Days logged</dt><dd>${Object.keys(DAILY).length}</dd>
+    <dt>Avg valence</dt><dd>${overallAvg.toFixed(3)}</dd>
+    <dt>Top mood</dt><dd>${moodFaceHTML(topMood, 16)}${topMood}</dd>
+  </dl>
+  ${glanceSong("Lowest valence", saddest, "glanceLow")}${glanceSong("Highest valence", happiest, "glanceHigh")}`;
+document.getElementById("glanceLow").addEventListener("click", () => openTrack(saddest));
+document.getElementById("glanceHigh").addEventListener("click", () => openTrack(happiest));
+document.getElementById("brandFace").innerHTML = moodFaceHTML(topMood, 28);
+hydrateCovers(document.getElementById("stats"));
+document.querySelector('#moodFilter button[data-mood=""]').setAttribute("aria-pressed", "true");
+setView("icon");
