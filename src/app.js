@@ -299,12 +299,40 @@ function stepper(list, item, go) {
   return { prev: to(i - 1), next: to(i + 1) };
 }
 
+// Spotify's largest cover (640px), so a dragged or saved cover is good quality.
+const fullCover = id => (coverUrl(id, true) || "").replace("ab67616d00001e02", "ab67616d0000b273");
+const coverFileName = t => `${t.artist.split(";").join(", ")} - ${t.track}`.replace(/[\\/:*?"<>|]+/g, " ").replace(/\s+/g, " ").trim().slice(0, 120) + ".jpg";
+
 function songHeroHTML(t) {
-  const c = (typeof COVERS !== "undefined" && COVERS[t.id]) || null;
-  return `<div class="panel-hero">${coverHTML(t.id, 300, "cover-lg")}</div>
-    <div class="panel-actions">${moodPill(t.mood)}<a class="btn primary" href="${esc(spotifyTrackUrl(t.id))}" target="_blank" rel="noopener">Open in Spotify &nearr;</a></div>
-    ${c && c.a ? `<p class="album-name">From <em>${esc(c.a)}</em></p>` : ""}`;
+  const c = (typeof COVERS !== "undefined" && COVERS[t.id]) || null, big = fullCover(t.id);
+  return `<div class="panel-hero">
+      <span class="cover" style="--cs:144px">${big ? `<img id="heroCover" src="${esc(big)}" alt="Album cover" title="Drag to your desktop or another app" draggable="true" data-name="${esc(coverFileName(t))}" onerror="this.remove()">` : ""}</span>
+      <div class="hero-side">${moodPill(t.mood)}
+        ${c && c.a ? `<p class="album-name">From <em>${esc(c.a)}</em></p>` : ""}
+        <div class="hero-actions">
+          ${big ? `<button class="btn" id="saveCover">Save cover</button>` : ""}
+          <a class="btn primary" href="${esc(spotifyTrackUrl(t.id))}" target="_blank" rel="noopener">Open in Spotify &nearr;</a>
+        </div></div></div>`;
 }
+panelBody.addEventListener("dragstart", e => {
+  if (e.target.id !== "heroCover") return;
+  // Chrome and Edge use this to name the dropped file; other browsers pick their own name.
+  e.dataTransfer.setData("DownloadURL", `image/jpeg:${e.target.dataset.name.replace(/:/g, " ")}:${e.target.src}`);
+  e.dataTransfer.effectAllowed = "copy";
+});
+panelBody.addEventListener("click", async e => {
+  if (e.target.id !== "saveCover") return;
+  const img = document.getElementById("heroCover");
+  if (!img) return;
+  try {
+    const r = await fetch(img.src);
+    if (!r.ok) throw new Error(r.status);
+    const url = URL.createObjectURL(await r.blob());
+    const a = Object.assign(document.createElement("a"), { href: url, download: img.dataset.name });
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
+  } catch (err) { window.open(img.src, "_blank", "noopener"); }
+});
 
 function moodPill(mood) { return `<span class="pill">${moodFaceHTML(mood, 14)}${mood}</span>`; }
 
