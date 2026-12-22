@@ -772,7 +772,7 @@ function renderSongs() {
   const day = t => new Date(t.date + "T00:00:00Z").toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
   songResults.className = songLayout === "grid" ? "song-grid" : "song-list";
   songResults.innerHTML = shown.map((t, i) => songLayout === "grid"
-    ? `<button class="song-card" data-i="${i}">${coverHTML(t.id, 300)}
+    ? `<button class="song-card" data-i="${i}" title="${esc(t.track)}&#10;${esc(t.artist)}">${coverHTML(t.id, 300)}
         <span class="card-mood">${moodPill(t.mood)}</span>
         <span class="song-title">${esc(t.track)}</span><span class="song-artist">${esc(t.artist)}</span>${dateHTML(day(t))}</button>`
     : `<button class="song-row" data-i="${i}">${coverHTML(t.id, 48)}

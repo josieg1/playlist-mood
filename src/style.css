@@ -148,6 +148,8 @@ input[type="checkbox"]:checked { background: linear-gradient(45deg, transparent 
 .card-mood { display: block; margin: 8px 0 6px; }
 .song-card .date { display: flex; margin-top: 8px; padding-top: 6px; border-top: 1px dotted var(--rule-strong); }
 .song-card .song-title { font-size: 16px; }
+/* one line each, so every card has the same shape; the full text is in the tooltip and the details */
+.song-card .song-title, .song-card .song-artist { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .song-card:hover .song-title { background: var(--ink); color: var(--paper); }
 .song-list { border: 1px solid var(--rule-strong); }
 .pager { display: flex; align-items: center; justify-content: center; gap: 16px; margin-top: 40px; }
