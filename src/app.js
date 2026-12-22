@@ -62,17 +62,26 @@ const KEY_MOODS = [
 const keyMood = (key, mode) => KEY_MOODS[key][mode === 1 ? 0 : 1];
 const moodColor = mood => MOOD_META[mood].color;
 
-// All 12 keys of the song's mode, each in its mood's color, with the song's own key enlarged.
+// The 12 keys around a circle. In a song's details only the song's own key is in color.
 function keyWheelHTML(keyIdx, mode) {
   const size = 112, c = size / 2, r = 44;
   let ticks = "";
   for (let i = 0; i < 12; i++) {
     const angle = (i * 30 - 90) * Math.PI / 180, current = i === keyIdx, w = current ? 18 : 8;
     const x = Math.round(c + r * Math.cos(angle) - w / 2), y = Math.round(c + r * Math.sin(angle) - w / 2);
-    ticks += `<rect x="${x}" y="${y}" width="${w}" height="${w}" fill="${moodColor(keyMood(i, mode))}"${current ? ' stroke="#f5f5f5" stroke-width="2"' : ""}/>`;
+    ticks += `<rect x="${x}" y="${y}" width="${w}" height="${w}" fill="${current ? moodColor(keyMood(i, mode)) : "#555"}"${current ? ' stroke="#f5f5f5" stroke-width="2"' : ""}/>`;
   }
   return `<svg class="key-wheel" aria-hidden="true" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">
     ${ticks}<text x="${c}" y="${c + 9}" text-anchor="middle">${KEY_NAMES_WHEEL[keyIdx]}</text></svg>`;
+}
+// Every key of a mode in its mood's color, for How it's weighed.
+function fullKeyWheelHTML(mode) {
+  const size = 240, c = size / 2, r = 100, w = 34, name = mode ? "Major" : "Minor";
+  const keys = KEY_NAMES_WHEEL.map((k, i) => {
+    const angle = (i * 30 - 90) * Math.PI / 180, x = Math.round(c + r * Math.cos(angle)), y = Math.round(c + r * Math.sin(angle)), mood = keyMood(i, mode);
+    return `<rect x="${x - w / 2}" y="${y - w / 2}" width="${w}" height="${w}" fill="${moodColor(mood)}"/><text class="key-name" x="${x}" y="${y + 5}" text-anchor="middle" style="fill:${onMood(mood)}">${k}</text>`;
+  }).join("");
+  return `<svg class="key-wheel" role="img" aria-label="${name} keys in the color of their mood, listed below" viewBox="0 0 ${size} ${size}">${keys}<text x="${c}" y="${c + 9}" text-anchor="middle">${name}</text></svg>`;
 }
 
 function keyDetailHTML(t) {
@@ -949,11 +958,12 @@ function renderWeightBar(containerId, segments) {
 function renderKeyRangeBar() {
   const el = document.getElementById("keyRangeBar");
   el.style.background = `linear-gradient(to right, ${moodColor("Happy")}, ${moodColor("Anxious/Sad")})`;
-  el.innerHTML = `<span class="krb-label left">0.05 (A major) \u2192 1.3% of axis</span><span class="krb-label right">0.95 (F / D#/Eb minor) \u2192 23.75% of axis</span>`;
+  el.innerHTML = `<span class="krb-label left">0.05 (A major)<span> \u2192 1.3% of axis</span></span><span class="krb-label right">0.95 (F / D#/Eb minor)<span> \u2192 23.75% of axis</span></span>`;
 }
 
 // The 24 keys, sorted into the mood each one is colored as.
 function renderKeyMoods() {
+  document.getElementById("keyWheels").innerHTML = fullKeyWheelHTML(1) + fullKeyWheelHTML(0);
   document.getElementById("keyMoods").innerHTML = MOOD_ORDER.map(m => {
     const keys = [1, 0].flatMap(mode => KEY_NAMES_WHEEL.flatMap((k, i) => keyMood(i, mode) === m ? [`${k} ${mode ? "major" : "minor"}`] : []));
     return `<dt>${moodPill(m)}</dt><dd>${keys.join(", ")}</dd>`;

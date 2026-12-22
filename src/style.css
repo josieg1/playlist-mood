@@ -226,6 +226,9 @@ input[type="checkbox"]:checked { background: linear-gradient(45deg, transparent 
 .key-detail-text { min-width: 0; }
 .key-wheel { flex: 0 0 auto; }
 .key-wheel text { fill: var(--ink); font-family: var(--font-sans); font-size: 26px; font-weight: 700; }
+.key-wheels { display: flex; flex-wrap: wrap; gap: 24px 48px; margin: 20px 0; }
+.key-wheels .key-wheel { width: 240px; max-width: 100%; height: auto; }
+.key-wheel .key-name { font-family: var(--font-mono); font-size: 15px; }
 .key-detail-text .pill { margin-top: 6px; }
 .key-moods { display: grid; grid-template-columns: max-content 1fr; gap: 10px 16px; margin: 14px 0 24px; font-size: 14px; }
 .key-moods-note { margin-top: 16px; }
@@ -332,6 +335,8 @@ button.cal-day:hover .face, .cal-day.current .face { filter: none; }
   .cal-day { height: 56px; }
   .norm-table { display: block; overflow-x: auto; }
   .pipeline-arrow { display: none; }
+  .krb-label span { display: none; }
+  .weight-bar-seg { font-size: 10px; letter-spacing: -.02em; }
   .source-card-top { flex-direction: column; }
   .source-badge { white-space: normal; }
 }
