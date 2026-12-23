@@ -17,6 +17,7 @@
   --shadow-hard: 2px 2px 0 0 var(--ink);
   --desktop: repeating-conic-gradient(hsl(0 0% 20%) 0 25%, hsl(0 0% 9.4%) 0 50%) 0 0 / 2px 2px;
   --notch: polygon(2px 0, calc(100% - 2px) 0, 100% 2px, 100% calc(100% - 2px), calc(100% - 2px) 100%, 2px 100%, 0 calc(100% - 2px), 0 2px);
+  --pixel-round: polygon(3px 0, calc(100% - 3px) 0, calc(100% - 3px) 1px, calc(100% - 1px) 1px, calc(100% - 1px) 3px, 100% 3px, 100% calc(100% - 3px), calc(100% - 1px) calc(100% - 3px), calc(100% - 1px) calc(100% - 1px), calc(100% - 3px) calc(100% - 1px), calc(100% - 3px) 100%, 3px 100%, 3px calc(100% - 1px), 1px calc(100% - 1px), 1px calc(100% - 3px), 0 calc(100% - 3px), 0 3px, 1px 3px, 1px 1px, 3px 1px); /* the same corner steps as the mood faces */
   --font-sans: "Red Hat Display", system-ui, sans-serif;
   --font-text: "Red Hat Text", system-ui, sans-serif;
   --font-mono: "Red Hat Mono", ui-monospace, monospace;
@@ -134,7 +135,7 @@ input[type="checkbox"]:checked { background: linear-gradient(45deg, transparent 
 /* ---------- covers, pills, song rows ---------- */
 .cover { display: block; flex: 0 0 auto; width: var(--cs, 48px); height: var(--cs, 48px); background: var(--desktop); }
 .cover img { display: block; width: 100%; height: 100%; object-fit: cover; }
-.pill { display: inline-flex; align-items: center; gap: 7px; padding: 2px 8px 2px 2px; border: 1px solid var(--mood); font-family: var(--font-mono); font-size: 12px; font-weight: 700; line-height: 16px; color: var(--on-mood); background: var(--mood); white-space: nowrap; }
+.pill { clip-path: var(--pixel-round); display: inline-flex; align-items: center; gap: 7px; padding: 2px 8px 2px 2px; border: 1px solid var(--mood); font-family: var(--font-mono); font-size: 12px; font-weight: 700; line-height: 16px; color: var(--on-mood); background: var(--mood); white-space: nowrap; }
 .song-row { display: flex; align-items: center; gap: 12px; width: 100%; padding: 8px; border-bottom: 1px dotted var(--rule-strong); }
 .song-row:last-child { border-bottom: 0; }
 .song-info { flex: 1; min-width: 0; }
