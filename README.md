@@ -1,4 +1,4 @@
-# Playlist Mood Timeline
+# Music Mood Diary
 
 Every song in a day-by-day playlist, sorted into Thayer's eight moods (Happy, Exuberance, Energetic, Frantic, Anxious/Sad, Depression, Calm, Contentment) and drawn as colored pixel faces. 1,786 tracks, 413 days, March 2025 – November 2026.
 

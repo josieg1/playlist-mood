@@ -477,7 +477,7 @@ Object.entries(byDay).forEach(([key, list]) => {
 const SONGS = [...TRACKS].sort((a, b) => songTime.get(a) - songTime.get(b));
 
 const M = { left: 44, right: 14, top: 26, bottom: 34 };
-const plotHeight = Math.round(Math.max(260, Math.min(460, window.innerHeight - 520)));
+const plotHeight = Math.round(Math.max(260, Math.min(620, window.innerHeight - 440)));
 let spanDays = window.innerWidth <= 900 ? 30 : 90; // days on screen; Infinity shows everything
 let viewStart = 0;
 let spikeMetric = "research_valence";
@@ -563,8 +563,9 @@ function renderIconChart() {
   if (face > 5) MOOD_ORDER.forEach((m, i) => { const g = moodFaceGroup(m, face); g.id = "face-" + i; g.setAttribute("shape-rendering", "crispEdges"); svg.querySelector("defs").appendChild(g); });
   drawPick();
 
-  document.getElementById("rangeText").textContent =
-    `${fmtDay(viewStart, { month: "short", day: "numeric", year: "numeric" })} – ${fmtDay(end - 1, { month: "short", day: "numeric", year: "numeric" })}`;
+  const year = ms => fmtDay(ms, { year: "numeric" }), shortDay = { month: "short", day: "numeric" }, fullDay = { ...shortDay, year: "numeric" };
+  document.getElementById("rangeText").textContent = // the year once, unless the dates cross into another
+    `${fmtDay(viewStart, year(viewStart) === year(end - 1) ? shortDay : fullDay)} – ${fmtDay(end - 1, fullDay)}`;
   document.getElementById("rangeCount").textContent = plural(onScreen, "song");
   document.getElementById("rangeBack").disabled = viewStart <= firstDay;
   document.getElementById("rangeOn").disabled = end >= lastDay;
@@ -853,14 +854,14 @@ function renderSongs() {
     ? `<button class="btn" id="prevPage" ${songPage === 0 ? "disabled" : ""}>Previous</button>
        <span class="mono">Page ${songPage + 1} of ${pages}</span>
        <button class="btn" id="nextPage" ${songPage === pages - 1 ? "disabled" : ""}>Next</button>` : "";
-  const go = step => { songPage += step; renderSongs(); document.getElementById("viewSwitch").scrollIntoView(); };
+  const go = step => { songPage += step; renderSongs(); scrollTo(0, 0); };
   if (pages > 1) {
     document.getElementById("prevPage").addEventListener("click", () => go(-1));
     document.getElementById("nextPage").addEventListener("click", () => go(1));
   }
   document.getElementById("layoutGrid").setAttribute("aria-pressed", songLayout === "grid");
   document.getElementById("layoutList").setAttribute("aria-pressed", songLayout === "list");
-  if (currentView === "songs") updateHead(list.length);
+  document.getElementById("songCount").textContent = plural(list.length, "song");
 }
 songSearch.addEventListener("input", () => { songPage = 0; renderSongs(); });
 songSort.addEventListener("change", () => { songPage = 0; renderSongs(); });
@@ -872,40 +873,29 @@ document.getElementById("layoutList").addEventListener("click", () => { songLayo
 // =================================================================
 const VIEWS = { icon: ["btnIconView", "iconView"], calendar: ["btnCalendarView", "calendarView"], songs: ["btnSongsView", "songsView"],
   weighed: ["btnWeighedView", "weighedView"] };
-let currentView = "icon", playlistView = "icon"; // the view to go back to from How it's weighed
+let currentView = "icon";
 const moodCounts = {};
 TRACKS.forEach(t => { moodCounts[t.mood] = (moodCounts[t.mood] || 0) + 1; });
 const plural = (n, w) => `${n.toLocaleString("en-US")} ${w}${n === 1 ? "" : "s"}`;
 
-function updateHead(songCount) {
-  const title = document.getElementById("viewTitle"), sub = document.getElementById("viewSub");
-  if (currentView === "weighed") {
-    title.textContent = "How it's weighed";
-    sub.textContent = "";
-    return;
-  }
-  title.innerHTML = moodFilter ? `${moodFaceHTML(moodFilter, 42)}${moodFilter}` : "All songs";
-  const month = d => d.toLocaleDateString("en-US", { month: "short", year: "numeric", timeZone: "UTC" });
-  const days = Object.values(DAILY).filter(d => !moodFilter || d.mood === moodFilter).length;
-  const count = currentView === "calendar"
-    ? (moodFilter ? `${plural(days, "day")} averaged ${moodFilter}` : `${plural(days, "day")} logged`)
-    : plural(currentView === "songs" ? songCount : (moodFilter ? moodCounts[moodFilter] || 0 : TRACKS.length), "song");
-  sub.textContent = `${count} · ${month(minDate)} – ${month(maxDate)}`;
+function updateHead() {
+  const title = document.getElementById("viewTitle");
+  if (currentView === "weighed") title.textContent = "How it's weighed";
+  else title.innerHTML = moodFilter ? `${moodFaceHTML(moodFilter, 42)}${moodFilter}` : "All songs";
+  document.querySelectorAll(".head-tools").forEach(el => { el.hidden = el.dataset.view !== currentView; });
 }
 
 const stale = { icon: true, calendar: true, songs: true }; // which views need drawing before they are shown
 function setView(name) {
   currentView = name;
   if (name === "weighed") { if (!document.getElementById("weighed").firstChild) weighSong(WEIGH_FIRST[3]); hydrateCovers(weighCovers); }
-  else playlistView = name;
   document.body.classList.toggle("weighing", name === "weighed");
   Object.entries(VIEWS).forEach(([k, [btn, view]]) => {
     document.getElementById(btn).setAttribute("aria-pressed", k === name);
     document.getElementById(view).style.display = k === name ? "block" : "none";
   });
-  updateHead(0);
+  updateHead();
   if (stale[name] || name === "icon") { stale[name] = false; ({ icon: renderIconChart, calendar: renderCalendar, songs: renderSongs })[name](); }
-  else if (name === "songs") updateHead(matchingSongs().length);
 }
 function setMood(mood) {
   moodFilter = mood;
@@ -914,9 +904,7 @@ function setMood(mood) {
   stale.icon = stale.calendar = stale.songs = true;
   setView(VIEWS[currentView] && stale[currentView] ? currentView : "icon");
 }
-Object.entries(VIEWS).forEach(([k, [btn]]) => document.getElementById(btn).addEventListener("click", () => setView(k)));
-document.getElementById("btnBack").addEventListener("click", () => { setView(playlistView); document.getElementById("btnWeighedView").focus(); });
-document.getElementById("btnWeighedView").addEventListener("click", () => { scrollTo(0, 0); document.getElementById("btnBack").focus({ preventScroll: true }); });
+Object.entries(VIEWS).forEach(([k, [btn]]) => document.getElementById(btn).addEventListener("click", () => { setView(k); scrollTo(0, 0); }));
 document.getElementById("brandLink").addEventListener("click", (e) => { e.preventDefault(); currentView = "icon"; setMood(null); });
 
 document.getElementById("moodFilter").innerHTML =
