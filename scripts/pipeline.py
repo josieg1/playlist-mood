@@ -109,7 +109,8 @@ def run_pipeline(csv_files):
     full["angle"] = ang
     full["mood"] = ang.apply(lambda a: MOODS[int((a+22.5)//45) % 8])
     full["intensity"] = np.minimum(r/2.6, 1.0).round(3)
-    full["research_valence"] = ang.apply(research_valence).round(3)
+    # The weaker the mood, the closer research valence sits to the middle.
+    full["research_valence"] = (0.5 + (ang.apply(research_valence) - 0.5) * np.minimum(r/2.6, 1.0)).round(3)
     full["energy_axis"] = full["energy_axis"].round(3)
 
     return full, std_energy, std_stress, energy_center

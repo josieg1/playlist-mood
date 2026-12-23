@@ -16,7 +16,8 @@ def angle_mood_intensity_rv(energy_axis, stress_axis, std_e, std_s, energy_cente
     intensity = round(min(r/2.6, 1.0), 3)
     sector_i = int(ang // 45) % 8
     frac = (ang - sector_i*45) / 45
-    rv = round(RV_ANCHORS[sector_i]*(1-frac) + RV_ANCHORS[(sector_i+1)%8]*frac, 3)
+    rv = RV_ANCHORS[sector_i]*(1-frac) + RV_ANCHORS[(sector_i+1)%8]*frac
+    rv = round(0.5 + (rv - 0.5)*min(r/2.6, 1.0), 3)  # the weaker the mood, the closer to the middle
     return mood, intensity, rv
 
 def build_exports(full, std_e, std_s, energy_center=0.5):
