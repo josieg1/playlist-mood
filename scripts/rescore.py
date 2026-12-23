@@ -121,9 +121,12 @@ def place_song(scale, s, stress_axis, key=None, sounds=None):
     energetic = placed["mood"] == "Energetic" or (placed["mood"] == "Frantic" and sounds == "Energetic")
     if energetic and key in KEY_MOODS and placed["intensity"] < MILD:
         placed["mood"] = "Calm" if KEY_MOODS[key] == "Happy" else KEY_MOODS[key]
-    if placed["mood"] == "Energetic" and key in KEY_MOODS and is_slow(s):
+    # In the Energetic key the key can't settle a mild song, so only a fast one stays. With stress, a slow song in a bright
+    # key is Anxious/Sad, because its energy is above the middle. Tuned on 2026-12-23 from Josie's verdict on "It Will Rain".
+    faint = KEY_MOODS.get(key) == "Energetic" and placed["intensity"] < MILD and not is_fast(s)
+    if placed["mood"] == "Energetic" and key in KEY_MOODS and (is_slow(s) or faint):
         bright = KEY_MOODS[key] in ("Happy", "Exuberance", "Energetic")
-        placed["mood"] = KEY_MOODS[key] if not bright else "Calm" if stress_axis < 0.5 else "Depression"
+        placed["mood"] = KEY_MOODS[key] if not bright else "Calm" if stress_axis < 0.5 else "Anxious/Sad"
     return placed
 
 

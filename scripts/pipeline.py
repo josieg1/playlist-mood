@@ -171,11 +171,13 @@ def run_pipeline(csv_files):
         energetic = (mood == "Energetic") | ((mood == "Frantic") & (sounds == "Energetic"))
         key_decides = energetic & ~upbeat & (strength < MILD) & key_mood.notna()
         mood = mood.mask(key_decides, key_mood.replace("Happy", "Calm"))
-        # An Energetic song with neither a fast tempo nor high energy counts as its key's mood, or keeps its stress
-        # and loses the energy when that key is a bright one. Josie asked for this on 2026-12-23. Same places again.
-        slow = (mood == "Energetic") & ~upbeat & (full["Tempo"] < FAST) & (full["Energy"] < LIVELY) & key_mood.notna()
+        # An Energetic song with neither a fast tempo nor high energy counts as its key's mood, or goes by its stress when
+        # that key is a bright one: Calm, or Anxious/Sad because its energy is above the middle. In the Energetic key a mild
+        # song needs a fast tempo whatever its energy. Josie asked for this on 2026-12-23. Same places again.
+        faint = (key_mood == "Energetic") & (strength < MILD)
+        slow = (mood == "Energetic") & ~upbeat & (full["Tempo"] < FAST) & ((full["Energy"] < LIVELY) | faint) & key_mood.notna()
         bright = key_mood.isin(["Happy", "Exuberance", "Energetic"])
-        mood = mood.mask(slow, key_mood.mask(bright, (stress < 0.5).map({True: "Calm", False: "Depression"})))
+        mood = mood.mask(slow, key_mood.mask(bright, (stress < 0.5).map({True: "Calm", False: "Anxious/Sad"})))
         return ang, r, mood
 
     _, _, sounds = on_wheel(base)
