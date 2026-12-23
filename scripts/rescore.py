@@ -8,16 +8,16 @@ import json, math, os, statistics, sys
 # Schubart called Ab and B major very dark (0.80 and 0.75 until 2026-12-23), but the playlist's songs in them
 # sound no sadder than the rest, so both now count like Db major.
 KEY_SEVERITY = {  # (key, mode): severity; mode 1 is major, 0 is minor
-    (0,0):0.55, (0,1):0.05, (1,0):0.65, (1,1):0.35, (2,0):0.05, (2,1):0.05, (3,0):0.13, (3,1):0.10,
+    (0,0):0.55, (0,1):0.05, (1,0):0.65, (1,1):0.35, (2,0):0.55, (2,1):0.05, (3,0):0.95, (3,1):0.10,
     (4,0):0.30, (4,1):0.05, (5,0):0.95, (5,1):0.15, (6,0):0.60, (6,1):0.10, (7,0):0.55, (7,1):0.05,
-    (8,0):0.75, (8,1):0.35, (9,0):0.05, (9,1):0.05, (10,0):0.90, (10,1):0.10, (11,0):0.35, (11,1):0.35,
+    (8,0):0.75, (8,1):0.35, (9,0):0.25, (9,1):0.05, (10,0):0.90, (10,1):0.10, (11,0):0.35, (11,1):0.35,
 }
 MOODS = ["Happy", "Exuberance", "Energetic", "Frantic", "Anxious/Sad", "Depression", "Calm", "Contentment"]
 RV_ANCHORS = [1.0, 0.592, 0.328, 0.165, 0.0, 0.134, 0.329, 0.758]
 # Keys the page colors as Frantic, Anxious/Sad or Depression (KEY_MOODS in src/app.js). A song in one of them
 # that sounds cheerful gets a middle ground: its stress moves halfway to 0.70, the usual stress of those moods.
 # Josie chose this on 2026-12-23. "stress_lift" is how much was added.
-DARK_KEYS = {(0,0), (1,0), (2,0), (3,0), (5,0), (6,0), (7,0), (8,0), (8,1), (10,0), (11,1)}
+DARK_KEYS = {(0,0), (1,0), (1,1), (2,0), (3,0), (5,0), (6,0), (7,0), (8,0), (8,1), (10,0), (11,1)}
 CHEERFUL, DARK_STRESS = 0.75, 0.70
 mean = statistics.mean
 FAINT = 0.25  # a song that comes out Happy with less strength than this counts as Calm; pipeline.py and src/weighed.js use the same limit
