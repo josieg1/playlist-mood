@@ -154,6 +154,10 @@ def run_pipeline(csv_files):
         upbeat = (sounds == "Cheerful") & (mood == "Energetic")  # the pull already made these Energetic, and they stay so
         only_sounds = in_dark_key & sounds.isin(["Cheerful", "Happy", "Exuberance"]) & ~upbeat & (full["Energy"] < LIVELY) & ~mood.isin(DARK_MOODS)
         mood = mood.mask(only_sounds, key_mood.mask(between, "Anxious/Sad"))
+        # A Happy song in a minor key with a fast tempo counts as Frantic. Tuned on 2026-12-23 from Josie's verdict on
+        # "Too Much Time On My Hands". Same places again.
+        restless = key_mood.notna() & (full["Mode"] == 0) & (full["Tempo"] >= FAST)
+        mood = mood.mask((mood == "Happy") & restless, "Frantic")
         # A fast, loud and a little stressed Exuberance song counts as Energetic, unless its key is one of Exuberance.
         # Tuned on 2026-12-23 from Josie's verdict on "Gorilla". Same places again.
         driving = (full["Tempo"] >= FAST) & (full["norm_loudness"] >= LOUD) & (stress.round(3) >= TENSE)

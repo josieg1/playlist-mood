@@ -109,6 +109,8 @@ def place_song(scale, s, stress_axis, key=None, sounds=None):
         return placed
     if key in DARK_KEYS and sounds in ("Cheerful", "Happy", "Exuberance") and s["energy"] < LIVELY and placed["mood"] not in DARK_MOODS:
         placed["mood"] = dark_mood(key, energy(s) > scale[0])
+    if placed["mood"] == "Happy" and key in KEY_MOODS and key[1] == 0 and is_fast(s):
+        placed["mood"] = "Frantic"  # a fast tempo in a minor key is restless; tuned on 2026-12-23 from Josie's verdict on "Too Much Time On My Hands"
     # Fast, loud and a little stressed makes an Exuberance song Energetic even when Spotify's energy is low, unless its key
     # is one of Exuberance. Tuned on 2026-12-23 from Josie's verdict on "Gorilla".
     driving = is_fast(s) and s["norm_loudness"] >= LOUD and round(stress_axis, 3) >= TENSE
