@@ -110,8 +110,12 @@ def place_song(scale, s, stress_axis, key=None, sounds=None):
         return placed
     if key in DARK_KEYS and sounds in ("Cheerful", "Happy", "Exuberance") and s["energy"] < LIVELY and placed["mood"] not in DARK_MOODS:
         placed["mood"] = dark_mood(key, energy(s) > scale[0])
-    if placed["mood"] == "Contentment" and key in KEY_MOODS and key[1] == 0 and placed["intensity"] < FAINT and not is_fast(s):
-        placed["mood"] = "Depression"  # too faint to outweigh a minor key; tuned on 2026-12-23 from Josie's verdict on "A Punch Up at a Wedding"
+    # A faint Contentment song that is in a minor key or stressed is Depression, unless it's fast or its key supports Contentment.
+    # Tuned on 2026-12-23 from Josie's verdicts on "A Punch Up at a Wedding" and "A Man Without Love".
+    light = key in KEY_MOODS and key not in DARK_KEYS and KEY_MOODS[key] != "Contentment"
+    gloomy = light and placed["intensity"] < FAINT and not is_fast(s) and (key[1] == 0 or round(stress_axis, 3) >= UNEASY)
+    if placed["mood"] == "Contentment" and gloomy:
+        placed["mood"] = "Depression"
     if placed["mood"] == "Happy" and key in KEY_MOODS and key[1] == 0 and is_fast(s):
         placed["mood"] = "Frantic"  # a fast tempo in a minor key is restless; tuned on 2026-12-23 from Josie's verdict on "Too Much Time On My Hands"
     # Fast, loud and a little stressed makes an Exuberance song Energetic even when Spotify's energy is low, unless its key
