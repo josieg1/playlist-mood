@@ -50,7 +50,7 @@ svg { display: block; }
 .face, .icon { flex: 0 0 auto; }
 .face-edge { fill: none; }
 .picked-face .face-edge { fill: var(--ink); }
-.pill .face-edge, .head-mood .face-edge, .mood-filter button[aria-pressed="true"] .face-edge { fill: currentColor; }
+.pill .face-edge, .head-mood .face-edge, .wheel-on .face-edge, .mood-filter button[aria-pressed="true"] .face-edge { fill: currentColor; }
 .date { display: inline-flex; align-items: center; gap: 10px; font-family: var(--font-mono); font-size: 14px; line-height: 21px; color: var(--muted-ink); white-space: nowrap; }
 
 /* ---------- top bar ---------- */
@@ -245,66 +245,99 @@ input[type="checkbox"]:checked { background: linear-gradient(45deg, transparent 
 .key-wheels .key-name { font-size: 21px; }
 .key-detail-text .pill { margin-top: 6px; }
 .key-moods { display: grid; grid-template-columns: max-content 1fr; gap: 10px 16px; margin: 14px 0 24px; font-size: 14px; }
-.key-moods-note { margin-top: 16px; }
 .key-note-text + .panel-meter-row { margin-top: 10px; }
 .key-detail-title { font-family: var(--font-sans); font-size: 18px; font-weight: 700; }
 
-/* ---------- docs / methodology ---------- */
-#docsView { display: none; max-width: 760px; }
-.docs-intro, .source-card, .weight-section { border-top: 1px dashed var(--rule-strong); padding: 24px 0; }
-.docs-intro { border-top: 0; padding-top: 0; }
-.docs-intro { font-size: 16px; line-height: 1.7; }
-.source-card-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; margin-bottom: 4px; }
-.source-title { font-family: var(--font-sans); font-size: 19px; font-weight: 700; line-height: 1.15; }
-.source-badge {
-  font-family: var(--font-mono); font-size: 12px; letter-spacing: .1em; text-transform: uppercase; padding: 4px 8px;
-  white-space: nowrap; flex-shrink: 0; clip-path: var(--notch); border: 1px solid var(--ink);
-}
-.source-badge.active { background: var(--ink); color: var(--paper); }
-.source-badge.pending { background: var(--paper); color: var(--ink); }
-.source-meta { font-size: 13px; color: var(--muted-ink); margin-bottom: 10px; line-height: 1.5; }
-.source-desc { font-size: 15px; line-height: 1.65; margin-bottom: 10px; }
-.source-usedfor { font-size: 14px; line-height: 1.6; }
-.source-usedfor ul { margin: 6px 0 0 18px; padding: 0; }
-.source-usedfor li { margin-bottom: 4px; }
-code, .source-usedfor code, .weight-formula-note code { background: var(--secondary); padding: 1px 6px; font-family: var(--font-mono); font-size: 12px; border: 1px solid var(--rule); }
-.source-link { display: inline-block; margin-top: 10px; font-family: var(--font-mono); font-size: 12px; color: var(--ink); text-underline-offset: 3px; }
-.source-link:hover { background: var(--ink); color: var(--paper); }
-.docs-footnote { font-size: 12px; color: var(--muted-ink); line-height: 1.6; padding: 4px 4px 20px; }
-
 /* ---------- how it's weighed ---------- */
-#weightsView { display: none; max-width: 860px; }
-.weight-section-title { font-family: var(--font-sans); font-size: 20px; font-weight: 700; margin-bottom: 14px; }
-.pipeline-row { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
-.pipeline-box { background: var(--paper); border: 1px solid var(--rule-strong); padding: 10px 14px; font-size: 12px; text-align: center; line-height: 1.4; flex: 1 1 120px; }
-.pipeline-box .pb-title { font-weight: 700; margin-bottom: 2px; }
-.pipeline-box .pb-sub { color: var(--muted-ink); font-size: 12px; }
-.pipeline-arrow { color: var(--muted-ink); font-family: var(--font-mono); font-size: 16px; flex: 0 0 auto; }
-.weight-bar { display: flex; height: 36px; border: 1px solid var(--ink); margin-bottom: 10px; }
-.weight-bar-seg { display: flex; align-items: center; justify-content: center; font-family: var(--font-mono); font-size: 12px; font-weight: 700; color: #000; white-space: nowrap; overflow: hidden; border-right: 1px solid #000; }
-.weight-bar-seg:last-child { border-right: none; }
-.weight-formula { font-size: 12px; color: var(--muted-ink); font-family: var(--font-mono); background: var(--paper); border: 1px dashed var(--rule-strong); padding: 8px 12px; }
-.weight-subnote { font-size: 12px; color: var(--muted-ink); margin: 12px 0 8px; line-height: 1.5; }
-.key-range-bar { height: 22px; position: relative; border: 1px solid var(--rule-strong); }
-.key-range-bar .krb-label { position: absolute; top: -18px; font-family: var(--font-mono); font-size: 12px; color: var(--muted-ink); }
-.key-range-bar .krb-label.left { left: 0; }
-.key-range-bar .krb-label.right { right: 0; }
-.norm-table { width: 100%; border-collapse: collapse; font-size: 12px; }
-.norm-table th { text-align: left; color: var(--muted-ink); font-family: var(--font-mono); font-weight: 500; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; padding: 6px 10px; border-bottom: 1px solid var(--ink); }
-.norm-table td { padding: 8px 10px; border-bottom: 1px dashed var(--rule-strong); }
-.norm-table tr:last-child td { border-bottom: none; }
-.mood-wheel-explainer { display: flex; gap: 24px; flex-wrap: wrap; align-items: flex-start; }
-.mood-wheel-text { flex: 1 1 260px; font-size: 13px; line-height: 1.6; }
-.mood-wheel-text ul { margin: 8px 0; padding-left: 18px; }
-.mood-wheel-text li { margin-bottom: 6px; }
-.mood-wheel-footnote { color: var(--muted-ink); font-size: 12px; margin-top: 10px; }
-.weight-limitation-note { margin-top: 24px; font-size: 14px; line-height: 1.6; color: var(--muted-ink); border: 1px dotted var(--ink); padding: 14px 16px; }
-.weight-limitation-note strong { color: var(--ink); }
-.weight-formula-note { font-size: 15px; line-height: 1.7; }
+#weighedView { display: none; }
+#btnBack, .weighing #btnWeighedView, .weighing .rail-moods, .weighing .rail-stats, .weighing #viewSwitch { display: none; }
+.weighing #btnBack { display: inline-flex; }
+.weighing .layout { display: block; max-width: 1232px; }
+.weighing .view-head { min-height: 0; margin-bottom: 8px; }
+.weighing .view-sub { display: none; }
+.weighed-lede { font-size: 20px; line-height: 32px; }
+.weigh-pick { display: flex; align-items: center; justify-content: space-between; gap: 16px 32px; margin: 20px 0 32px; }
+#weighCovers { display: flex; gap: 12px; min-width: 0; padding: 4px; overflow-x: auto; scrollbar-width: none; }
+#weighCovers button { flex: none; border: 2px solid var(--paper); outline: 1px solid transparent; }
+#weighCovers button:hover { outline-color: var(--ink); }
+#weighCovers button[aria-pressed="true"] { outline: 3px solid var(--ink); }
+#weighCovers button:focus-visible { outline: 3px dashed var(--ink); }
+.weigh-search { position: relative; flex: none; }
+#weighResults { position: absolute; right: 0; top: calc(100% + 4px); z-index: 20; width: 360px; max-width: 100%; min-width: 100%; background: var(--popover); border: 1px solid var(--ink); box-shadow: var(--shadow-hard); }
+#weighResults p { padding: 12px; }
+#weighed { display: grid; grid-template-columns: minmax(0, 1fr) 480px; gap: 32px 48px; align-items: start; }
+#weighed .song-head { margin: 0; }
+#weighed .panel-title { font-size: 32px; }
+#weighed .panel-title.long { font-size: 24px; }
+.weighed-reason { margin-top: 24px; font-size: 18px; line-height: 28px; }
+.receipts { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; margin-top: 32px; }
+.receipt h2 { display: flex; align-items: center; gap: 8px; font-family: var(--font-sans); font-size: 18px; font-weight: 700; line-height: 28px; }
+.receipt h2 b { margin-left: auto; font-family: var(--font-mono); font-size: 24px; }
+.receipt-bar { display: flex; height: 24px; margin: 12px 0 8px; overflow: hidden; background: var(--secondary); }
+.receipt-bar div { flex-shrink: 0; border-right: 2px solid var(--paper); }
+.receipt dl > div { display: grid; grid-template-columns: 1fr auto 48px; gap: 8px; padding: 7px 0; border-bottom: 1px dotted var(--rule-strong); font-size: 15px; line-height: 22px; }
+.receipt dt { display: flex; align-items: center; gap: 8px; }
+.receipt dt i { flex: none; width: 10px; height: 10px; }
+.receipt dd { font-family: var(--font-mono); font-size: 14px; text-align: right; }
+.receipt .receipt-sum { color: var(--muted-ink); }
+.weighed-key { display: flex; align-items: center; gap: 14px; margin-top: 20px; }
+.weighed-key b { flex: none; display: grid; place-items: center; width: 44px; height: 44px; font-family: var(--font-pixel); font-size: 21px; }
+.weighed-key .unknown { border: 1px dashed var(--rule-strong); }
+.weighed-key span { font-size: 14px; line-height: 20px; color: var(--muted-ink); }
+.weighed-key strong { display: block; font-size: 15px; color: var(--ink); }
+.mood-wheel { width: 472px; max-width: 100%; height: auto; margin: 0 auto; }
+.mood-wheel text { fill: var(--muted-ink); font-family: var(--font-mono); font-size: 13px; }
+.mood-wheel .wheel-mood { fill: var(--ink); font-weight: 700; }
+.mood-wheel .wheel-axes text { font-size: 12px; }
+.wheel-dial { fill: var(--rule-strong); }
+.wheel-ring { fill: var(--muted-ink); }
+.wheel-hand, .wheel-dot { fill: var(--ink); }
+.weighed-wheel p { max-width: 400px; margin: 0 auto; font-size: 15px; color: var(--muted-ink); text-align: center; }
 
-.key-range-bar { margin-top: 28px; }
-.weight-formula-note + .weight-formula-note { margin-top: 14px; }
-#moodWheelDiagram, #moodWheelDiagram > svg { max-width: 100%; }
+.weigh-more { margin-top: 48px; border-top: 1px solid var(--ink); }
+.weigh-more > details, .weigh-sources > details { border-bottom: 1px dotted var(--rule-strong); }
+.weigh-more summary { list-style: none; cursor: pointer; }
+.weigh-more summary::-webkit-details-marker { display: none; }
+.weigh-more > details > summary { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 0 8px; font-family: var(--font-sans); font-size: 18px; font-weight: 700; }
+.weigh-more summary::after { content: "+"; margin-left: auto; font-family: var(--font-mono); font-size: 18px; font-weight: 400; }
+.weigh-more details[open] > summary::after { content: "\2212"; }
+.weigh-more summary:hover, .weigh-more summary:hover span { background: var(--ink); color: var(--paper); }
+.weigh-notes { max-width: 680px; padding: 8px 8px 24px; font-size: 15px; line-height: 24px; }
+.weigh-notes.two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 64px; max-width: none; }
+.weigh-notes h3 { font-family: var(--font-sans); font-size: 16px; }
+.weigh-notes * + h3 { margin-top: 24px; }
+.weigh-notes h3 + *, .weigh-notes p + *:not(h3), .weigh-notes code + p { margin-top: 12px; }
+.weigh-notes h3 + code { display: block; padding: 12px 16px; font-size: 14px; }
+.weigh-notes table { width: 100%; border-collapse: collapse; font-size: 14px; line-height: 20px; text-align: left; }
+.weigh-notes th { padding: 8px 12px 8px 0; border-bottom: 1px solid var(--ink); font-weight: 500; color: var(--muted-ink); }
+.weigh-notes td { padding: 8px 12px 8px 0; border-bottom: 1px dotted var(--rule-strong); vertical-align: top; }
+.weigh-notes .cite { font-family: var(--font-mono); font-size: 13px; line-height: 20px; color: var(--muted-ink); }
+.weigh-notes a { display: inline-block; padding: 4px 0; }
+#weighedView a { text-underline-offset: 3px; }
+#weighedView a:hover { background: var(--ink); color: var(--paper); }
+.weigh-sources { padding-bottom: 32px; }
+.weigh-sources h3 { margin: 24px 0 0; padding: 0 8px 8px; border-bottom: 1px solid var(--ink); font-family: var(--font-mono); font-size: 14px; font-weight: 500; color: var(--muted-ink); }
+.weigh-sources summary { display: grid; grid-template-columns: 320px minmax(0, 1fr) 24px; align-items: center; gap: 4px 24px; min-height: 56px; padding: 8px; }
+.weigh-sources summary::after { text-align: right; }
+.weigh-sources summary b { font-family: var(--font-sans); font-size: 16px; }
+.weigh-sources summary span { font-size: 15px; color: var(--muted-ink); }
+.weigh-own { max-width: 640px; margin-top: 24px; padding: 0 8px; font-size: 14px; color: var(--muted-ink); }
+code { background: var(--secondary); padding: 1px 6px; font-family: var(--font-mono); font-size: 12px; border: 1px solid var(--rule); overflow-wrap: anywhere; }
+@media (max-width: 1100px) { #weighed { grid-template-columns: minmax(0, 1fr); } .weighed-wheel { width: 100%; max-width: 480px; margin: 0 auto; } .weigh-pick { flex-direction: column; align-items: stretch; } }
+@media (max-width: 760px) {
+  .weighed-lede { font-size: 18px; line-height: 28px; }
+  #weighCovers { margin-right: -16px; }
+  #weighCovers .cover { --cs: 70px !important; }
+  #weighed .song-head .cover { --cs: 112px !important; }
+  #weighed .panel-title { font-size: 24px; }
+  #weighed .panel-title.long { font-size: 19px; }
+  .receipts, .weigh-notes.two { grid-template-columns: minmax(0, 1fr); }
+  .weigh-sources summary { grid-template-columns: minmax(0, 1fr) 24px; }
+  .weigh-sources summary span { grid-row: 2; }
+  .weigh-sources summary::after { grid-area: 1 / 2 / 3; }
+  .weighing .key-wheels { gap: 16px; }
+  .weighing .key-wheels .key-wheel { flex: 1 1 0; min-width: 0; }
+}
 
 /* ---------- calendar ---------- */
 #calendarView, #songsView { display: none; }
@@ -348,12 +381,6 @@ button.cal-day:hover .face, .cal-day.current .face { filter: none; }
   #spanSwitch button { flex: 1; padding: 0 4px; text-align: center; }
   #calGrid { grid-template-columns: 1fr; }
   .cal-day { height: 56px; }
-  .norm-table { display: block; overflow-x: auto; }
-  .pipeline-arrow { display: none; }
-  .krb-label span { display: none; }
-  .weight-bar-seg { font-size: 10px; letter-spacing: -.02em; }
-  .source-card-top { flex-direction: column; }
-  .source-badge { white-space: normal; }
 }
 @media (max-width: 420px) { .brand { font-size: 21px; gap: 8px; } .topnav { gap: 8px; } .textlink { padding: 0 2px; font-size: 13px; } .textlink::before, .textlink::after { content: none; } }
 @media (max-width: 380px) { .topbar { gap: 8px; } .brand { font-size: 19px; } .topnav { gap: 4px; } #viewSwitch button { padding: 0 4px; gap: 4px; } }
@@ -364,8 +391,8 @@ button.cal-day:hover .face, .cal-day.current .face { filter: none; }
 <header class="topbar">
   <a class="brand" href="#" id="brandLink"><span id="brandFace" aria-hidden="true"></span>Playlist Mood</a>
   <nav class="topnav" aria-label="About this chart">
-    <button id="btnDocsView" class="textlink" data-icon="book">Sources</button>
-    <button id="btnWeightsView" class="textlink" data-icon="scale">How it's weighed</button>
+    <button id="btnWeighedView" class="textlink" data-icon="scale">How it's weighed</button>
+    <button id="btnBack" class="textlink">Back to the playlist</button>
   </nav>
 </header>
 
@@ -450,327 +477,144 @@ button.cal-day:hover .face, .cal-day.current .face { filter: none; }
   <div class="pager" id="songPager"></div>
 </div>
 
-<!-- ========== SOURCES & METHODOLOGY VIEW ========== -->
-<div id="docsView">
-  <div class="docs-intro">
-    Every song in this chart passes through a small pipeline: raw Spotify audio features &rarr;
-    Energy axis + Stress axis &rarr; one of Thayer's 8 moods + a continuous research-valence score.
-    Each stage below is backed by a specific source, with exactly what it contributed and where
-    that shows up in the app.
-  </div>
-
-  <div class="source-card">
-    <div class="source-card-top">
-      <div class="source-title">Thayer's Mood Model &amp; the Intensity/Timbre/Pitch/Rhythm table</div>
-      <span class="source-badge active">Active</span>
-    </div>
-    <div class="source-meta">Tufts Electrical &amp; Computer Engineering Design Handbook &middot; "Music Mood Classification" &middot; Michael Nuzzolo, 2015 &middot; citing Bhat et al., 2014</div>
-    <div class="source-desc">
-      Describes psychologist Robert Thayer's two-axis model (Energy: calm&harr;energetic, Stress: happy&harr;anxious/sad)
-      and the resulting 8 mood categories, plus a correlation table linking each mood to relative levels of
-      Intensity, Timbre, Pitch, and Rhythm.
-    </div>
-    <div class="source-usedfor">
-      Used for:
-      <ul>
-        <li>Defining the 8 moods themselves (Happy, Exuberance, Energetic, Frantic, Anxious/Sad, Depression, Calm, Contentment)</li>
-        <li>The Energy axis formula &mdash; weighting Spotify's Energy, Loudness, Tempo, and Danceability, based on the paper's Intensity/Rhythm/Timbre correlates</li>
-        <li>Using Valence as the primary Stress-axis signal, since the paper identifies pitch as the strongest predictor of that axis, and Valence is the closest thing Spotify exposes to it</li>
-        <li>The 8-point research-valence anchor scale (Timeline spike height) &mdash; derived from the paper's Table 2 mean-pitch values per mood, normalized 0&ndash;1</li>
-      </ul>
-    </div>
-    <a class="source-link" href="https://sites.tufts.edu/eeseniordesignhandbook/2015/music-mood-classification/" target="_blank" rel="noopener">sites.tufts.edu &rarr; Music Mood Classification</a>
-  </div>
-
-  <div class="source-card">
-    <div class="source-card-top">
-      <div class="source-title">Original mood-model diagram &amp; correlation table</div>
-      <span class="source-badge active">Active</span>
-    </div>
-    <div class="source-meta">Josie's reference images, from the start of the project</div>
-    <div class="source-desc">
-      The quadrant diagram (Exuberance / Anxious-Frantic / Contentment / Depression around Energy &amp; Stress axes)
-      and the Mood/Intensity/Timbre/Pitch/Rhythm table were the direct visual starting point for the whole
-      classification system, before the underlying research was pulled in to source them properly.
-    </div>
-    <div class="source-usedfor">
-      Used for: the original 8-mood octant layout and axis labels that everything else was built around.
-    </div>
-  </div>
-
-  <div class="source-card">
-    <div class="source-card-top">
-      <div class="source-title">Schubart's Key Characteristics (1806)</div>
-      <span class="source-badge active">Active</span>
-    </div>
-    <div class="source-meta">Christian Friedrich Daniel Schubart, "Ideen zu einer &Auml;sthetik der Tonkunst" (1806) &middot; translated by Rita Steblin, "A History of Key Characteristics in the 18th and Early 19th Centuries" (UMI Research Press, 1983)</div>
-    <div class="source-desc">
-      An 18th-century treatise assigning a distinct emotional character to each of the 24 major and minor keys
-      &mdash; e.g. F minor described in terms of deep depression and funereal lament, versus A minor described as
-      tender and mild. Notably, not every major key reads as simply "happy" in this framework: Ab major is
-      described in funereal terms ("key of the grave"), and B major as turbulent (wild passions, rage, despair).
-      A traditional/historical framework, not a controlled modern study.
-    </div>
-    <div class="source-usedfor">
-      Used for:
-      <ul>
-        <li>A per-key severity score (0.05&ndash;0.95) for all 24 major and minor keys, replacing a flat binary major/minor flag in the Stress axis</li>
-        <li>The one-line key descriptions shown in each song's Key Wheel breakdown</li>
-      </ul>
-    </div>
-    <a class="source-link" href="https://legacy.wmich.edu/mus-theo/courses/keys.html" target="_blank" rel="noopener">legacy.wmich.edu &rarr; Affective Key Characteristics</a>
-  </div>
-
-  <div class="source-card">
-    <div class="source-card-top">
-      <div class="source-title">Spotify Web API &mdash; Audio Features</div>
-      <span class="source-badge active">Active</span>
-    </div>
-    <div class="source-meta">Spotify Web API documentation &middot; exported per-track via an Exportify-style CSV</div>
-    <div class="source-desc">
-      The foundational per-song data: Valence, Energy, Loudness, Tempo, Danceability, Mode, Key, Acousticness,
-      and Added At timestamps for all 1,786 tracks across 21 months.
-    </div>
-    <div class="source-usedfor">
-      Used for: literally everything downstream &mdash; every axis, mood, and chart in this app starts from these columns.
-    </div>
-  </div>
-
-  <div class="source-card">
-    <div class="source-card-top">
-      <div class="source-title">MusicBrainz + AcousticBrainz (pitch_salience, tuning_frequency)</div>
-      <span class="source-badge pending">Prepared &middot; not yet integrated</span>
-    </div>
-    <div class="source-meta">MusicBrainz Web Service API &middot; AcousticBrainz frozen dataset (data collection stopped Feb 2022)</div>
-    <div class="source-desc">
-      A free source of real low-level acoustic features (via Essentia analysis) for tracks matched by MusicBrainz ID,
-      including pitch_salience &mdash; the closest available real signal to a literal pitch measurement, since
-      neither Spotify nor any current live API exposes raw pitch in Hz.
-    </div>
-    <div class="source-usedfor">
-      Status: a local enrichment script (<code>stress_axis_enrichment.py</code>) was built to fetch this data,
-      but it requires you to run it locally (rate-limited, ~30&ndash;45+ min for this playlist) and upload the
-      result back &mdash; it is not currently affecting any weights in the live chart.
-    </div>
-    <a class="source-link" href="https://acousticbrainz.readthedocs.io/" target="_blank" rel="noopener">acousticbrainz.readthedocs.io</a>
-  </div>
-
-  <div class="source-card">
-    <div class="source-card-top">
-      <div class="source-title">ReccoBeats (Danceability, Energy, Key, Loudness, Mode, Speechiness, Acousticness, Instrumentalness, Liveness, Valence, Tempo)</div>
-      <span class="source-badge active">Active &middot; November 2026 onward</span>
-    </div>
-    <div class="source-meta">ReccoBeats API (api.reccobeats.com) &middot; free, no API key &mdash; built as a drop-in replacement for Spotify's audio-features endpoint</div>
-    <div class="source-desc">
-      Spotify deprecated the audio-features endpoint for new developer apps in November 2024, and tightened access
-      further in a February 2026 crackdown. Exportify's exports used this endpoint under the hood through October
-      2026, but November's export came back with none of these fields. ReccoBeats serves "Spotify-style" audio
-      features for a track looked up by its Spotify ID, so it's used as the replacement source from November 2026
-      forward. These are not Spotify's original numbers &mdash; nobody outside Spotify has those anymore &mdash; they're
-      a separate service's estimates in the same units and scale.
-    </div>
-    <div class="source-usedfor">
-      Used for: every audio-feature input to the Energy and Stress axes, exactly as Spotify's own fields were used
-      for all prior months. 42 of November 2026's 57 tracks matched ReccoBeats' catalog directly. The remaining 15
-      &mdash; mostly brand-new 2026 releases not yet in ReccoBeats' catalog &mdash; were filled via ReccoBeats' separate
-      Audio Analysis endpoint, which extracts features directly from each track's 30-second Spotify preview clip
-      instead of a catalog lookup. That endpoint doesn't return Key or Mode, so those 15 tracks fall back to the
-      dataset's average key severity instead of a specific key reading (flagged in each track's detail panel).
-      Neither ReccoBeats path returns genre tags, which is why November's genre data comes from MusicBrainz instead
-      (see below).
-    </div>
-    <a class="source-link" href="https://reccobeats.com" target="_blank" rel="noopener">reccobeats.com</a>
-  </div>
-
-  <div class="source-card">
-    <div class="source-card-top">
-      <div class="source-title">MusicBrainz (Genres &mdash; November 2026 artists)</div>
-      <span class="source-badge active">Active &middot; November 2026 onward</span>
-    </div>
-    <div class="source-meta">MusicBrainz Web Service API (musicbrainz.org) &middot; free, no API key &mdash; open, community-maintained music encyclopedia</div>
-    <div class="source-desc">
-      Spotify's Get Artist genres field &mdash; which every prior month relied on &mdash; has been progressively stripped
-      from the API for any app without legacy "extended mode" access; a direct test against MCR, Muse, and Radiohead
-      confirmed it now returns no genre data at all. Two other candidates were ruled out first: Last.fm began
-      requiring a Pro subscription for API keys on December 1, 2026, and SoundStat's single-label genre classifier
-      (also tested directly) returned implausible calls like "indie pop" for My Chemical Romance's "Mama."
-      MusicBrainz's community-voted, multi-tag genre lists matched the vocabulary this tool's genre-aggression flag
-      was built around, so it's used as the replacement source.
-    </div>
-    <div class="source-usedfor">
-      Used for: the Genres field for all November 2026 artists, feeding the same genre-aggression flag used in every
-      prior month. 44 of 50 unique November artists resolved to real tag data (some matches needed manual
-      disambiguation &mdash; MusicBrainz's search returned an unrelated "Faith and the Muse" before the actual band
-      Muse, for instance). The remaining 6 &mdash; mostly minor/featured credits like "triple j" (an Australian radio
-      segment, not a band) &mdash; have no tags in MusicBrainz and fall back to the same no-genre-data handling used
-      for the ~35% of pre-November tracks with blank genre fields.
-    </div>
-    <a class="source-link" href="https://musicbrainz.org" target="_blank" rel="noopener">musicbrainz.org</a>
-  </div>
-
-  <div class="source-card">
-    <div class="source-card-top">
-      <div class="source-title">Genre-based aggression flag (Spotify Genres metadata)</div>
-      <span class="source-badge active">Active</span>
-    </div>
-    <div class="source-meta">Spotify Web API &middot; Genres field (artist-level) &middot; informed by Eerola &amp; Vuoskoski-style genre/emotion research showing genre explains only ~16% of valence variance across mixed datasets</div>
-    <div class="source-desc">
-      Neither the key-severity weight nor Acousticness could fix aggressive, high-energy tracks written in
-      musically "positive" keys (e.g. Nine Inch Nails' "Head Like A Hole," A major). The literature's caution
-      against broad genre-to-valence models was taken seriously &mdash; instead of a general model, a narrow,
-      specific keyword flag was built and tested only against known problem cases, not assumed to generalize.
-    </div>
-    <div class="source-usedfor">
-      Used for: a flat +0.30 nudge to the Stress axis when a track's genre tags include specific
-      aggression-coded families (metal, industrial, hardcore, doom, nu metal, and similar) &mdash; capped at 1.0,
-      no-op for the ~35% of tracks with no genre data. Validated against 3 known blind-spot tracks (all fixed)
-      with a low false-positive rate after keyword tuning.
-    </div>
-  </div>
-
-  <div class="docs-footnote">
-    Where formulas make a judgment call not settled by the sources above (axis weights, the specific
-    interpolation between anchor points, sector-boundary handling), that's a design choice made for this
-    chart, not a claim from the literature &mdash; flagged here for transparency rather than presented as research.
-    One exception: the axis equalization step (Stress axis divided by its own standard deviation, same for
-    Energy, before computing angle) is a statistical correction for unequal variance between the two axes,
-    not an editorial choice &mdash; see "How It's Weighed" for details.
-    <br><br>Icons: <a href="https://www.streamlinehq.com/icons/pixel" target="_blank" rel="noopener">Streamline Pixel</a>,
-    <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. The dancer was drawn for this page.
-  </div>
-</div>
-
 <!-- ========== HOW IT'S WEIGHED VIEW ========== -->
-<div id="weightsView">
-  <div class="docs-intro">
-    Every song's mood comes from two numbers &mdash; an Energy axis and a Stress axis, each squeezed
-    into a 0&ndash;1 scale &mdash; built from a weighted mix of raw Spotify features. This page shows
-    exactly how much each input counts, how wildly-different raw units get folded into that same
-    0&ndash;1 scale, and how the final (Energy, Stress) point turns into one of 8 moods.
-  </div>
-
-  <div class="weight-section">
-    <div class="weight-section-title">1. Pipeline overview</div>
-    <div class="pipeline-row" id="pipelineDiagram"></div>
-  </div>
-
-  <div class="weight-section">
-    <div class="weight-section-title">2. Energy axis &mdash; what it's made of</div>
-    <div class="weight-bar" id="energyWeightBar"></div>
-    <div class="weight-formula">Energy axis = 0.45&middot;Energy + 0.25&middot;Loudness + 0.20&middot;Tempo + 0.10&middot;Danceability</div>
-  </div>
-
-  <div class="weight-section">
-    <div class="weight-section-title">3. Stress axis &mdash; what it's made of</div>
-    <div class="weight-bar" id="stressWeightBar"></div>
-    <div class="weight-formula">Stress axis = 0.75&middot;(1&minus;Valence) + 0.25&middot;Key severity, then +0.30 if genre-flagged aggressive (capped at 1.0)</div>
-    <div class="weight-subnote">
-      Updated from an initial 0.85/0.15 split after testing against real listening judgments (see note below).
-      That 25% isn't fixed &mdash; it scales with which of the 24 specific keys the song is in
-      (Schubart severity 0.05&ndash;0.95), so the real swing ranges from about 1.3% to 23.75% of the total axis:
-    </div>
-    <div class="key-range-bar" id="keyRangeBar"></div>
-    <div class="weight-subnote key-moods-note">
-      Each key has the color of the mood its Schubart description fits best. A song's details show its own key in that color. The match is a
-      judgment call made for this page. It only sets the color and never changes a song's score.
-    </div>
-    <div class="key-wheels" id="keyWheels"></div>
-    <dl class="key-moods" id="keyMoods"></dl>
-    <div class="weight-limitation-note">
-      <strong>Resolved via a new signal:</strong> the blind spot below was real, and neither
-      raising the key weight nor Acousticness could fix it. The fix came from a source outside the audio
-      features entirely &mdash; Spotify's <code>Genres</code> metadata. Tracks whose genre tags include specific
-      aggression-coded families (metal, industrial, hardcore, doom, nu metal, etc.) get a flat +0.30 nudge to
-      Stress axis. This is deliberately narrow, not a general "genre predicts mood" model &mdash; a 2020 study
-      found genre explains only ~16% of valence variance across 9 datasets, so a broad genre-to-valence model
-      would be shaky. A specific, targeted keyword flag tested much better: it correctly moved "Head Like A
-      Hole" (Nine Inch Nails), "Wretches and Kings" (Linkin Park), and "Scumbag Blues" (Them Crooked Vultures)
-      into Frantic, with only 6 borderline cases out of 1,606 tracks and a low false-positive rate after keyword
-      tuning. Coverage is capped at how many tracks have genre data (currently ~65% of the playlist); untagged
-      tracks get no adjustment.
+<div id="weighedView">
+  <p class="weighed-lede">Pick a song to see how it got its mood.</p>
+  <div class="weigh-pick">
+    <div id="weighCovers" role="group" aria-label="Songs to start with"></div>
+    <div class="weigh-search">
+      <span class="search" data-icon="search"><input type="search" id="weighSearch" class="field" placeholder="Weigh any song" aria-label="Search for a song to weigh" autocomplete="off"></span>
+      <div id="weighResults" hidden></div>
     </div>
   </div>
+  <div id="weighed"></div>
 
-
-  <div class="weight-section">
-    <div class="weight-section-title">4. How raw features become 0&ndash;1 numbers</div>
-    <table class="norm-table">
-      <thead><tr><th>Feature</th><th>Native range</th><th>Normalization</th><th>Result</th></tr></thead>
-      <tbody>
-        <tr><td>Energy</td><td>0&ndash;1</td><td>Already 0&ndash;1 (Spotify native)</td><td>used as-is</td></tr>
-        <tr><td>Danceability</td><td>0&ndash;1</td><td>Already 0&ndash;1 (Spotify native)</td><td>used as-is</td></tr>
-        <tr><td>Valence</td><td>0&ndash;1</td><td>Already 0&ndash;1 (Spotify native)</td><td>used as 1&minus;Valence</td></tr>
-        <tr><td>Loudness</td><td>&minus;60 to 0 dB (roughly)</td><td>Min&ndash;max normalized across all 1,786 tracks</td><td>0&ndash;1</td></tr>
-        <tr><td>Tempo</td><td>&sim;40&ndash;220 BPM</td><td>Min&ndash;max normalized across all 1,786 tracks</td><td>0&ndash;1</td></tr>
-        <tr><td>Mode</td><td>Binary: 0 (minor) / 1 (major)</td><td>Looked up in the 24-key Schubart severity table</td><td>0.05&ndash;0.95</td></tr>
-        <tr><td>Key</td><td>Integer 0&ndash;11 (pitch class)</td><td>Combined with Mode &rarr; same severity lookup</td><td>0.05&ndash;0.95</td></tr>
-      </tbody>
-    </table>
-  </div>
-
-  <div class="weight-section">
-    <div class="weight-section-title">4.5. Axis equalization &mdash; a correction, not a preference</div>
-    <div class="weight-formula-note">
-      Both axes are formally 0&ndash;1 and combined with no explicit weight &mdash; the angle is just
-      <code>atan2(Energy&minus;0.5, Stress&minus;0.5)</code>. But across the actual 1,786 songs, Stress
-      swings noticeably wider than Energy (std dev 0.210 vs 0.131 &mdash; about 60% more spread), which
-      silently gave Stress more real influence over the angle than Energy ever got, despite the formula
-      treating them "equally." Before computing the angle, each axis's deviation from center is now
-      divided by its own standard deviation across the dataset, so a swing of "one typical amount" on
-      either axis carries the same weight. This is a statistical correction to a measurement bias, not
-      a subjective tuning choice like the weights above.
-    </div>
-  </div>
-
-  <div class="weight-section">
-    <div class="weight-section-title">4.6. Energy-axis centering &mdash; a second correction (added 2026-12-15)</div>
-    <div class="weight-formula-note">
-      The axis-equalization fix above handled unequal <em>spread</em> between the two axes, but left a
-      second, separate bias unaddressed: both axes were centered at a fixed 0.5 before computing angle,
-      on the assumption that 0.5 is "neutral." That's roughly true for Stress axis (actual dataset mean
-      0.463), but Energy axis's real mean across the full playlist runs noticeably higher &mdash; around
-      0.59 &mdash; because this playlist's raw Energy/Loudness/Tempo/Danceability skew upbeat overall.
-      Centering Energy at 0.5 meant a song that was actually <em>below</em> the playlist's real energy
-      average, but still above the arbitrary 0.5 mark, got pulled toward the "energetic" half of the
-      wheel anyway &mdash; since Energy axis's narrower spread (see 4.5) amplifies even a small deviation
-      from 0.5 into a disproportionately large angle swing. In practice this misclassified a batch of
-      mid-tempo, melancholy tracks (Aimee Mann's "Rainy Days and Mondays," Jethro Tull's "Locomotive
-      Breath," The Verve's "Lucky Man," Coldplay's "A Rush of Blood to the Head," and similar) as Frantic,
-      when they're closer to Anxious/Sad or Depression in character.
-    </div>
-    <div class="weight-formula-note">
-      Fix: Energy axis's z-score center is pulled a quarter of the way from 0.5 toward the dataset's
-      true Energy-axis mean, recomputed from the full dataset the same way the axis-equalization
-      standard deviations are. A quarter-correction was chosen empirically &mdash; it was tested against
-      a full sweep from no correction to full mean-centering; a half or full correction caught a couple
-      more edge cases but started wrongly flipping clearly-upbeat songs the other way (e.g. pulling
-      "I Love You, Honeybear" into Frantic, or "I Just Called To Say I Love You" out of Exuberance),
-      while a quarter-correction fixed the melancholy-labeled-Frantic cases cleanly with well-behaved,
-      adjacent-sector-only collateral change (13.5% of tracks overall). Like the axis-equalization step,
-      this centering value is a statistical property of the dataset re-derived each time new months are
-      added, not a fixed constant.
-    </div>
-  </div>
-
-  <div class="weight-section">
-    <div class="weight-section-title">5. From (Energy, Stress) to a mood</div>
-    <div class="mood-wheel-explainer">
-      <div id="moodWheelDiagram"></div>
-      <div class="mood-wheel-text">
-        <p>Both axes land somewhere in a 0&ndash;1 &times; 0&ndash;1 square. Re-centered on (0.5, 0.5), that
-        point has an <strong>angle</strong> (0&ndash;360&deg;) and a <strong>magnitude</strong> (distance from center).</p>
-        <ul>
-          <li><strong>Angle</strong> &rarr; rounded to the nearest of 8 slices (45&deg; each) &rarr; picks the mood</li>
-          <li><strong>Magnitude</strong> &rarr; scaled 0&ndash;1 &rarr; becomes the song's <em>intensity</em> (how strongly it embodies that mood vs. sitting near neutral)</li>
-          <li>The same angle is separately used to interpolate between the Table&nbsp;2 pitch anchors &rarr; the continuous <em>research valence</em> (0&ndash;1) used as spike height on Timeline</li>
-        </ul>
-        <p>When the result doesn't fit how a song really feels, its mood is corrected by hand, one song at a time.
-        The song's details say so, and its scores stay as calculated.</p>
-        <p class="mood-wheel-footnote">So however many inputs go in &mdash; 7 raw features, 24 keys, weighted formulas &mdash;
-        everything downstream of the axes collapses to three bounded 0&ndash;1 numbers: Energy axis, Stress axis, and intensity.</p>
+  <div class="weigh-more">
+    <details>
+      <summary data-icon="scale">How the scores work</summary>
+      <div class="weigh-notes two">
+        <div>
+          <h3>Measurements</h3>
+          <p>Every measurement is put on the same scale, from 0 to 1, before anything is weighed.</p>
+          <table>
+            <thead><tr><th>Measurement</th><th>Comes as</th><th>Becomes</th></tr></thead>
+            <tbody>
+              <tr><td>Energy, danceability</td><td>0 to 1</td><td>Used as it is</td></tr>
+              <tr><td>Valence</td><td>0 to 1</td><td>Reversed, 1 minus valence</td></tr>
+              <tr><td>Loudness</td><td>About &minus;60 to 0 dB</td><td>0 to 1 across all 1,786 songs</td></tr>
+              <tr><td>Tempo</td><td>About 40 to 220 BPM</td><td>0 to 1 across all 1,786 songs</td></tr>
+              <tr><td>Key, major or minor</td><td>One of 24 keys</td><td>Schubart severity, 0.05 to 0.95</td></tr>
+            </tbody>
+          </table>
+          <h3>Energy</h3>
+          <code>0.45 energy + 0.25 loudness + 0.20 tempo + 0.10 danceability</code>
+          <p>The choice of measurements follows the intensity, rhythm and timbre columns in the Tufts mood table. The exact weights are a design choice made for this chart.</p>
+          <h3>Stress</h3>
+          <code>0.75 (1 &minus; valence) + 0.25 key severity, then + 0.30 if flagged, up to 1.0</code>
+          <p>The split started at 85/15 and changed after testing against how songs really feel. The key's share runs from about 1.3% in A major to 23.75% in F minor or D# minor.</p>
+          <p>The 0.30 fixes loud, aggressive songs in cheerful keys, which neither a heavier key weight nor acousticness could. It moved "Head Like A Hole", "Wretches and Kings" and "Scumbag Blues" into Frantic, with 6 borderline cases in 1,606 songs. It stays narrow on purpose: a 2020 study of 9 datasets found genre explains only about 16% of the differences in valence. About 65% of the songs have genre tags, and the rest get no boost.</p>
+        </div>
+        <div>
+          <h3>The wheel</h3>
+          <p>The direction is rounded to the nearest of eight slices, 45&deg; each, and picks the mood. The distance from the middle becomes the song's strength, also called intensity. The same direction gives the research valence, the height used on the Timeline.</p>
+          <h3>Evening out the two scores</h3>
+          <p>Stress naturally varies more than energy across the playlist (a standard deviation of 0.210 against 0.131). Each score is divided by its own spread, so stress doesn't quietly count for more. This corrects the measurements and isn't a matter of taste.</p>
+          <h3>Finding the middle of energy</h3>
+          <p>Stress averages 0.463, close to the middle. Energy averages about 0.59, because the playlist runs energetic. Since December 15, 2026, the middle of the energy scale is moved a quarter of the way from 0.5 toward that average.</p>
+          <p>Before this, slower sad songs came out as Frantic: "Rainy Days and Mondays" by Aimee Mann, "Locomotive Breath" by Jethro Tull, "Lucky Man" by The Verve and "A Rush of Blood to the Head" by Coldplay. Every size of move was tried, from none to all the way. A half or full move began to push cheerful songs the wrong way, such as "I Love You, Honeybear" into Frantic. A quarter changed 13.5% of songs, each to a neighboring mood.</p>
+          <p>The middle and both spreads are worked out again whenever a new month is added.</p>
+          <h3>Corrected by hand</h3>
+          <p>When the result doesn't fit how a song really feels, its mood is changed by hand, one song at a time. The song's details say so, and its scores stay as calculated.</p>
+        </div>
       </div>
-    </div>
+    </details>
+
+    <details>
+      <summary data-icon="clef">The character of all 24 keys</summary>
+      <div class="weigh-notes">
+        <p>Each key has the color of the mood its Schubart description fits best. The match is a judgment call made for this page. It only sets the color and never changes a song's score.</p>
+        <div class="key-wheels" id="keyWheels"></div>
+        <dl class="key-moods" id="keyMoods"></dl>
+      </div>
+    </details>
+
+    <details>
+      <summary data-icon="book">Sources</summary>
+      <div class="weigh-sources">
+        <h3>Research</h3>
+        <details>
+          <summary><b>Thayer's mood model</b><span>The eight moods and the two scales</span></summary>
+          <div class="weigh-notes">
+            <p>Robert Thayer's model puts energy on one scale, from calm to energetic, and stress on the other, from happy to anxious. Together they give eight moods. A table beside it links each mood to intensity, timbre, pitch and rhythm.</p>
+            <p>It shaped the energy score. It also names pitch as the strongest sign of stress, and valence is the closest thing Spotify offers, so valence leads the stress score. The research valence scale on the Timeline comes from the average pitch of each mood in its Table 2.</p>
+            <p class="cite">Michael Nuzzolo, "Music Mood Classification", Tufts Electrical &amp; Computer Engineering Design Handbook, 2015, citing Bhat et al., 2014</p>
+            <a href="https://sites.tufts.edu/eeseniordesignhandbook/2015/music-mood-classification/" target="_blank" rel="noopener">Read it at Tufts</a>
+          </div>
+        </details>
+        <details>
+          <summary><b>Schubart on the keys, 1806</b><span>A severity score for each of the 24 keys</span></summary>
+          <div class="weigh-notes">
+            <p>Schubart gave every key a character. F minor is deep depression, A minor is tender and mild. Major doesn't always mean happy: Ab major is the "key of the grave", and B major is rage and despair.</p>
+            <p>It is a historical view, not a controlled modern study. It also supplies the one-line key descriptions in each song's details.</p>
+            <p class="cite">Christian Friedrich Daniel Schubart, "Ideen zu einer &Auml;sthetik der Tonkunst", 1806, translated by Rita Steblin in "A History of Key Characteristics in the 18th and Early 19th Centuries", UMI Research Press, 1983</p>
+            <a href="https://legacy.wmich.edu/mus-theo/courses/keys.html" target="_blank" rel="noopener">See the key descriptions</a>
+          </div>
+        </details>
+        <details>
+          <summary><b>The first mood diagram</b><span>The layout of the wheel</span></summary>
+          <div class="weigh-notes">
+            <p>A diagram of four moods around energy and stress, and a table of intensity, timbre, pitch and rhythm. They were the starting point for the eight-part wheel and its labels, before the research behind them was found.</p>
+            <p class="cite">Josie's reference images, from the start of the project</p>
+          </div>
+        </details>
+        <h3>Song data</h3>
+        <details>
+          <summary><b>Spotify audio features</b><span>The measurements, through October 2026</span></summary>
+          <div class="weigh-notes">
+            <p>Valence, energy, loudness, tempo, danceability, key, major or minor, acousticness, and the date each song was added. The playlist holds 1,786 songs over 21 months, and everything else on this site starts from these columns.</p>
+            <p class="cite">Spotify Web API, exported as CSV files in the style of Exportify</p>
+          </div>
+        </details>
+        <details>
+          <summary><b>ReccoBeats</b><span>The measurements, since November 2026</span></summary>
+          <div class="weigh-notes">
+            <p>Spotify closed its audio features to new apps in November 2024 and tightened access again in February 2026, so November's export came back without them. ReccoBeats looks songs up by their Spotify ID and gives estimates on the same scale. They are not Spotify's own numbers.</p>
+            <p>It had 42 of November's 57 songs. The other 15, mostly new 2026 releases, were measured from their 30-second Spotify previews. That gives no key, so they use the playlist's average key severity, and their details say so.</p>
+            <p class="cite">ReccoBeats API, free, no key needed</p>
+            <a href="https://reccobeats.com" target="_blank" rel="noopener">Visit ReccoBeats</a>
+          </div>
+        </details>
+        <details>
+          <summary><b>Spotify genres</b><span>The boost for metal, industrial and similar</span></summary>
+          <div class="weigh-notes">
+            <p>Artist genre tags catch aggressive songs that the other numbers miss, such as "Head Like A Hole", which is in A major. The rule only looks for a short list of genres, including metal, industrial, hardcore, doom and nu metal. It was tested on three songs known to be wrong and fixed all three, with few false alarms. The 35% or so of songs without tags are left alone.</p>
+            <p class="cite">Spotify Web API, artist genres, informed by genre and emotion research in the style of Eerola &amp; Vuoskoski</p>
+          </div>
+        </details>
+        <details>
+          <summary><b>MusicBrainz</b><span>Genre tags, since November 2026</span></summary>
+          <div class="weigh-notes">
+            <p>Spotify no longer returns genres to most apps. A test with My Chemical Romance, Muse and Radiohead came back empty. MusicBrainz has tags voted on by its community, in the same words the genre rule looks for.</p>
+            <p>44 of November's 50 artists had tags. Some had to be matched by hand, since a search for Muse first found "Faith and the Muse". The other 6 are mostly small credits, such as the radio station triple j, and count as songs without tags.</p>
+            <p>Two others were ruled out. Last.fm has needed a paid plan since December 1, 2026, and SoundStat called "Mama" by My Chemical Romance indie pop.</p>
+            <p class="cite">MusicBrainz Web Service, free, no key needed</p>
+            <a href="https://musicbrainz.org" target="_blank" rel="noopener">Visit MusicBrainz</a>
+          </div>
+        </details>
+        <h3>Not used yet</h3>
+        <details>
+          <summary><b>AcousticBrainz</b><span>Real pitch data, ready to try</span></summary>
+          <div class="weigh-notes">
+            <p>The closest available thing to a real pitch measurement (<code>pitch_salience</code> and <code>tuning_frequency</code>). A script to fetch it, <code>stress_axis_enrichment.py</code>, is written but takes 30 to 45 minutes or more to run on your own computer, so it doesn't affect any song today.</p>
+            <p class="cite">AcousticBrainz, frozen since February 2022, matched through MusicBrainz</p>
+            <a href="https://acousticbrainz.readthedocs.io/" target="_blank" rel="noopener">Read about AcousticBrainz</a>
+          </div>
+        </details>
+        <p class="weigh-own">Where the sources don't settle something, such as the exact weights, how the wheel is divided and how values between two moods are filled in, it is a design choice made for this chart.</p>
+      </div>
+    </details>
   </div>
+  <p class="weigh-own">Icons: <a href="https://www.streamlinehq.com/icons/pixel" target="_blank" rel="noopener">Streamline Pixel</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. The dancer was drawn for this page.</p>
 </div>
 
 </main>
@@ -893,16 +737,6 @@ function keyWheelHTML(keyIdx, mode) {
   return `<svg class="key-wheel" aria-hidden="true" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">
     ${ticks}<text x="${c}" y="${c + 11}" text-anchor="middle">${KEY_NAMES_WHEEL[keyIdx]}</text></svg>`;
 }
-// Every key of a mode in its mood's color, for How it's weighed.
-function fullKeyWheelHTML(mode) {
-  const size = 280, c = size / 2, r = 118, w = 42, name = mode ? "Major" : "Minor";
-  const keys = KEY_NAMES_WHEEL.map((k, i) => {
-    const angle = (i * 30 - 90) * Math.PI / 180, x = Math.round(c + r * Math.cos(angle)), y = Math.round(c + r * Math.sin(angle)), mood = keyMood(i, mode);
-    return `<rect x="${x - w / 2}" y="${y - w / 2}" width="${w}" height="${w}" fill="${moodColor(mood)}"/><text class="key-name" x="${x}" y="${y + 7}" text-anchor="middle" style="fill:${onMood(mood)}">${k}</text>`;
-  }).join("");
-  return `<svg class="key-wheel" role="img" aria-label="${name} keys in the color of their mood, listed below" viewBox="0 0 ${size} ${size}">${keys}<text x="${c}" y="${c + 12}" text-anchor="middle">${name}</text></svg>`;
-}
-
 function keyDetailHTML(t) {
   if (t.key === null || t.key === undefined || t.mode === null || t.mode === undefined) {
     return `<div class="key-detail-title">Key unknown</div>
@@ -1694,16 +1528,16 @@ document.getElementById("layoutList").addEventListener("click", () => { songLayo
 // VIEW SWITCHING + MOOD FILTER
 // =================================================================
 const VIEWS = { icon: ["btnIconView", "iconView"], calendar: ["btnCalendarView", "calendarView"], songs: ["btnSongsView", "songsView"],
-  docs: ["btnDocsView", "docsView"], weights: ["btnWeightsView", "weightsView"] };
-let currentView = "icon";
+  weighed: ["btnWeighedView", "weighedView"] };
+let currentView = "icon", playlistView = "icon"; // the view to go back to from How it's weighed
 const moodCounts = {};
 TRACKS.forEach(t => { moodCounts[t.mood] = (moodCounts[t.mood] || 0) + 1; });
 const plural = (n, w) => `${n.toLocaleString("en-US")} ${w}${n === 1 ? "" : "s"}`;
 
 function updateHead(songCount) {
   const title = document.getElementById("viewTitle"), sub = document.getElementById("viewSub");
-  if (currentView === "docs" || currentView === "weights") {
-    title.textContent = currentView === "docs" ? "Sources & methodology" : "How it's weighed";
+  if (currentView === "weighed") {
+    title.textContent = "How it's weighed";
     sub.textContent = "";
     return;
   }
@@ -1719,6 +1553,9 @@ function updateHead(songCount) {
 const stale = { icon: true, calendar: true, songs: true }; // which views need drawing before they are shown
 function setView(name) {
   currentView = name;
+  if (name === "weighed") { if (!document.getElementById("weighed").firstChild) weighSong(WEIGH_FIRST[3]); hydrateCovers(weighCovers); }
+  else playlistView = name;
+  document.body.classList.toggle("weighing", name === "weighed");
   Object.entries(VIEWS).forEach(([k, [btn, view]]) => {
     document.getElementById(btn).setAttribute("aria-pressed", k === name);
     document.getElementById(view).style.display = k === name ? "block" : "none";
@@ -1735,6 +1572,8 @@ function setMood(mood) {
   setView(VIEWS[currentView] && stale[currentView] ? currentView : "icon");
 }
 Object.entries(VIEWS).forEach(([k, [btn]]) => document.getElementById(btn).addEventListener("click", () => setView(k)));
+document.getElementById("btnBack").addEventListener("click", () => { setView(playlistView); document.getElementById("btnWeighedView").focus(); });
+document.getElementById("btnWeighedView").addEventListener("click", () => { scrollTo(0, 0); document.getElementById("btnBack").focus({ preventScroll: true }); });
 document.getElementById("brandLink").addEventListener("click", (e) => { e.preventDefault(); currentView = "icon"; setMood(null); });
 
 document.getElementById("moodFilter").innerHTML =
@@ -1744,102 +1583,6 @@ document.querySelectorAll("#moodFilter button").forEach(b => b.addEventListener(
   const m = b.dataset.mood || null;
   setMood(m === moodFilter ? null : m); // pressing the chosen mood again clears it
 }));
-
-// =================================================================
-// HOW IT'S WEIGHED — pipeline diagram, weight bars, mood wheel
-// =================================================================
-function renderPipelineDiagram() {
-  const stages = [
-    { title: "Raw Spotify features", sub: "Energy, Loudness, Tempo, Danceability, Valence, Mode, Key" },
-    { title: "Normalize to 0\u20131", sub: "min\u2013max scaling / severity lookup" },
-    { title: "Energy axis (0\u20131)", sub: "calm to energetic", mood: "Energetic" },
-    { title: "Stress axis (0\u20131)", sub: "happy to anxious/sad", mood: "Anxious/Sad" },
-    { title: "Z-score equalize", sub: "corrects for Stress's wider natural spread" },
-    { title: "Angle + magnitude", sub: "point re-centered on (0.5, 0.5)" },
-    { title: "Mood + Intensity + Research Valence", sub: "all bounded 0\u20131" },
-  ];
-  const el = document.getElementById("pipelineDiagram");
-  let html = "";
-  stages.forEach((s, i) => {
-    html += `<div class="pipeline-box"${s.mood ? ` style="border-color:${moodColor(s.mood)}"` : ""}><div class="pb-title">${s.title}</div><div class="pb-sub">${s.sub}</div></div>`;
-    if (i < stages.length - 1) html += `<div class="pipeline-arrow">&rarr;</div>`;
-  });
-  el.innerHTML = html;
-}
-
-function renderWeightBar(containerId, segments) {
-  const el = document.getElementById(containerId);
-  el.className = "weight-bar";
-  el.innerHTML = segments.map(s =>
-    `<div class="weight-bar-seg" style="width:${s.pct}%;background:${s.color}">${s.pct}% ${s.label}</div>`
-  ).join("");
-}
-
-function renderKeyRangeBar() {
-  const el = document.getElementById("keyRangeBar");
-  el.style.background = `linear-gradient(to right, ${moodColor("Happy")}, ${moodColor("Anxious/Sad")})`;
-  el.innerHTML = `<span class="krb-label left">0.05 (A major)<span> \u2192 1.3% of axis</span></span><span class="krb-label right">0.95 (F / D#/Eb minor)<span> \u2192 23.75% of axis</span></span>`;
-}
-
-// The 24 keys, sorted into the mood each one is colored as.
-function renderKeyMoods() {
-  document.getElementById("keyWheels").innerHTML = fullKeyWheelHTML(1) + fullKeyWheelHTML(0);
-  document.getElementById("keyMoods").innerHTML = MOOD_ORDER.map(m => {
-    const keys = [1, 0].flatMap(mode => KEY_NAMES_WHEEL.flatMap((k, i) => keyMood(i, mode) === m ? [`${k} ${mode ? "major" : "minor"}`] : []));
-    return `<dt>${moodPill(m)}</dt><dd>${keys.join(", ")}</dd>`;
-  }).join("");
-}
-
-function renderMoodWheelDiagram() {
-  const size = 380, cx = size / 2, cy = size / 2, r = 140;
-  let html = `<svg width="460" viewBox="-40 0 ${size + 80} ${size}" role="img" aria-label="Mood wheel: energy runs bottom to top, stress left to right">`;
-  // each slice in its mood's color
-  const sectorMoods = ["Anxious/Sad","Frantic","Energetic","Exuberance","Happy","Contentment","Calm","Depression"];
-  const rim = deg => `${cx + r * Math.cos(deg * Math.PI / 180)} ${cy - r * Math.sin(deg * Math.PI / 180)}`;
-  sectorMoods.forEach((mood, i) => {
-    html += `<path d="M${cx} ${cy}L${rim(i * 45 - 22.5)}A${r} ${r} 0 0 0 ${rim(i * 45 + 22.5)}Z" fill="${moodColor(mood)}" fill-opacity=".28"/>`;
-  });
-  // axis lines
-  html += `<line x1="${cx-r-15}" y1="${cy}" x2="${cx+r+15}" y2="${cy}" stroke="#555555" stroke-width="1"/>`;
-  html += `<line x1="${cx}" y1="${cy-r-15}" x2="${cx}" y2="${cy+r+15}" stroke="#555555" stroke-width="1"/>`;
-  html += `<text x="${cx+r+18}" y="${cy+4}" font-size="11" fill="#bdbdbd">High stress</text>`;
-  html += `<text x="${cx-r-18}" y="${cy+4}" font-size="11" fill="#bdbdbd" text-anchor="end">Low stress</text>`;
-  html += `<text x="${cx}" y="${cy-r-20}" font-size="11" fill="#bdbdbd" text-anchor="middle">High energy</text>`;
-  html += `<text x="${cx}" y="${cy+r+28}" font-size="11" fill="#bdbdbd" text-anchor="middle">Low energy</text>`;
-  // 8 sector divider lines at 22.5, 67.5, ... degrees
-  for (let i = 0; i < 8; i++) {
-    const angle = (22.5 + i * 45 - 90) * Math.PI / 180;
-    const x2 = cx + r * Math.cos(angle), y2 = cy + r * Math.sin(angle);
-    html += `<line x1="${cx}" y1="${cy}" x2="${x2}" y2="${y2}" stroke="#555555" stroke-width="1" stroke-dasharray="2,3"/>`;
-  }
-  // mood labels at sector centers (0,45,90...315 degrees, matching MOODS_BY_SECTOR order)
-  sectorMoods.forEach((mood, i) => {
-    const angle = -(i * 45) * Math.PI / 180; // starts at Stress (right), runs counter-clockwise
-    const lx = cx + (r * 0.72) * Math.cos(angle);
-    const ly = cy + (r * 0.72) * Math.sin(angle);
-    html += `<g transform="translate(${Math.round(lx - 10.5)},${Math.round(ly - 18)})">${moodFaceHTML(mood, 21)}</g><text x="${lx}" y="${ly + 13}" font-size="11" font-weight="700" fill="#f5f5f5" text-anchor="middle">${mood}</text>`;
-  });
-  // outer circle
-  html += `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="#555555" stroke-width="1.5"/>`;
-  html += `<circle cx="${cx}" cy="${cy}" r="2.5" fill="#f5f5f5"/>`;
-  html += `</svg>`;
-  document.getElementById("moodWheelDiagram").innerHTML = html;
-}
-
-renderPipelineDiagram();
-renderWeightBar("energyWeightBar", [
-  { label: "Energy", pct: 45, color: "#FF5E5E" },
-  { label: "Loudness", pct: 25, color: "#FF7E7E" },
-  { label: "Tempo", pct: 20, color: "#FF9E9E" },
-  { label: "Dance", pct: 10, color: "#FFBEBE" },
-]);
-renderWeightBar("stressWeightBar", [
-  { label: "Valence (inv.)", pct: 75, color: "#A98BCF" },
-  { label: "Key severity", pct: 25, color: "#C5B1DF" },
-]);
-renderKeyRangeBar();
-renderKeyMoods();
-renderMoodWheelDiagram();
 
 // =================================================================
 // AT A GLANCE
@@ -1865,6 +1608,214 @@ hydrateCovers(document.getElementById("stats"));
 document.querySelectorAll("[data-icon]").forEach(el => el.insertAdjacentHTML("afterbegin", icon(el.dataset.icon)));
 document.querySelector('#moodFilter button[data-mood=""]').setAttribute("aria-pressed", "true");
 setView("icon");
+
+// =================================================================
+// HOW IT'S WEIGHED: one song's sums, and where it lands on the wheel
+// =================================================================
+// The songs to start with: one for each mood, and one whose mood was changed by hand.
+const WEIGH_FIRST = [
+  "1kSWrMDt439cT64WpjJigW", // 19-2000, Happy
+  "4ccM2xBxicGigjLqt6A0YY", // Accidentally In Love, Exuberance
+  "1IsOKJDayHwNyZKGpMyaql", // Hey Now!, Energetic
+  "3ckd4YA4LcD3j50rfIVwUe", // Head Like A Hole, Frantic
+  "383QXk8nb2YrARMUwDdjQS", // Psycho, changed by hand
+  "2mxPSHEwjJWOQS7lGw6btF", // Lucky Man, Anxious/Sad
+  "0uOeAmfdyaekD2RIGwCDwq", // Glass Eyes, Depression
+  "7FO7BolIZsl1o8DDSjeOph", // Twin Peaks Theme, Calm
+  "71OzN2JM6BoQD3JO9hiJFi", // Sweet Jane, Contentment
+].map(id => TRACKS.find(t => t.id === id)).filter(Boolean);
+
+// The wheel's slices, counterclockwise from high stress.
+const WHEEL_MOODS = ["Anxious/Sad", "Frantic", "Energetic", "Exuberance", "Happy", "Contentment", "Calm", "Depression"];
+const ENERGY_PARTS = [["Energy", "energy", .45, "#FF5E5E"], ["Loudness", "norm_loudness", .25, "#FF7E7E"], ["Tempo", "norm_tempo", .2, "#FF9E9E"], ["Danceability", "danceability", .1, "#FFBEBE"]];
+const GENRE_BOOST = .3;
+
+// The same corrections as scripts/pipeline.py: each score is divided by its spread, and
+// the middle of energy sits a quarter of the way from 0.5 to the playlist's average.
+const WHEEL_SCALE = (() => {
+  const mean = a => a.reduce((x, y) => x + y, 0) / a.length;
+  const spread = a => { const m = mean(a); return Math.sqrt(a.reduce((x, y) => x + (y - m) ** 2, 0) / (a.length - 1)); };
+  const energy = TRACKS.map(t => t.energy_axis), stress = TRACKS.map(t => t.stress_axis);
+  return { energy: spread(energy), stress: spread(stress), middle: .5 + .25 * (mean(energy) - .5) };
+})();
+const wheelPoint = (energy, stress) => {
+  const x = (stress - .5) / WHEEL_SCALE.stress, y = (energy - WHEEL_SCALE.middle) / WHEEL_SCALE.energy;
+  return { x, y, angle: Math.atan2(y, x) * 180 / Math.PI };
+};
+const wheelMood = angle => WHEEL_MOODS[(Math.round(angle / 45) + 8) % 8];
+
+// Hundredths for each part that add up to the rounded total, as on a receipt.
+function roundedParts(values, total) {
+  const cents = values.map(v => Math.floor(v * 100 + 1e-9));
+  const byRest = values.map((v, i) => i).sort((a, b) => (values[b] * 100 - cents[b]) - (values[a] * 100 - cents[a]));
+  const missing = Math.round(total * 100 + 1e-6) - cents.reduce((a, b) => a + b, 0);
+  for (let i = 0; i < Math.abs(missing); i++) cents[byRest[i % byRest.length]] += Math.sign(missing);
+  return cents.map(c => c / 100);
+}
+
+function receiptHTML(title, iconName, total, parts) {
+  return `<section class="receipt"><h2>${icon(iconName)}${title}<b>${(Math.round(total * 100 + 1e-6) / 100).toFixed(2)}</b></h2>
+    <div class="receipt-bar" aria-hidden="true">${parts.filter(p => p.amount > 0 && p.color).map(p => `<div style="width:${p.amount * 100}%;background:${p.color}"></div>`).join("")}</div>
+    <dl>${parts.map(p => `<div><dt><i style="background:${p.color || "none"}"></i>${p.name}</dt><dd class="receipt-sum">${p.sum}</dd><dd>${p.amount < 0 ? "&minus;" : ""}${Math.abs(p.amount).toFixed(2)}</dd></div>`).join("")}</dl></section>`;
+}
+function energyReceipt(t) {
+  const amounts = roundedParts(ENERGY_PARTS.map(([, field, weight]) => t[field] * weight), t.energy_axis);
+  return receiptHTML("Energy", "flash", t.energy_axis, ENERGY_PARTS.map(([name, field, weight, color], i) =>
+    ({ name, color, sum: `${t[field].toFixed(2)} &times; ${Math.round(weight * 100)}%`, amount: amounts[i] })));
+}
+function stressReceipt(t) {
+  const values = [.75 * (1 - t.valence), .25 * t.key_severity, t.genre_flag ? GENRE_BOOST : 0];
+  const full = values.reduce((a, b) => a + b, 0), over = Math.round(full * 100) / 100 - 1;
+  const amounts = roundedParts(values.slice(0, 2), (over > 0 ? full : t.stress_axis) - values[2]);
+  const parts = [
+    { name: "Valence, reversed", color: "#A98BCF", sum: `${(1 - t.valence).toFixed(2)} &times; 75%`, amount: amounts[0] },
+    { name: hasKey(t) ? "Key" : "Key, average", color: "#C5B1DF", sum: `${t.key_severity.toFixed(2)} &times; 25%`, amount: amounts[1] },
+    { name: "Metal or similar", color: "#F0E8FA", sum: t.genre_flag ? "Tagged" : t.genre_has_data ? "Not tagged" : "No tags", amount: values[2] },
+  ];
+  if (over > 0) parts.push({ name: "Over the limit", color: "", sum: "Up to 1.00", amount: -over });
+  return receiptHTML("Stress", "heartbeat", t.stress_axis, parts);
+}
+
+const hasKey = t => t.key !== null && t.key !== undefined && t.mode !== null && t.mode !== undefined;
+function weighedKeyHTML(t) {
+  if (!hasKey(t)) return `<p class="weighed-key"><b class="unknown">?</b><span><strong>Key unknown</strong>It uses the playlist's average instead.</span></p>`;
+  const mood = keyMood(t.key, t.mode), blurb = (t.mode === 1 ? MAJOR_KEY_BLURBS : MINOR_KEY_BLURBS)[t.key];
+  return `<p class="weighed-key"><b style="background:${moodColor(mood)};color:${onMood(mood)}">${KEY_NAMES_WHEEL[t.key]}</b><span><strong>${KEY_NAMES_WHEEL[t.key]} ${t.mode === 1 ? "major" : "minor"}</strong>${blurb}</span></p>`;
+}
+
+// One or two plain sentences on what decided the song's mood.
+function weighedReason(t) {
+  const scored = t.scored_mood || t.mood, { x, y } = wheelPoint(t.energy_axis, t.stress_axis);
+  const level = v => v > .4 ? "high" : v < -.4 ? "low" : "middling";
+  const energy = level(y), stress = level(x);
+  const both = energy === stress ? `Both energy and stress are ${energy}` : `${energy[0].toUpperCase()}${energy.slice(1)} energy and ${stress} stress`;
+  if (t.scored_mood && t.scored_mood !== t.mood) return `The numbers say ${scored}. Its mood was changed to ${t.mood} by hand, and the scores stay as calculated.`;
+  const first = energy === "middling" && stress === "middling" ? `Energy and stress are both near the middle, leaning toward ${scored}.` : energy === stress ? `${both}, which points to ${scored}.` : `${both} point to ${scored}.`;
+  if (t.genre_flag) {
+    const without = wheelMood(wheelPoint(t.energy_axis, .75 * (1 - t.valence) + .25 * t.key_severity).angle);
+    return without === scored ? first : `${first} Its genre tags made the difference: without them it would be ${without}.`;
+  }
+  return t.intensity < .25 && !first.includes("leaning") ? `${first} It sits close to the middle, so the mood is faint.` : first;
+}
+
+// ---- round charts, drawn in square pixels like an early computer display ----
+const CELL = 4; // one pixel of a chart, in SVG units
+// One path for every cell that "on" accepts, with neighbors in a row joined. Cells are counted from the middle.
+function pixelPath(reach, on) {
+  let d = "";
+  for (let y = -reach; y <= reach; y++) {
+    for (let x = -reach; x <= reach; x++) {
+      if (!on(x, y)) continue;
+      const from = x;
+      while (x < reach && on(x + 1, y)) x++;
+      d += `M${from * CELL - CELL / 2} ${y * CELL - CELL / 2}h${(x - from + 1) * CELL}v${CELL}h-${(x - from + 1) * CELL}z`;
+    }
+  }
+  return d;
+}
+const cellAngle = (x, y) => (Math.atan2(-y, x) * 180 / Math.PI + 360) % 360;
+// The slice of an evenly divided circle that a cell falls in, or -1 in the one-cell gap between slices.
+function cellSlice(x, y, count) {
+  const step = 360 / count, turned = (cellAngle(x, y) + step / 2) % 360, slice = Math.floor(turned / step);
+  const toEdge = Math.min(turned - slice * step, (slice + 1) * step - turned);
+  return Math.hypot(x, y) * Math.sin(toEdge * Math.PI / 180) < .75 ? -1 : slice;
+}
+const isDither = (x, y) => (x & 1) === 0 && (y & 1) === 0;
+
+const WHEEL_RADIUS = 43, WHEEL_FULL = 19; // in cells: the wheel's edge, and where a strength of 100% is
+const WHEEL_SLICES = WHEEL_MOODS.map((mood, i) => {
+  const inside = (x, y) => Math.hypot(x, y) < WHEEL_RADIUS && cellSlice(x, y, 8) === i;
+  return { mood, solid: pixelPath(WHEEL_RADIUS, inside), dither: pixelPath(WHEEL_RADIUS, (x, y) => isDither(x, y) && inside(x, y)) };
+});
+const WHEEL_DIAL = pixelPath(48, (x, y) => {
+  const dist = Math.hypot(x, y), nearest = Math.round(cellAngle(x, y) / 15) * 15, off = dist * Math.sin(Math.abs(cellAngle(x, y) - nearest) * Math.PI / 180);
+  return dist >= 45 && dist < (nearest % 45 ? 46 : 48) && off < .5;
+});
+const WHEEL_DOTS = new Set(Array.from({ length: 40 }, (_, i) => [Math.cos, Math.sin].map(f => Math.round(WHEEL_FULL * f(i * Math.PI / 20))).join()));
+const WHEEL_RING = pixelPath(WHEEL_FULL, (x, y) => WHEEL_DOTS.has(`${x},${y}`));
+
+function moodWheelHTML(t) {
+  const c = 236, scored = t.scored_mood || t.mood;
+  const slices = WHEEL_SLICES.map(s => s.mood === t.mood
+    ? `<path d="${s.solid}" fill="${moodColor(s.mood)}"/>`
+    : `<path d="${s.solid}" fill="${moodColor(s.mood)}" fill-opacity=".16"/><path d="${s.dither}" fill="${moodColor(s.mood)}" fill-opacity=".7"/>`).join("");
+  const labels = WHEEL_MOODS.map((m, i) => {
+    const angle = i * Math.PI / 4, x = Math.round(Math.cos(angle) * 31) * CELL, y = Math.round(-Math.sin(angle) * 31) * CELL, w = Math.ceil(m.length * 7.8 / 2) * 2 + 8;
+    return `<g${m === t.mood ? ` class="wheel-on" style="color:${onMood(m)}"` : ""} transform="translate(${x},${y})"><rect x="${-w / 2}" y="13" width="${w}" height="18" fill="#000"/><g transform="translate(-21,-29)">${moodFaceHTML(m, 42)}</g><text class="wheel-mood" y="26" text-anchor="middle">${m}</text></g>`;
+  }).join("");
+  // The scores are rounded, so a song right on an edge is kept inside the slice it was given.
+  const middle = WHEEL_MOODS.indexOf(scored) * 45;
+  const off = ((wheelPoint(t.energy_axis, t.stress_axis).angle - middle + 540) % 360) - 180;
+  const angle = (middle + Math.max(-22, Math.min(22, off))) * Math.PI / 180, dist = WHEEL_FULL * t.intensity;
+  const dx = Math.cos(angle) * dist, dy = -Math.sin(angle) * dist, steps = Math.max(Math.abs(Math.round(dx)), Math.abs(Math.round(dy)), 1);
+  const hand = new Set(Array.from({ length: steps + 1 }, (_, i) => `${Math.round(dx * i / steps)},${Math.round(dy * i / steps)}`));
+  const hx = Math.round(dx) * CELL, hy = Math.round(dy) * CELL;
+  return `<svg class="mood-wheel" viewBox="0 0 472 440" shape-rendering="crispEdges" role="img" aria-label="Mood wheel. ${esc(t.track)} lands in ${scored}, at ${Math.round(t.intensity * 100)}% strength.">
+    <g transform="translate(${c},220)">${slices}<path class="wheel-dial" d="${WHEEL_DIAL}"/><path class="wheel-ring" d="${WHEEL_RING}"/>${labels}
+    <path class="wheel-hand" d="${pixelPath(WHEEL_FULL + 1, (x, y) => hand.has(`${x},${y}`))}"/>
+    <rect x="${hx - 10}" y="${hy - 10}" width="20" height="20" fill="#000"/><rect class="wheel-dot" x="${hx - 6}" y="${hy - 6}" width="12" height="12"/>
+    <g class="wheel-axes" text-anchor="middle"><text y="-203">High energy</text><text y="213">Low energy</text>
+    <text x="-214" y="-3">Low</text><text x="-214" y="12">stress</text><text x="214" y="-3">High</text><text x="214" y="12">stress</text></g></g></svg>`;
+}
+
+// Every key of a mode in its mood's color, as a ring of twelve slices with C at the top.
+function keyRingHTML(mode) {
+  const outer = 34, inner = 23, name = mode ? "Major" : "Minor";
+  const keys = KEY_NAMES_WHEEL.map((k, i) => {
+    const mood = keyMood(i, mode), slice = (3 - i + 12) % 12, angle = slice * Math.PI / 6;
+    const cells = pixelPath(outer, (x, y) => { const d = Math.hypot(x, y); return d >= inner && d < outer && cellSlice(x, y, 12) === slice; });
+    return `<path d="${cells}" fill="${moodColor(mood)}"/><text class="key-name" x="${Math.round(Math.cos(angle) * 114)}" y="${Math.round(-Math.sin(angle) * 114) + 7}" text-anchor="middle" style="fill:${onMood(mood)}">${k}</text>`;
+  }).join("");
+  return `<svg class="key-wheel" role="img" aria-label="${name} keys in the color of their mood, listed below" viewBox="-140 -140 280 280" shape-rendering="crispEdges">${keys}<text y="12" text-anchor="middle">${name}</text></svg>`;
+}
+
+function weighSong(t) {
+  const el = document.getElementById("weighed");
+  el.innerHTML = `<div class="weighed-main">
+      <div class="song-head" style="--mood:${moodColor(t.mood)};--on-mood:${onMood(t.mood)}"><div class="head-main">${coverHTML(t.id, 144)}
+        <div class="head-text"><div class="head-mood">${moodFaceHTML(t.mood, 21)}<strong>${t.mood}</strong></div>
+          <h2 class="panel-title${t.track.length > 40 ? " long" : ""}">${esc(t.track)}</h2><div class="panel-artist">${esc(t.artist)}</div></div></div></div>
+      <p class="weighed-reason" aria-live="polite">${weighedReason(t)}</p>
+      <div class="receipts">${energyReceipt(t)}<div>${stressReceipt(t)}${weighedKeyHTML(t)}</div></div>
+    </div>
+    <div class="weighed-wheel">${moodWheelHTML(t)}<p>Direction picks the mood. Distance from the middle is its strength, ${Math.round(t.intensity * 100)}% here. The dotted ring is 100%.</p></div>`;
+  hydrateCovers(el);
+  document.querySelectorAll("#weighCovers button").forEach((b, i) => b.setAttribute("aria-pressed", WEIGH_FIRST[i] === t));
+}
+
+// ---- choosing a song ----
+const weighCovers = document.getElementById("weighCovers"), weighSearch = document.getElementById("weighSearch"), weighResults = document.getElementById("weighResults");
+weighCovers.innerHTML = WEIGH_FIRST.map(t => `<button title="${esc(t.track)}" aria-label="${esc(t.track)} by ${esc(t.artist)}">${coverHTML(t.id, 76)}</button>`).join("");
+[...weighCovers.children].forEach((b, i) => b.addEventListener("click", () => weighSong(WEIGH_FIRST[i])));
+
+function closeWeighResults() { weighResults.hidden = true; }
+function showWeighResults() {
+  const words = weighSearch.value.trim().toLowerCase();
+  if (!words) return closeWeighResults();
+  const starts = t => t.track.toLowerCase().startsWith(words) ? 0 : 1;
+  const hits = TRACKS.filter(t => `${t.track} ${t.artist}`.toLowerCase().includes(words)).sort((a, b) => starts(a) - starts(b)).slice(0, 6);
+  weighResults.innerHTML = hits.length
+    ? hits.map(t => `<button class="song-row">${coverHTML(t.id, 48)}<span class="song-info"><span class="song-title">${esc(t.track)}</span><span class="song-artist">${esc(t.artist)}</span></span></button>`).join("")
+    : `<p>No songs found.</p>`;
+  hydrateCovers(weighResults);
+  [...weighResults.querySelectorAll("button")].forEach((b, i) => b.addEventListener("click", () => {
+    weighSong(hits[i]); weighSearch.value = ""; closeWeighResults(); weighSearch.focus({ preventScroll: true });
+  }));
+  weighResults.hidden = false;
+}
+weighSearch.addEventListener("input", showWeighResults);
+weighSearch.addEventListener("keydown", e => {
+  if (e.key === "Enter" && !weighResults.hidden) weighResults.querySelector("button")?.click();
+});
+document.querySelector(".weigh-search").addEventListener("keydown", e => { if (e.key === "Escape") { closeWeighResults(); weighSearch.focus(); } });
+document.querySelector(".weigh-search").addEventListener("focusout", e => { if (!e.currentTarget.contains(e.relatedTarget)) closeWeighResults(); });
+
+// The 24 keys, sorted into the mood each one is colored as.
+document.getElementById("keyWheels").innerHTML = keyRingHTML(1) + keyRingHTML(0);
+document.getElementById("keyMoods").innerHTML = MOOD_ORDER.map(m => {
+  const keys = [1, 0].flatMap(mode => KEY_NAMES_WHEEL.flatMap((k, i) => keyMood(i, mode) === m ? [`${k} ${mode ? "major" : "minor"}`] : []));
+  return `<dt>${moodPill(m)}</dt><dd>${keys.join(", ")}</dd>`;
+}).join("");
 
 </script>
 </body>
