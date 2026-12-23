@@ -142,6 +142,8 @@ def run_pipeline(csv_files):
         mood = mood.mask((mood == "Happy") & (strength < 0.25), "Calm")
         if sounds is None:  # without the rules that look at the key
             return ang, r, mood
+        # A peaceful song that only its dark key turned into a faint Depression stays as it sounds. Same places again.
+        mood = mood.mask((mood == "Depression") & sounds.isin(["Calm", "Contentment"]) & (strength < 0.25), sounds)
         # A song in a dark key that only sounds happy gets a dark mood, unless its energy is high. Depression has low energy
         # and Frantic high, so a song on the wrong side counts as Anxious/Sad. Josie asked for this on 2026-12-23. Same places again.
         high = full["energy_axis"] > energy_center

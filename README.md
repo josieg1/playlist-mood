@@ -31,6 +31,7 @@ Exportify CSVs ──► scripts/pipeline.py ──► scripts/export_data.py �
 - `stress_axis = 0.75·(1 − Valence) + 0.25·key_severity + 0.10·(energy_axis − its middle) (+ 0.30 if the artist's genres are aggression-flagged)`, kept between 0 and 1.
 - Both axes are z-scored, the angle picks one of eight 45° sectors, and the distance from center is the intensity. The angle also gives the research valence, which is pulled toward 0.5 as the intensity drops.
 - A key colored Frantic, Anxious/Sad or Depression pulls the stress toward 0.70: a quarter of the way, or halfway for a cheerful song (valence of 0.75 or more, 0.60 in a minor key). A cheerful song in a minor key that would still come out Calm or Contentment moves three quarters of the way. `stress_lift` is the amount added.
+- When only that pull turns a Calm or Contentment song into Depression, it needs an intensity of 0.25. A weaker one stays as it was.
 - A song that comes out Happy with an intensity under 0.25 counts as Calm.
 - The stress level in a song's details is `stress_axis + 0.75·(energy_axis − middle)`, ranked against every other song. It is for reading only and doesn't pick the mood (`stressLevel` in `src/app.js`).
 - A song that comes out Exuberance with a stress of 0.39 or more counts as Energetic.

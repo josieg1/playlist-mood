@@ -44,7 +44,7 @@ FAST, LIVELY = 124.5, 0.80  # beats per minute (124.5 rounds up to 125) and Spot
 ENERGY_SHARE = 0.10  # how much of a song's energy above or below the middle is added to its stress; also in src/weighed.js
 TEMPO_RANGE = 64.043, 210.495  # the slowest and fastest songs in the raw exports, in beats per minute
 mean = statistics.mean
-FAINT = 0.25  # a song that comes out Happy with less strength than this counts as Calm; pipeline.py and src/weighed.js use the same limit
+FAINT = 0.25  # a song that comes out Happy with less strength than this counts as Calm, and a peaceful song needs it before a dark key makes it Depression; pipeline.py and src/weighed.js use the same limit
 STRESSED = 0.39  # a song that comes out Exuberance with this much stress or more counts as Energetic; same places
 MIDDLE = 0.5  # how far the middle of energy moves from 0.5 toward the playlist's average; pipeline.py uses the same share
 
@@ -94,6 +94,8 @@ def place_song(scale, s, stress_axis, key=None, sounds=None):
         placed["mood"] = "Energetic"
     if placed["mood"] == "Happy" and placed["intensity"] < FAINT:
         placed["mood"] = "Calm"
+    if placed["mood"] == "Depression" and sounds in ("Calm", "Contentment") and placed["intensity"] < FAINT:
+        placed["mood"] = sounds  # too weak to call it Depression only for its key; Josie found those songs inconsistent on 2026-12-23
     if placed["mood"] == "Energetic" and sounds == "Cheerful":  # the pull already made it Energetic, and Josie wants upbeat songs to stay so
         return placed
     if key in DARK_KEYS and sounds in ("Cheerful", "Happy", "Exuberance") and s["energy"] < LIVELY and placed["mood"] not in DARK_MOODS:
