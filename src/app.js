@@ -389,6 +389,15 @@ function meterRow(label, value, color, opts = {}) {
 const mean = f => TRACKS.reduce((a, t) => a + t[f], 0) / TRACKS.length;
 const FEATURE_AVG = Object.fromEntries(["energy", "norm_loudness", "norm_tempo", "danceability"].map(f => [f, mean(f)]));
 const ENERGY_CENTER = 0.5 + (mean("energy_axis") - 0.5) / 2; // same center the scoring uses
+// How stressful a song feels next to the others, 0 to 1. Energy adds to the stress axis, so Frantic ranks above
+// Anxious/Sad, and the sum is the share of songs below it. Moods still come from the stress axis alone.
+const ENERGY_IN_STRESS = 0.75;
+const stressFeel = t => Math.max(0, Math.min(1, t.stress_axis + ENERGY_IN_STRESS * (t.energy_axis - ENERGY_CENTER)));
+const STRESS_FEELS = TRACKS.map(stressFeel).sort((a, b) => a - b);
+function stressLevel(t) {
+  const v = stressFeel(t), below = STRESS_FEELS.filter(x => x < v).length, same = STRESS_FEELS.filter(x => x === v).length;
+  return (below + same / 2) / STRESS_FEELS.length;
+}
 const energyColor = (v, middle) => moodColor(v >= middle ? "Energetic" : "Calm");
 const stressColor = v => moodColor(v >= 0.5 ? "Anxious/Sad" : "Happy");
 const colorKey = `<div class="color-key">${[["Higher energy", "Energetic"], ["Lower energy", "Calm"], ["Higher stress", "Anxious/Sad"], ["Lower stress", "Happy"]]
@@ -401,8 +410,8 @@ function buildBreakdownHtml(t) {
   const part = (name, label, f) => meterRow(icon(name) + label, t[f], energyColor(t[f], FEATURE_AVG[f]), { sub: true });
   const genres = t.genre_has_data || t.genre_flag ? esc(t.genres_raw.split(",").slice(0, 3).join(", ")) : "";
   let html = `<div class="groupbox"><h3 class="groupbox-label">${icon("heartbeat")}Mood breakdown</h3>`
-    + infoNote("Color key and genre", colorKey + "<p>" + (t.genre_flag ? `Genre flagged aggressive (${genres}) &mdash; +0.30 nudge applied to Stress axis.`
-      : t.genre_has_data ? `Genres: ${genres} &mdash; not in the aggression-flagged list.` : "No genre data available for this track.") + "</p>");
+    + infoNote("Color key, genre and stress level", colorKey + "<p>" + (t.genre_flag ? `Genre flagged aggressive (${genres}) &mdash; +0.30 nudge applied to Stress axis.`
+      : t.genre_has_data ? `Genres: ${genres} &mdash; not in the aggression-flagged list.` : "No genre data available for this track.") + "</p><p>Stress level compares this song with all the others, and energy adds to it. 0.80 means more stressful than 80% of them. The mood comes from the stress axis.</p>");
   if (t.stress_lift) html += `<p class="set-by-hand">It sounds cheerful in a dark key, so its stress is a middle ground: ${t.stress_axis.toFixed(2)} instead of ${(t.stress_axis - t.stress_lift).toFixed(2)}.</p>`;
   if (t.scored_mood) html += `<p class="set-by-hand">Mood set by hand to ${t.mood}. The scores below give ${t.scored_mood}.</p>`;
   else if (movedFrom(t)) html += `<p class="set-by-hand">${t.mood === "Calm" ? "The scores below are only faintly Happy, so it counts as Calm." : "The scores below give Exuberance, but its stress is high for that, so it counts as Energetic."}</p>`;
@@ -411,7 +420,8 @@ function buildBreakdownHtml(t) {
     + part("flash", "Energy", "energy") + part("sound", "Loudness", "norm_loudness")
     + part("clock", "Tempo", "norm_tempo") + part("dancer", "Danceability", "danceability") + '</div>';
   html += '<div class="panel-meter-group">'
-    + meterRow("Stress axis", t.stress_axis, stressColor(t.stress_axis), { composite: true })
+    + meterRow("Stress level", stressLevel(t), stressColor(stressLevel(t)), { composite: true })
+    + meterRow(icon("heartbeat") + "Stress axis", t.stress_axis, stressColor(t.stress_axis), { sub: true })
     + meterRow(icon("notes") + "Valence (inverted)", 1 - t.valence, stressColor(1 - t.valence), { sub: true });
   html += '</div></div>';
   html += `<div class="groupbox"><h3 class="groupbox-label">${icon("scale")}Scores compared</h3>`
