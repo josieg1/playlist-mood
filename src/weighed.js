@@ -47,11 +47,12 @@ const wheelMood = angle => WHEEL_MOODS[(Math.round(angle / 45) + 8) % 8];
 //   content   Exuberance in a Contentment key counts as Contentment if it is slow (as below) or has an energy under 0.65
 //   lively    Exuberance in the Energetic key counts as Energetic if it isn't slow (as below) and has a stress of 0.30 or more
 //   unsettled a mildly Energetic song in the Energetic key goes by its stress unless it is fast
-//   uneasy    a mildly Energetic song in a Happy key counts as Anxious/Sad with a valence under 0.50 and a stress of 0.465 or more
+//   uneasy    a mildly Energetic song in a Happy key counts as Anxious/Sad with a valence under 0.50 and either a stress of 0.465 or more
+//             or a danceability under 0.50
 //   mild      Energetic with under 35% strength counts as its key's mood (Calm in a Happy key)
 //   slow      Energetic with neither a tempo of 125 nor an energy of 0.80 counts as its key's mood too,
 //             or as Calm or Depression by its stress in a bright key
-const FAINT = .25, STRESSED = .39, MILD = .35, FAST = 124.5, LIVELY = .8, GENTLE = .65, TENSE = .3, LOUD = .8, EASED = .3;
+const FAINT = .25, STRESSED = .39, MILD = .35, FAST = 124.5, LIVELY = .8, GENTLE = .65, TENSE = .3, LOUD = .8, EASED = .3, UNEASY = .465, STIFF = .5;
 const DARK_MOODS = ["Frantic", "Anxious/Sad", "Depression"];
 const beatsPerMinute = t => 64.043 + t.norm_tempo * 146.452;
 const isSlow = t => beatsPerMinute(t) < FAST && t.energy < LIVELY;
@@ -166,8 +167,8 @@ function weighedReason(t) {
       lively: `It leans toward Exuberance, but ${key} is the key of Energetic, and ${beatsPerMinute(t) >= FAST ? `about ${Math.round(beatsPerMinute(t))} beats per minute is fast enough` : `an energy of ${t.energy.toFixed(2)} is lively enough`} for that mood, with a stress of ${t.stress_axis.toFixed(2)}. The key decides, so it counts as Energetic.`,
       mild: `It leans toward Energetic, but at only ${strength}. When it's this mild the key decides, and ${key} is ${own === "Happy" ? "Happy, which counts as Calm when faint" : own}.`,
       unsettled: `It leans toward Energetic, but at only ${strength}, and about ${Math.round(beatsPerMinute(t))} beats per minute isn't fast. With its stress of ${t.stress_axis.toFixed(2)} it counts as ${scored}.`,
-      uneasy: `It leans toward Energetic, but at only ${strength}. Its valence of ${t.valence.toFixed(2)} and stress of ${t.stress_axis.toFixed(2)} are too uneasy for Calm, so it counts as Anxious/Sad.`,
-      slow: `It leans toward Energetic, but at about ${Math.round(beatsPerMinute(t))} beats per minute and an energy of ${t.energy.toFixed(2)} it's neither fast nor lively enough. ${own === scored ? `Its key, ${key}, makes it ${scored}.` : `With its stress of ${t.stress_axis.toFixed(2)} it counts as ${scored}.`}`,
+      uneasy: `It leans toward Energetic, but at only ${strength}. ${t.stress_axis >= UNEASY ? `Its valence of ${t.valence.toFixed(2)} and stress of ${t.stress_axis.toFixed(2)} are too uneasy for Calm` : `Its valence of ${t.valence.toFixed(2)} is low, and a danceability of ${t.danceability.toFixed(2)} is too uneasy for Calm`}, so it counts as Anxious/Sad.`,
+      slow: `It leans toward Energetic, but at about ${Math.round(beatsPerMinute(t))} beats per minute and an energy of ${t.energy.toFixed(2)} it's neither fast nor lively enough. ${own === scored ? `Its key, ${key}, makes it ${scored}.` : `${scored === "Anxious/Sad" && t.stress_axis < UNEASY ? `With its low valence (${t.valence.toFixed(2)}) and danceability (${t.danceability.toFixed(2)})` : `With its stress of ${t.stress_axis.toFixed(2)}`} it counts as ${scored}.`}`,
     };
     return pull + why[moved.rule];
   }

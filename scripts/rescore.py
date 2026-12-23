@@ -47,6 +47,7 @@ GENTLE = 0.65  # about the playlist's average energy; also in pipeline.py and sr
 TENSE = 0.30  # an Exuberance song in the Energetic key needs this much stress to count as Energetic; also in pipeline.py and src/weighed.js
 LOUD = 0.80  # an Exuberance song this loud, fast and at least TENSE counts as Energetic; also in pipeline.py and src/weighed.js
 UNEASY = 0.465  # with a valence under 0.5, enough stress to make a slow or barely Energetic song in a bright key Anxious/Sad instead of Calm; also in pipeline.py and src/weighed.js
+STIFF = 0.50  # a song like that with less danceability than this needs only the low valence; also in pipeline.py and src/weighed.js
 EASED = 0.30  # a song that comes out Depression in a Contentment key needs this much strength to stay there; also in pipeline.py and src/weighed.js
 ENERGY_SHARE = 0.10  # how much of a song's energy above or below the middle is added to its stress; also in src/weighed.js
 TEMPO_RANGE = 64.043, 210.495  # the slowest and fastest songs in the raw exports, in beats per minute
@@ -130,8 +131,9 @@ def place_song(scale, s, stress_axis, key=None, sounds=None):
         placed["mood"] = "Contentment"
     if placed["mood"] == "Exuberance" and KEY_MOODS.get(key) == "Energetic" and not is_slow(s) and round(stress_axis, 3) >= TENSE:
         placed["mood"] = "Energetic"  # lively and stressed enough for its key's mood; Josie chose to keep the happiest Exuberant on 2026-12-23
-    # Tuned on 2026-12-23 from Josie's verdict on "what's wrong with me".
-    unsure = "Anxious/Sad" if round(stress_axis, 3) >= UNEASY and s["valence"] < 0.5 else "Calm"
+    # Tuned on 2026-12-23 from Josie's verdicts on "what's wrong with me" and "maggots for brains". A bright key holds the
+    # stress down, so for a song that is hard to dance to the low valence is enough.
+    unsure = "Anxious/Sad" if s["valence"] < 0.5 and (round(stress_axis, 3) >= UNEASY or s["danceability"] < STIFF) else "Calm"
     energetic = placed["mood"] == "Energetic" or (placed["mood"] == "Frantic" and sounds == "Energetic")
     if energetic and key in KEY_MOODS and placed["intensity"] < MILD:
         placed["mood"] = unsure if KEY_MOODS[key] == "Happy" else KEY_MOODS[key]
