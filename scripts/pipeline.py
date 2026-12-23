@@ -7,6 +7,8 @@ import json
 KEY_NAMES = {0:"C",1:"C#/Db",2:"D",3:"D#/Eb",4:"E",5:"F",6:"F#/Gb",7:"G",8:"G#/Ab",9:"A",10:"A#/Bb",11:"B"}
 
 # (key, mode) -> severity, reconstructed from the live dataset
+# Schubart called Ab and B major very dark (0.80 and 0.75 until 2026-12-23), but the playlist's songs in them
+# sound no sadder than the rest, so both now count like Db major.
 KEY_SEVERITY = {
     (0,0):0.55, (0,1):0.05,
     (1,0):0.65, (1,1):0.35,
@@ -16,10 +18,10 @@ KEY_SEVERITY = {
     (5,0):0.95, (5,1):0.15,
     (6,0):0.60, (6,1):0.10,
     (7,0):0.55, (7,1):0.05,
-    (8,0):0.75, (8,1):0.80,
+    (8,0):0.75, (8,1):0.35,
     (9,0):0.25, (9,1):0.05,
     (10,0):0.90,(10,1):0.10,
-    (11,0):0.35,(11,1):0.75,
+    (11,0):0.35,(11,1):0.35,
 }
 
 GENRE_STRONG = ['glam metal','heavy metal','thrash metal','speed metal','black metal','doom metal',
