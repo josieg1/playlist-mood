@@ -2,7 +2,7 @@
    Grayscale chrome, 2px notched corners, instant state changes, one hard shadow for overlays.
    The eight mood colors are the only color, and always mean that mood. */
 
-@import url("https://fonts.googleapis.com/css2?family=Redaction+20:wght@700&family=Red+Hat+Display:wght@400;500;700&family=Red+Hat+Mono:wght@400;500;700&family=Red+Hat+Text:wght@400;500;700&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Redaction+20:wght@700&family=Redaction+50:wght@700&family=Red+Hat+Display:wght@400;500;700&family=Red+Hat+Mono:wght@400;500;700&family=Red+Hat+Text:wght@400;500;700&display=swap");
 
 :root {
   --paper: hsl(0 0% 0%);
@@ -21,6 +21,7 @@
   --font-text: "Red Hat Text", system-ui, sans-serif;
   --font-mono: "Red Hat Mono", ui-monospace, monospace;
   --font-display: "Redaction 20", Georgia, "Times New Roman", serif;
+  --font-pixel: "Redaction 50", "Redaction 20", Georgia, serif; /* key letters: a coarser, visibly pixelated grade */
   --target: 32px;
 }
 @media (pointer: coarse) { :root { --target: 48px; } }
@@ -37,6 +38,7 @@ svg { display: block; }
 .mono, .hint { font-family: var(--font-mono); font-size: 12px; color: var(--muted-ink); }
 .face, .icon { flex: 0 0 auto; }
 .face-edge { fill: none; }
+.picked-face .face-edge { fill: var(--ink); }
 .pill .face-edge, .head-mood .face-edge, .mood-filter button[aria-pressed="true"] .face-edge { fill: currentColor; }
 .date { display: inline-flex; align-items: center; gap: 10px; font-family: var(--font-mono); font-size: 14px; line-height: 21px; color: var(--muted-ink); white-space: nowrap; }
 
@@ -267,7 +269,11 @@ input[type="checkbox"]:checked { background: linear-gradient(45deg, transparent 
 .key-detail-row { display: flex; align-items: center; gap: 14px; margin-bottom: 10px; }
 .key-detail-text { min-width: 0; }
 .key-wheel { flex: 0 0 auto; }
-.key-wheel text { fill: var(--ink); font-family: var(--font-sans); font-size: 26px; font-weight: 700; }
+.key-wheel text { fill: var(--ink); font-family: var(--font-pixel); font-size: 32px; font-weight: 700; }
+.key-wheels { display: flex; flex-wrap: wrap; gap: 24px 48px; margin: 20px 0; }
+.key-wheels text { font-size: 38px; }
+.key-wheels .key-wheel { width: 280px; max-width: 100%; height: auto; }
+.key-wheels .key-name { font-size: 21px; }
 .key-detail-text .pill { margin-top: 6px; }
 .key-moods { display: grid; grid-template-columns: max-content 1fr; gap: 10px 16px; margin: 14px 0 24px; font-size: 14px; }
 .key-moods-note { margin-top: 16px; }
@@ -351,6 +357,7 @@ button.cal-day:hover .face, .cal-day.current .face { filter: none; }
 /* ---------- small screens ---------- */
 @media (max-width: 900px) {
   .topbar { padding: 8px 16px; }
+  .brand .face { width: 21px; height: 21px; }
   .layout { display: flex; flex-direction: column; padding: 20px 16px 48px; }
   .rail-stats { order: 3; margin-top: 32px; }
   .mood-filter { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
@@ -376,6 +383,8 @@ button.cal-day:hover .face, .cal-day.current .face { filter: none; }
   .cal-day { height: 56px; }
   .norm-table { display: block; overflow-x: auto; }
   .pipeline-arrow { display: none; }
+  .krb-label span { display: none; }
+  .weight-bar-seg { font-size: 10px; letter-spacing: -.02em; }
   .source-card-top { flex-direction: column; }
   .source-badge { white-space: normal; }
 }

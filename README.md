@@ -91,4 +91,4 @@ python3 scripts/build_site.py
 
 - Spotify's audio-features and artist-genre endpoints are closed to new apps, so missing features came from ReccoBeats and genres from MusicBrainz.
 - Pixel icons in `src/icons.js` are Streamline Pixel (CC BY 4.0), the set the ccatalog.fun design system uses. The dancer and the streaming service marks other than Spotify's are the exceptions, drawn for this page because the set has none.
-- Redaction 20 and Red Hat Display, Text and Mono load from Google Fonts. Offline, the headlines fall back to Georgia.
+- Redaction 20, Redaction 50 (key letters), and Red Hat Display, Text and Mono load from Google Fonts. Offline, the headlines fall back to Georgia.
