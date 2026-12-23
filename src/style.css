@@ -55,8 +55,8 @@ svg { display: block; }
 .topbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 64px; padding: 8px 24px; border-bottom: 1px dashed var(--ink); }
 .brand { display: flex; align-items: center; gap: 12px; min-height: var(--target); font-family: var(--font-display); font-weight: 700; font-size: 26px; line-height: 1; text-decoration: none; white-space: nowrap; }
 /* the name label on the diary's cover */
-.owner-tag { display: inline-block; margin-left: 6px; padding: 4px 10px; clip-path: var(--notch); background: var(--ink); color: var(--paper); font-family: var(--font-mono); font-size: 12px; font-weight: 500; line-height: 16px; }
-@media (max-width: 1280px) { .brand { display: grid; grid-template-columns: auto auto; justify-content: start; gap: 3px 12px; } #brandFace { grid-row: 1 / 3; } .brand-name { align-self: end; } .owner-tag { justify-self: start; align-self: start; margin: 0; padding: 1px 7px; font-size: 11px; line-height: 15px; } }
+.owner-tag { display: inline-block; margin-left: 6px; padding: 4px 10px; border: 1px solid var(--ink); clip-path: var(--notch); font-family: var(--font-mono); font-size: 12px; font-weight: 500; line-height: 16px; }
+@media (max-width: 1280px) { .brand { display: grid; grid-template-columns: auto auto; justify-content: start; gap: 3px 12px; } #brandFace { grid-row: 1 / 3; } .brand-name { align-self: end; } .owner-tag { justify-self: start; align-self: start; margin: 0; padding: 0 7px; font-size: 11px; line-height: 15px; } }
 .topnav { display: flex; padding-left: 12px; border-left: 1px dotted var(--rule-strong); }
 .textlink { display: inline-flex; align-items: center; min-height: var(--target); padding: 0 1ch; font-family: var(--font-sans); font-weight: 500; white-space: nowrap; }
 .textlink .icon { order: -1; margin-right: 4px; }
