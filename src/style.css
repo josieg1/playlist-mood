@@ -24,6 +24,7 @@
   --font-display: "Redaction 20", Georgia, "Times New Roman", serif;
   --font-pixel: "Redaction 50", "Redaction 20", Georgia, serif; /* key letters: a coarser, visibly pixelated grade */
   --target: 32px;
+  --score-label: 140px; /* the column of labels before the score bars */
 }
 @media (pointer: coarse) { :root { --target: 48px; } }
 
@@ -38,11 +39,15 @@ svg { display: block; }
 :focus-visible { outline: 1px dashed var(--ink); outline-offset: 3px; }
 .mono, .hint { font-family: var(--font-mono); font-size: 12px; color: var(--muted-ink); }
 .face, .icon { flex: 0 0 auto; }
-.face-edge { fill: none; }
-.picked-face .face-edge { fill: var(--ink); }
+/* Mood faces are outlines in the mood's color, and fill with it once their mood, day or song is selected. */
+.face-tile { fill: var(--behind, var(--paper)); }
+.face-edge, .face-lines { fill: var(--face); }
+:is(.face-on, .cal-day.current, #viewTitle, .brand) .face-tile { fill: var(--face); }
+:is(.face-on, .cal-day.current, #viewTitle, .brand) .face-lines { fill: var(--on-face); }
+:is(.cal-day.current, #viewTitle, .brand) .face-edge { fill: none; }
+.face-on .face-edge { fill: var(--ink); }
 /* On a solid mood color the face is knocked out: the page shows through its square and its lines take the mood color. */
-:is(.pill, .head-mood, .wheel-on, .mood-filter button[aria-pressed="true"]) .face-tile { fill: var(--behind, var(--paper)); }
-:is(.pill, .head-mood, .wheel-on, .mood-filter button[aria-pressed="true"]) .face-lines { fill: var(--mood); }
+:is(.pill, .head-mood, .wheel-on, .mood-filter button[aria-pressed="true"]) .face-edge { fill: none; }
 #tooltip { --behind: var(--popover); }
 .date { display: inline-flex; align-items: center; gap: 10px; font-family: var(--font-mono); font-size: 14px; line-height: 21px; color: var(--muted-ink); white-space: nowrap; }
 
@@ -255,7 +260,7 @@ input[type="checkbox"]:checked { background: linear-gradient(45deg, transparent 
 .panel-meter-group + .panel-meter-group { margin-top: 16px; }
 .panel-meter-row { display: flex; align-items: center; gap: 8px; margin-bottom: 7px; font-size: 13px; }
 .panel-meter-row.composite { font-weight: 700; }
-.panel-meter-label { display: flex; align-items: center; gap: 8px; width: 140px; color: var(--muted-ink); flex-shrink: 0; line-height: 1.3; }
+.panel-meter-label { display: flex; align-items: center; gap: 8px; width: var(--score-label); color: var(--muted-ink); flex-shrink: 0; line-height: 1.3; }
 .panel-meter-row.composite .panel-meter-label { color: var(--ink); }
 .color-key { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 16px; margin-bottom: 10px; font-family: var(--font-mono); font-size: 12px; }
 .color-key span { display: flex; align-items: center; gap: 8px; }
@@ -272,8 +277,8 @@ input[type="checkbox"]:checked { background: linear-gradient(45deg, transparent 
 .info summary:hover, .info[open] summary { background: var(--ink); color: var(--paper); }
 .info-text { margin-bottom: 14px; padding: 8px 10px; background: var(--secondary); font-size: 13px; line-height: 1.5; }
 .key-note-text { font-size: 13px; color: var(--muted-ink); line-height: 1.5; margin-top: 6px; }
-.key-detail-row { display: flex; align-items: center; gap: 14px; margin-bottom: 10px; }
-.key-detail-text { min-width: 0; }
+/* The text starts where the score bars do. */
+.key-detail-row { display: grid; grid-template-columns: var(--score-label) minmax(0, 1fr); align-items: center; gap: 8px; margin-bottom: 10px; }
 .key-wheel { flex: 0 0 auto; }
 .key-wheel text { fill: var(--ink); font-family: var(--font-pixel); font-size: 32px; font-weight: 700; }
 .key-wheels { display: flex; flex-wrap: wrap; gap: 24px 48px; margin: 20px 0; }
