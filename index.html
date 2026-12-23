@@ -50,7 +50,10 @@ svg { display: block; }
 .face, .icon { flex: 0 0 auto; }
 .face-edge { fill: none; }
 .picked-face .face-edge { fill: var(--ink); }
-.pill .face-edge, .head-mood .face-edge, .wheel-on .face-edge, .mood-filter button[aria-pressed="true"] .face-edge { fill: currentColor; }
+/* On a solid mood color the face is knocked out: the page shows through its square and its lines take the mood color. */
+:is(.pill, .head-mood, .wheel-on, .mood-filter button[aria-pressed="true"]) .face-tile { fill: var(--behind, var(--paper)); }
+:is(.pill, .head-mood, .wheel-on, .mood-filter button[aria-pressed="true"]) .face-lines { fill: var(--mood); }
+#tooltip { --behind: var(--popover); }
 .date { display: inline-flex; align-items: center; gap: 10px; font-family: var(--font-mono); font-size: 14px; line-height: 21px; color: var(--muted-ink); white-space: nowrap; }
 
 /* ---------- top bar ---------- */
@@ -218,15 +221,17 @@ input[type="checkbox"]:checked { background: linear-gradient(45deg, transparent 
 
 /* meters */
 .panel-meter-group + .panel-meter-group { margin-top: 16px; }
-.panel-meter-row { display: flex; align-items: center; gap: 10px; margin-bottom: 7px; font-size: 13px; }
+.panel-meter-row { display: flex; align-items: center; gap: 8px; margin-bottom: 7px; font-size: 13px; }
 .panel-meter-row.composite { font-weight: 700; }
-.panel-meter-label { display: flex; align-items: center; gap: 8px; width: 164px; color: var(--muted-ink); flex-shrink: 0; line-height: 1.3; }
+.panel-meter-label { display: flex; align-items: center; gap: 8px; width: 140px; color: var(--muted-ink); flex-shrink: 0; line-height: 1.3; }
 .panel-meter-row.composite .panel-meter-label { color: var(--ink); }
 .color-key { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 16px; margin-bottom: 10px; font-family: var(--font-mono); font-size: 12px; }
 .color-key span { display: flex; align-items: center; gap: 8px; }
-.panel-meter-track { flex: 1; height: 8px; background: var(--secondary); }
-.panel-meter-row.composite .panel-meter-track { height: 12px; }
-.panel-meter-fill { height: 100%; }
+.panel-meter-bar { flex: 1; min-width: 0; }
+/* 20 blocks with 2px gaps. The width snaps to a multiple of 20px so every block is a whole number of pixels. */
+.panel-meter-track { box-sizing: content-box; width: calc(100% - 4px); width: round(down, 100% - 4px, 20px); height: 6px; padding: 2px 0 2px 2px; border: 1px solid var(--rule-strong); background: var(--paper); }
+.panel-meter-row.composite .panel-meter-track { height: 10px; border-color: var(--ink); }
+.panel-meter-fill { height: 100%; background: repeating-linear-gradient(90deg, currentColor 0 calc(100% / var(--blocks) - 2px), transparent calc(100% / var(--blocks) - 2px) calc(100% / var(--blocks))); }
 .panel-meter-value { width: 36px; text-align: right; flex-shrink: 0; font-family: var(--font-mono); font-size: 12px; }
 .info summary { position: absolute; top: -11px; right: 8px; padding: 0 6px; background: var(--paper); list-style: none; cursor: pointer; }
 .info summary::-webkit-details-marker { display: none; }
@@ -273,8 +278,10 @@ input[type="checkbox"]:checked { background: linear-gradient(45deg, transparent 
 .receipts { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; margin-top: 32px; }
 .receipt h2 { display: flex; align-items: center; gap: 8px; font-family: var(--font-sans); font-size: 18px; font-weight: 700; line-height: 28px; }
 .receipt h2 b { margin-left: auto; font-family: var(--font-mono); font-size: 24px; }
-.receipt-bar { display: flex; height: 24px; margin: 12px 0 8px; overflow: hidden; background: var(--secondary); }
-.receipt-bar div { flex-shrink: 0; border-right: 2px solid var(--paper); }
+/* The design system's bar of 20 blocks, as in the song details, with each block in the color of its part. */
+.receipt-bar { box-sizing: content-box; width: calc(100% - 4px); width: round(down, 100% - 4px, 20px); margin: 12px 0 8px; padding: 2px 0 2px 2px; border: 1px solid var(--ink); }
+.receipt-blocks { display: flex; height: 18px; -webkit-mask: repeating-linear-gradient(90deg, #000 0 calc(5% - 2px), transparent calc(5% - 2px) 5%); mask: repeating-linear-gradient(90deg, #000 0 calc(5% - 2px), transparent calc(5% - 2px) 5%); }
+.receipt-blocks div { flex-shrink: 0; }
 .receipt dl > div { display: grid; grid-template-columns: 1fr auto 48px; gap: 8px; padding: 7px 0; border-bottom: 1px dotted var(--rule-strong); font-size: 15px; line-height: 22px; }
 .receipt dt { display: flex; align-items: center; gap: 8px; }
 .receipt dt i { flex: none; width: 10px; height: 10px; }
@@ -864,8 +871,8 @@ const FACE_LINES = Object.fromEntries(MOOD_ORDER.map(m => {
 const FACE_TILE = "M3 0h15v1h2v2h1v15h-1v2h-2v1h-15v-1h-2v-2h-1v-15h1v-2h2z";
 const FACE_EDGE = "M3 0h15v1h-15zM3 20h15v1h-15zM0 3h1v15h-1zM20 3h1v15h-1zM1 1h2v1h-1v1h-1zM18 1h2v2h-1v-1h-1zM1 18h1v1h1v1h-2zM19 18h1v2h-2v-1h1z";
 function moodFaceShapes(mood, size) {
-  return `<g transform="scale(${size / 21})"><path fill="${MOOD_META[mood].color}" d="${FACE_TILE}"/>
-    <path class="face-edge" d="${FACE_EDGE}"/><path fill="${onMood(mood)}" d="${FACE_LINES[mood]}"/></g>`;
+  return `<g transform="scale(${size / 21})"><path class="face-tile" fill="${MOOD_META[mood].color}" d="${FACE_TILE}"/>
+    <path class="face-edge" d="${FACE_EDGE}"/><path class="face-lines" fill="${onMood(mood)}" d="${FACE_LINES[mood]}"/></g>`;
 }
 function moodFaceGroup(mood, size) {
   const g = document.createElementNS(svgNS, "g");
@@ -1035,12 +1042,12 @@ function panelSongRow(s, idx) {
 
 function meterRow(label, value, color, opts = {}) {
   const v = Math.max(0, Math.min(1, value));
-  const pct = Math.round(v * 100);
+  const blocks = v > 0 ? Math.max(1, Math.round(v * 20)) : 0; // the design system's bar: 20 blocks of 5%
   const rowClass = opts.composite ? "panel-meter-row composite" : "panel-meter-row";
   const labelClass = opts.sub ? "panel-meter-label sub" : "panel-meter-label";
   return `<div class="${rowClass}">
     <div class="${labelClass}">${label}</div>
-    <div class="panel-meter-track"><div class="panel-meter-fill" style="width:${pct}%;background:${color}"></div></div>
+    <div class="panel-meter-bar"><div class="panel-meter-track">${blocks ? `<div class="panel-meter-fill" style="width:${blocks * 5}%;--blocks:${blocks};color:${color}"></div>` : ""}</div></div>
     <div class="panel-meter-value">${v.toFixed(2)}</div>
   </div>`;
 }
@@ -1654,8 +1661,15 @@ function roundedParts(values, total) {
 }
 
 function receiptHTML(title, iconName, total, parts) {
+  let sum = 0, filled = 0; // each part takes whole blocks of 5%, up to where the running total rounds
+  const blocks = parts.filter(p => p.color).map(p => {
+    sum += p.amount;
+    const upTo = Math.min(20, Math.round(sum * 20)), count = upTo - filled;
+    filled = upTo;
+    return count ? `<div style="width:${count * 5}%;background:${p.color}"></div>` : "";
+  }).join("");
   return `<section class="receipt"><h2>${icon(iconName)}${title}<b>${(Math.round(total * 100 + 1e-6) / 100).toFixed(2)}</b></h2>
-    <div class="receipt-bar" aria-hidden="true">${parts.filter(p => p.amount > 0 && p.color).map(p => `<div style="width:${p.amount * 100}%;background:${p.color}"></div>`).join("")}</div>
+    <div class="receipt-bar" aria-hidden="true"><div class="receipt-blocks">${blocks}</div></div>
     <dl>${parts.map(p => `<div><dt><i style="background:${p.color || "none"}"></i>${p.name}</dt><dd class="receipt-sum">${p.sum}</dd><dd>${p.amount < 0 ? "&minus;" : ""}${Math.abs(p.amount).toFixed(2)}</dd></div>`).join("")}</dl></section>`;
 }
 function energyReceipt(t) {
@@ -1741,7 +1755,7 @@ function moodWheelHTML(t) {
     : `<path d="${s.solid}" fill="${moodColor(s.mood)}" fill-opacity=".16"/><path d="${s.dither}" fill="${moodColor(s.mood)}" fill-opacity=".7"/>`).join("");
   const labels = WHEEL_MOODS.map((m, i) => {
     const angle = i * Math.PI / 4, x = Math.round(Math.cos(angle) * 31) * CELL, y = Math.round(-Math.sin(angle) * 31) * CELL, w = Math.ceil(m.length * 7.8 / 2) * 2 + 8;
-    return `<g${m === t.mood ? ` class="wheel-on" style="color:${onMood(m)}"` : ""} transform="translate(${x},${y})"><rect x="${-w / 2}" y="13" width="${w}" height="18" fill="#000"/><g transform="translate(-21,-29)">${moodFaceHTML(m, 42)}</g><text class="wheel-mood" y="26" text-anchor="middle">${m}</text></g>`;
+    return `<g${m === t.mood ? ` class="wheel-on" style="--mood:${moodColor(m)}"` : ""} transform="translate(${x},${y})"><rect x="${-w / 2}" y="13" width="${w}" height="18" fill="#000"/><g transform="translate(-21,-29)">${moodFaceHTML(m, 42)}</g><text class="wheel-mood" y="26" text-anchor="middle">${m}</text></g>`;
   }).join("");
   // The scores are rounded, so a song right on an edge is kept inside the slice it was given.
   const middle = WHEEL_MOODS.indexOf(scored) * 45;

@@ -43,8 +43,15 @@ function roundedParts(values, total) {
 }
 
 function receiptHTML(title, iconName, total, parts) {
+  let sum = 0, filled = 0; // each part takes whole blocks of 5%, up to where the running total rounds
+  const blocks = parts.filter(p => p.color).map(p => {
+    sum += p.amount;
+    const upTo = Math.min(20, Math.round(sum * 20)), count = upTo - filled;
+    filled = upTo;
+    return count ? `<div style="width:${count * 5}%;background:${p.color}"></div>` : "";
+  }).join("");
   return `<section class="receipt"><h2>${icon(iconName)}${title}<b>${(Math.round(total * 100 + 1e-6) / 100).toFixed(2)}</b></h2>
-    <div class="receipt-bar" aria-hidden="true">${parts.filter(p => p.amount > 0 && p.color).map(p => `<div style="width:${p.amount * 100}%;background:${p.color}"></div>`).join("")}</div>
+    <div class="receipt-bar" aria-hidden="true"><div class="receipt-blocks">${blocks}</div></div>
     <dl>${parts.map(p => `<div><dt><i style="background:${p.color || "none"}"></i>${p.name}</dt><dd class="receipt-sum">${p.sum}</dd><dd>${p.amount < 0 ? "&minus;" : ""}${Math.abs(p.amount).toFixed(2)}</dd></div>`).join("")}</dl></section>`;
 }
 function energyReceipt(t) {
@@ -130,7 +137,7 @@ function moodWheelHTML(t) {
     : `<path d="${s.solid}" fill="${moodColor(s.mood)}" fill-opacity=".16"/><path d="${s.dither}" fill="${moodColor(s.mood)}" fill-opacity=".7"/>`).join("");
   const labels = WHEEL_MOODS.map((m, i) => {
     const angle = i * Math.PI / 4, x = Math.round(Math.cos(angle) * 31) * CELL, y = Math.round(-Math.sin(angle) * 31) * CELL, w = Math.ceil(m.length * 7.8 / 2) * 2 + 8;
-    return `<g${m === t.mood ? ` class="wheel-on" style="color:${onMood(m)}"` : ""} transform="translate(${x},${y})"><rect x="${-w / 2}" y="13" width="${w}" height="18" fill="#000"/><g transform="translate(-21,-29)">${moodFaceHTML(m, 42)}</g><text class="wheel-mood" y="26" text-anchor="middle">${m}</text></g>`;
+    return `<g${m === t.mood ? ` class="wheel-on" style="--mood:${moodColor(m)}"` : ""} transform="translate(${x},${y})"><rect x="${-w / 2}" y="13" width="${w}" height="18" fill="#000"/><g transform="translate(-21,-29)">${moodFaceHTML(m, 42)}</g><text class="wheel-mood" y="26" text-anchor="middle">${m}</text></g>`;
   }).join("");
   // The scores are rounded, so a song right on an edge is kept inside the slice it was given.
   const middle = WHEEL_MOODS.indexOf(scored) * 45;
