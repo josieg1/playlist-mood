@@ -45,6 +45,7 @@ FAST, LIVELY = 124.5, 0.80  # beats per minute (124.5 rounds up to 125) and Spot
 # this at any tempo. Josie asked for this on 2026-12-23.
 GENTLE = 0.65  # about the playlist's average energy; also in pipeline.py and src/weighed.js
 TENSE = 0.30  # an Exuberance song in the Energetic key needs this much stress to count as Energetic; also in pipeline.py and src/weighed.js
+LOUD = 0.80  # an Exuberance song this loud, fast and at least TENSE counts as Energetic; also in pipeline.py and src/weighed.js
 ENERGY_SHARE = 0.10  # how much of a song's energy above or below the middle is added to its stress; also in src/weighed.js
 TEMPO_RANGE = 64.043, 210.495  # the slowest and fastest songs in the raw exports, in beats per minute
 mean = statistics.mean
@@ -80,9 +81,13 @@ def place(scale, energy_axis, stress_axis):
             "research_valence": round(0.5 + (full_strength - 0.5) * intensity, 3)}  # the weaker the mood, the closer to the middle
 
 
-def is_slow(s):
+def is_fast(s):
     low, high = TEMPO_RANGE
-    return low + s["norm_tempo"] * (high - low) < FAST and s["energy"] < LIVELY
+    return low + s["norm_tempo"] * (high - low) >= FAST
+
+
+def is_slow(s):
+    return not is_fast(s) and s["energy"] < LIVELY
 
 
 def dark_mood(key, energetic):
@@ -104,6 +109,11 @@ def place_song(scale, s, stress_axis, key=None, sounds=None):
         return placed
     if key in DARK_KEYS and sounds in ("Cheerful", "Happy", "Exuberance") and s["energy"] < LIVELY and placed["mood"] not in DARK_MOODS:
         placed["mood"] = dark_mood(key, energy(s) > scale[0])
+    # Fast, loud and a little stressed makes an Exuberance song Energetic even when Spotify's energy is low, unless its key
+    # is one of Exuberance. Tuned on 2026-12-23 from Josie's verdict on "Gorilla".
+    driving = is_fast(s) and s["norm_loudness"] >= LOUD and round(stress_axis, 3) >= TENSE
+    if placed["mood"] == "Exuberance" and key in KEY_MOODS and KEY_MOODS[key] != "Exuberance" and driving:
+        placed["mood"] = "Energetic"
     if placed["mood"] == "Exuberance" and KEY_MOODS.get(key) == "Contentment" and (is_slow(s) or s["energy"] < GENTLE):
         placed["mood"] = "Contentment"
     if placed["mood"] == "Exuberance" and KEY_MOODS.get(key) == "Energetic" and not is_slow(s) and round(stress_axis, 3) >= TENSE:
