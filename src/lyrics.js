@@ -1,6 +1,7 @@
 // =================================================================
 // LYRICS — a second panel that slides in beside a song's details.
-// The words come from LRCLIB (lrclib.net) when a song's lyrics are opened. They are never saved in this file or the repo.
+// The words come from LRCLIB (lrclib.net) when a song's lyrics are opened. They aren't saved here,
+// except for songs whose words were added by hand in data/lyrics (OWN_LYRICS).
 // =================================================================
 const LRCLIB = "https://lrclib.net/api/";
 const lyricsPanel = document.getElementById("lyricsPanel");
@@ -47,6 +48,7 @@ async function askLrclib(path, params, signal) {
   return r.json();
 }
 async function findLyrics(t, signal) {
+  if (OWN_LYRICS[t.id]) return { plainLyrics: OWN_LYRICS[t.id], own: true };
   const [seconds, lead] = SONG_LOOKUP[t.id], album = COVERS[t.id] && COVERS[t.id].a;
   const song = { track: t.track, lead: lead || t.artist, seconds };
   const exact = await askLrclib("get", { track_name: t.track, artist_name: song.lead, ...(album && { album_name: album }), duration: seconds }, signal);
@@ -71,7 +73,7 @@ const lyricsNote = (iconName, title, text, button) => `<div class="empty-state">
 
 function showLyrics(found) {
   lyricsBody.innerHTML = !found ? lyricsNote("searchRemove", "No lyrics found", "LRCLIB doesn't have this song yet.")
-    : hasWords(found) ? `<div class="lyrics">${lyricsHTML(found)}</div><p class="lyrics-source">Lyrics from <a href="https://lrclib.net" target="_blank" rel="noopener">LRCLIB</a></p>`
+    : hasWords(found) ? `<div class="lyrics">${lyricsHTML(found)}</div><p class="lyrics-source">${found.own ? "Lyrics added by hand" : `Lyrics from <a href="https://lrclib.net" target="_blank" rel="noopener">LRCLIB</a>`}</p>`
     : lyricsNote("notes", "Instrumental", "LRCLIB lists this song as having no words.");
 }
 

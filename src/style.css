@@ -226,25 +226,26 @@ input[type="checkbox"]:checked { background: linear-gradient(45deg, transparent 
 #lyricsHead .panel-title { font-size: 28px; }
 #lyricsHead .panel-title.long { font-size: 21px; line-height: 1.15; }
 #lyricsHead .panel-artist { margin-top: 6px; }
-.lyrics { padding: 28px 0 8px; font-family: var(--font-sans); font-size: 20px; font-weight: 500; line-height: 1.35; }
+/* 14px matches the title's inset in #lyricsHead, so the words line up under it */
+.lyrics { padding: 28px 14px 8px; font-family: var(--font-sans); font-size: 20px; font-weight: 500; line-height: 1.35; }
 .lyrics p + p { margin-top: 28px; }
 /* a wrapped line hangs, so it doesn't read as a new one */
 .lyrics .line { display: block; padding-left: 1.2em; text-indent: -1.2em; margin-bottom: 6px; overflow-wrap: anywhere; }
 .verse-label { display: block; margin-bottom: 8px; font-family: var(--font-mono); font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted-ink); }
-.lyrics-source { margin-top: 24px; padding-top: 12px; border-top: 1px dotted var(--rule-strong); font-family: var(--font-mono); font-size: 12px; color: var(--muted-ink); }
+.lyrics-source { margin: 24px 14px 0; padding-top: 12px; border-top: 1px dotted var(--rule-strong); font-family: var(--font-mono); font-size: 12px; color: var(--muted-ink); }
 #lyricsBody .empty-state { margin-top: 24px; }
 .lyrics-why { max-width: 34ch; margin: 0 auto; }
 .lyrics-why + .btn { margin-top: 16px; }
-.lyrics-wait { padding: 28px 0; font-family: var(--font-mono); font-size: 14px; color: var(--muted-ink); }
+.lyrics-wait { padding: 28px 14px; font-family: var(--font-mono); font-size: 14px; color: var(--muted-ink); }
 .lyrics-wait span::after { content: "..."; display: inline-block; overflow: hidden; vertical-align: bottom; width: 3ch; animation: dots 1.2s steps(4, jump-none) infinite; }
 @keyframes dots { from { width: 0; } }
 @media (max-width: 1000px) { #lyricsPanel { right: 0; width: min(440px, 100vw); } }
 
-/* ---------- listen: the cover opens a window of streaming services ---------- */
-#listenOpen { position: relative; align-self: flex-start; cursor: pointer; }
+/* ---------- listen: the colored strip opens a window of streaming services ---------- */
+#panelHead .head-main { cursor: pointer; }
+.song-head #listenOpen { align-self: flex-start; }
 .song-head #listenOpen img { cursor: pointer; }
-.cover-cue { position: absolute; left: 0; bottom: 0; display: flex; align-items: center; gap: 6px; padding: 3px 8px 3px 5px; background: var(--paper); color: var(--ink); font-family: var(--font-mono); font-size: 12px; font-weight: 700; line-height: 21px; pointer-events: none; }
-#listenOpen:hover .cover-cue { background: var(--ink); color: var(--paper); }
+@media (hover: hover) { #panelHead .head-main:hover { box-shadow: inset 0 0 0 2px var(--mood), inset 0 0 0 4px var(--on-mood); } }
 #listenOpen:focus-visible { outline-color: var(--on-mood); }
 #listenWindow { width: 380px; max-width: calc(100vw - 32px); max-height: calc(100dvh - 32px); padding: 0; overflow-y: auto; border: 1px solid var(--ink); background: var(--popover); color: var(--ink); box-shadow: var(--shadow-hard); }
 #listenWindow::backdrop { background: rgb(0 0 0 / .7); }

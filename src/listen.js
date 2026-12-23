@@ -1,5 +1,5 @@
 // =================================================================
-// LISTEN — click a song's album cover to pick a streaming service.
+// LISTEN — click the colored strip at the top of a song's details to pick a streaming service.
 // `song` gives the link to the song itself, where it is known (STREAM_LINKS comes from scripts/fetch_streaming_links.py).
 // Otherwise the service opens a search for the title and artist, without tags such as "Remastered 2010".
 // =================================================================
@@ -15,9 +15,9 @@ const STREAMING = [
 ];
 const listenWindow = document.getElementById("listenWindow");
 
-// The cover in a song's details. Not a <button>, because browsers won't let an image be dragged out of one.
+// The cover is the strip's button for keyboards and screen readers. Not a <button>, because browsers won't let an image be dragged out of one.
 function listenCoverHTML(t, image) {
-  return `<span class="cover" id="listenOpen" role="button" tabindex="0" aria-haspopup="dialog" aria-label="Listen to ${esc(t.track)}: choose a streaming service">${image}<span class="cover-cue">${icon("headphones")}Listen</span></span>`;
+  return `<span class="cover" id="listenOpen" role="button" tabindex="0" aria-haspopup="dialog" aria-label="Listen to ${esc(t.track)}: choose a streaming service">${image}</span>`;
 }
 // Songs whose Apple Music page isn't saved yet are looked up when the window opens. Until Apple answers, or if it
 // has no match, the link stays a search.
@@ -48,7 +48,10 @@ function listServices(t) {
     return `<a href="${esc(song || s.search + words)}" target="_blank" rel="noopener">${icon(s.icon)}<strong>${s.name}</strong><span class="mono">${s.note || (song ? "Song" : "Search")} &nearr;</span></a>`;
   }).join("");
 }
-panelHead.addEventListener("click", e => { if (e.target.closest("#listenOpen")) openListen(lyricsSong); });
+panelHead.addEventListener("click", e => {
+  // The whole colored strip is clickable, unless the click ends a text selection, such as copying the title.
+  if (e.target.closest(".head-main") && getSelection().isCollapsed) openListen(lyricsSong);
+});
 panelHead.addEventListener("keydown", e => {
   if (e.target.id === "listenOpen" && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); openListen(lyricsSong); }
 });

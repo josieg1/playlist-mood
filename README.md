@@ -58,7 +58,9 @@ Credentials are read from the environment (or a local, git-ignored `spotify_cred
 
 ## Lyrics
 
-**Show lyrics** in a song's details slides in a panel with the words. The browser asks [LRCLIB](https://lrclib.net) for them at that moment, first by exact title, artist, album and length, then by a search that ignores tags such as "Remastered 2010". No key or server is needed, and lyrics are never saved in the page or this repo.
+**Show lyrics** in a song's details slides in a panel with the words. The browser asks [LRCLIB](https://lrclib.net) for them at that moment, first by exact title, artist, album and length, then by a search that ignores tags such as "Remastered 2010". No key or server is needed, and LRCLIB's lyrics are never saved in the page or this repo.
+
+To add the words for a song LRCLIB doesn't have, put them in `data/lyrics/<Spotify id>.txt` and rebuild. Leave a blank line between verses, and put labels such as `[Chorus]` on their own line.
 
 `data/track_lengths.json` holds the song lengths used for matching. After adding a month, update it from the CSVs and rebuild:
 
@@ -69,7 +71,7 @@ python3 scripts/build_site.py
 
 ## Listening
 
-Clicking the album cover in a song's details opens a window of streaming services. Spotify, Apple Music and Deezer open the song itself when its link is known; everything else opens a search for the title and artist. The list is at the top of `src/listen.js`.
+Clicking the colored strip with the album cover at the top of a song's details opens a window of streaming services. Spotify, Apple Music and Deezer open the song itself when its link is known; everything else opens a search for the title and artist. The list is at the top of `src/listen.js`.
 
 `scripts/fetch_streaming_links.py` finds the Apple Music and Deezer links by title, artist and length. It needs no key, and only asks for songs it hasn't looked up yet. The page itself looks up any Apple Music link that isn't saved when the window opens, so the Apple step can be skipped:
 

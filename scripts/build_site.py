@@ -31,9 +31,14 @@ meta = json.load(open(meta_path)) if os.path.exists(meta_path) else {}
 covers = {i: {k: v for k, v in {"s": m.get("cover_sm"), "c": m.get("cover"), "a": m.get("album"), "u": m.get("track_url")}.items() if v}
           for i, m in meta.items() if m.get("cover")}
 links = {s: {i: v for i, v in json.loads(rd(f"data/links_{s}.json")).items() if v or s == "apple"} for s in ("apple", "deezer")}  # null: Apple has no match, so the page needn't ask
+# Lyrics added by hand, one text file per song, named by its Spotify id.
+lyrics_dir = os.path.join(root, "data/lyrics")
+own_lyrics = {f[:-4]: rd(f"data/lyrics/{f}").strip() for f in sorted(os.listdir(lyrics_dir)) if f.endswith(".txt")} if os.path.isdir(lyrics_dir) else {}
+if bad := own_lyrics.keys() - lookup.keys():
+    sys.exit(f"data/lyrics: no song with id {', '.join(sorted(bad))}")
 j = lambda o: json.dumps(o, separators=(",", ":"), ensure_ascii=False).replace("</", "<\\/")
 data_js = (f"const TRACKS = {j(d['tracks'])};\nconst MONTHLY = {j(d['monthly'])};\n"
-           f"const DAILY = {j(d['daily'])};\nconst COVERS = {j(covers)};\nconst SONG_LOOKUP = {j(lookup)};\nconst STREAM_LINKS = {j(links)};\n")
+           f"const DAILY = {j(d['daily'])};\nconst COVERS = {j(covers)};\nconst SONG_LOOKUP = {j(lookup)};\nconst STREAM_LINKS = {j(links)};\nconst OWN_LYRICS = {j(own_lyrics)};\n")
 html = f"""<!DOCTYPE html>
 <html lang="en">
 <head>
