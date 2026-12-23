@@ -42,7 +42,7 @@ def genre_flag(genres_raw):
     return s >= 1 or (s + w) >= 2
 
 # Keys the page colors as Frantic, Anxious/Sad or Depression (KEY_MOODS in src/app.js). A song in one of them
-# that sounds cheerful gets a middle ground: its stress moves halfway to 0.70, the usual stress of those moods.
+# that sounds cheerful has its stress moved halfway to 0.70, the usual stress of those moods.
 # In a minor key a milder cheer is enough, and a song that would still come out Calm or Contentment moves three
 # quarters of the way. Josie chose this on 2026-12-23. "stress_lift" is how much was added.
 DARK_KEYS = {(0,0), (1,0), (1,1), (2,0), (3,0), (5,0), (6,0), (7,0), (8,0), (8,1), (10,0), (11,1)}
@@ -55,6 +55,8 @@ KEY_MOODS = {  # (key, mode): the mood each key is colored on the page; same as 
 FAST, LIVELY = 124.5, 0.80  # an Energetic song needs this tempo or this much energy; same as in rescore.py
 MILD = 0.35  # an Energetic song with less strength than this counts as its key's mood; same as in rescore.py
 CHEERFUL, CHEERFUL_MINOR, DARK_STRESS = 0.75, 0.60, 0.70
+DARK_PULL = 0.25  # how far every other song in a dark key moves; same as in rescore.py
+DARK_MOODS = "Frantic", "Anxious/Sad", "Depression"
 ENERGY_SHARE = 0.10  # how much of a song's energy above or below the middle is added to its stress
 
 def research_valence(angle_deg):
@@ -116,16 +118,17 @@ def run_pipeline(csv_files):
     stress_raw += ENERGY_SHARE * (full["energy_axis"] - energy_center)
     full["stress_axis"] = stress_raw.clip(0.0, 1.0).round(3)
     std_energy = full["energy_axis"].std()
-    std_stress = full["stress_axis"].std()  # before the middle ground, so it doesn't shift the other songs
+    std_stress = full["stress_axis"].std()  # before the pull of a dark key, so it doesn't shift the other songs
 
     base = full["stress_axis"].copy()
     minor = full["Mode"] == 0
     in_dark_key = pd.Series([(k, m) in DARK_KEYS for k, m in zip(full["Key"], full["Mode"])], index=full.index)
     cheerful = full["Valence"] >= minor.map({True: CHEERFUL_MINOR, False: CHEERFUL})
     key_mood = pd.Series([KEY_MOODS.get((k, m)) for k, m in zip(full["Key"], full["Mode"])], index=full.index)
-    middle_ground = in_dark_key & cheerful & (base < DARK_STRESS)
+    pulled = in_dark_key & (base < DARK_STRESS)
+    share = pulled * cheerful.map({True: 0.5, False: DARK_PULL})  # how far a dark key moves the stress toward DARK_STRESS
 
-    def on_wheel(stress):
+    def on_wheel(stress, sounds=None):
         ez = (full["energy_axis"] - energy_center) / std_energy
         hz = (0.5 - stress) / std_stress
         ang = np.degrees(np.arctan2(ez, hz)) % 360
@@ -137,25 +140,34 @@ def run_pipeline(csv_files):
         # A faint Happy is a weak guess: those songs sit near the middle and sound closer to Calm.
         # Josie asked for this on 2026-12-22. Keep the limit in step with rescore.py and src/weighed.js.
         mood = mood.mask((mood == "Happy") & (strength < 0.25), "Calm")
-        # A song in a dark key that sounds Happy or Exuberance without high energy counts as its key's mood.
+        if sounds is None:  # without the rules that look at the key
+            return ang, r, mood
+        # A song in a dark key that only sounds happy gets a dark mood, unless its energy is high. Depression has low energy
+        # and Frantic high, so a song on the wrong side counts as Anxious/Sad. Josie asked for this on 2026-12-23. Same places again.
+        high = full["energy_axis"] > energy_center
+        between = ((key_mood == "Depression") & high) | ((key_mood == "Frantic") & ~high)
+        upbeat = (sounds == "Cheerful") & (mood == "Energetic")  # the pull already made these Energetic, and they stay so
+        only_sounds = in_dark_key & sounds.isin(["Cheerful", "Happy", "Exuberance"]) & ~upbeat & (full["Energy"] < LIVELY) & ~mood.isin(DARK_MOODS)
+        mood = mood.mask(only_sounds, key_mood.mask(between, "Anxious/Sad"))
+        # A mildly Energetic song counts as its key's mood, or Calm in a Happy key. One that only a dark key made Frantic is the same.
         # Josie asked for this on 2026-12-23. Same places again.
-        mood = mood.mask(mood.isin(["Happy", "Exuberance"]) & in_dark_key & ~middle_ground & (full["Energy"] < LIVELY), key_mood)
-        # A mildly Energetic song counts as its key's mood, or Calm in a Happy key, unless it got a middle ground.
-        # Josie asked for this on 2026-12-23. Same places again.
-        key_decides = (mood == "Energetic") & (strength < MILD) & key_mood.notna() & ~middle_ground
+        energetic = (mood == "Energetic") | ((mood == "Frantic") & (sounds == "Energetic"))
+        key_decides = energetic & ~upbeat & (strength < MILD) & key_mood.notna()
         mood = mood.mask(key_decides, key_mood.replace("Happy", "Calm"))
         # An Energetic song with neither a fast tempo nor high energy counts as its key's mood, or keeps its stress
         # and loses the energy when that key is a bright one. Josie asked for this on 2026-12-23. Same places again.
-        slow = (mood == "Energetic") & (full["Tempo"] < FAST) & (full["Energy"] < LIVELY) & key_mood.notna() & ~middle_ground
+        slow = (mood == "Energetic") & ~upbeat & (full["Tempo"] < FAST) & (full["Energy"] < LIVELY) & key_mood.notna()
         bright = key_mood.isin(["Happy", "Exuberance", "Energetic"])
         mood = mood.mask(slow, key_mood.mask(bright, (stress < 0.5).map({True: "Calm", False: "Depression"})))
         return ang, r, mood
 
-    stress = base.where(~middle_ground, ((base + DARK_STRESS) / 2).round(3))
+    _, _, sounds = on_wheel(base)
+    sounds = sounds.mask(pulled & cheerful, "Cheerful")
+    stress = (base + share * (DARK_STRESS - base)).round(3)
     _, _, mood = on_wheel(stress)
-    still_peaceful = middle_ground & minor & mood.isin(["Calm", "Contentment"])
+    still_peaceful = pulled & cheerful & minor & mood.isin(["Calm", "Contentment"])
     stress = stress.where(~still_peaceful, (base + 0.75 * (DARK_STRESS - base)).round(3))
-    ang, r, mood = on_wheel(stress)
+    ang, r, mood = on_wheel(stress, sounds)
     full["stress_axis"] = stress
     full["stress_lift"] = (stress - base).round(3)
     full["happiness_score"] = (1 - stress).round(3)
