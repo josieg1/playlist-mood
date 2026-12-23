@@ -114,7 +114,7 @@ if __name__ == "__main__":
     std_e = full["energy_axis"].std()
     std_s = full["stress_axis"].std()
     mean_e = full["energy_axis"].mean()
-    energy_center = 0.5 + 0.25 * (mean_e - 0.5)
+    energy_center = 0.5 + 0.5 * (mean_e - 0.5)
     TRACKS, MONTHLY, DAILY = build_exports(full, std_e, std_s, energy_center)
     print("tracks:", len(TRACKS), "months:", len(MONTHLY), "days:", len(DAILY))
     with open("/home/claude/data_v13.json", "w") as f:

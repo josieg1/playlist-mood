@@ -388,7 +388,7 @@ function meterRow(label, value, color, opts = {}) {
 // A score takes the color of the mood it leans toward: the pole of the mood wheel on its side of the middle.
 const mean = f => TRACKS.reduce((a, t) => a + t[f], 0) / TRACKS.length;
 const FEATURE_AVG = Object.fromEntries(["energy", "norm_loudness", "norm_tempo", "danceability"].map(f => [f, mean(f)]));
-const ENERGY_CENTER = 0.5 + (mean("energy_axis") - 0.5) / 4; // same center the scoring uses
+const ENERGY_CENTER = 0.5 + (mean("energy_axis") - 0.5) / 2; // same center the scoring uses
 const energyColor = (v, middle) => moodColor(v >= middle ? "Energetic" : "Calm");
 const stressColor = v => moodColor(v >= 0.5 ? "Anxious/Sad" : "Happy");
 const colorKey = `<div class="color-key">${[["Higher energy", "Energetic"], ["Lower energy", "Calm"], ["Higher stress", "Anxious/Sad"], ["Lower stress", "Happy"]]

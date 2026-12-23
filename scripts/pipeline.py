@@ -93,12 +93,13 @@ def run_pipeline(csv_files):
     # (whose own mean sits close to 0.5), so a fixed 0.5 center on energy systematically
     # over-promoted below-average-energy, melancholy tracks into the "energetic" half of
     # the mood wheel (e.g. Frantic catching mid-tempo moody songs like "Rainy Days and
-    # Mondays" or "Locomotive Breath"). Center is pulled a quarter of the way from 0.5
-    # toward the dataset's true energy_axis mean -- validated as the point that fixes the
-    # melancholy-labeled-Frantic cases without overcorrecting into new misclassifications
-    # (a half/full correction starts wrongly flipping clearly upbeat songs the other way).
+    # Mondays" or "Locomotive Breath"). Center is pulled halfway from 0.5 toward
+    # the dataset's true energy_axis mean. It was a quarter of the way until 2026-12-22, which
+    # still counted 70% of the playlist as high energy. A half move does push a few upbeat songs
+    # the other way; those are corrected by hand in data/mood_overrides.json.
+    # Keep in step with export_data.py, rescore.py, src/app.js and src/weighed.js.
     mean_energy = full["energy_axis"].mean()
-    energy_center = 0.5 + 0.25 * (mean_energy - 0.5)
+    energy_center = 0.5 + 0.5 * (mean_energy - 0.5)
 
     ez = (full["energy_axis"] - energy_center) / std_energy
     hz = (0.5 - full["stress_axis"]) / std_stress

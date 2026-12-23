@@ -1,5 +1,8 @@
-"""Give one song a key and redo its scores with the pipeline's rules. Every other song's scores stay as they are."""
-import math, statistics, sys
+"""Redo scores in data/mood_data.json with the pipeline's rules, without the raw exports.
+
+set_key gives one song a key and rescores it; every other song's scores stay as they are. build_site.py calls it.
+Run this file on its own to place every song, day and month on the mood wheel again, after a change to MIDDLE."""
+import json, math, os, statistics, sys
 
 # Same tables as pipeline.py, which needs pandas and the raw exports to run.
 KEY_SEVERITY = {  # (key, mode): severity; mode 1 is major, 0 is minor
@@ -10,24 +13,49 @@ KEY_SEVERITY = {  # (key, mode): severity; mode 1 is major, 0 is minor
 MOODS = ["Happy", "Exuberance", "Energetic", "Frantic", "Anxious/Sad", "Depression", "Calm", "Contentment"]
 RV_ANCHORS = [1.0, 0.592, 0.328, 0.165, 0.0, 0.134, 0.329, 0.758]
 mean = statistics.mean
+MIDDLE = 0.5  # how far the middle of energy moves from 0.5 toward the playlist's average; pipeline.py uses the same share
 
 
 def energy(s):
     return 0.45 * s["energy"] + 0.25 * s["norm_loudness"] + 0.20 * s["norm_tempo"] + 0.10 * s["danceability"]
 
 
-def place(tracks, energy_axis, stress_axis):
-    """Mood, intensity and research valence for a point on the mood wheel."""
+def wheel(tracks):
+    """The middle of energy, and how widely energy and stress spread across the playlist."""
     energies = [energy(t) for t in tracks]
-    center = 0.5 + 0.25 * (mean(energies) - 0.5)
-    ez = (energy_axis - center) / statistics.stdev(energies)
-    hz = (0.5 - stress_axis) / statistics.stdev(t["stress_axis"] for t in tracks)
+    return 0.5 + MIDDLE * (mean(energies) - 0.5), statistics.stdev(energies), statistics.stdev(t["stress_axis"] for t in tracks)
+
+
+def place(scale, energy_axis, stress_axis):
+    """Mood, intensity and research valence for a point on the mood wheel."""
+    middle, energy_spread, stress_spread = scale
+    ez = (energy_axis - middle) / energy_spread
+    hz = (0.5 - stress_axis) / stress_spread
     angle = math.degrees(math.atan2(ez, hz)) % 360
     i = int(angle // 45) % 8
     frac = (angle - i * 45) / 45
     return {"mood": MOODS[int((angle + 22.5) // 45) % 8],
             "intensity": round(min(math.hypot(ez, hz) / 2.6, 1.0), 3),
             "research_valence": round(RV_ANCHORS[i] * (1 - frac) + RV_ANCHORS[(i + 1) % 8] * frac, 3)}
+
+
+def place_day(scale, day):
+    placed = place(scale, mean(s["energy_axis"] for s in day["songs"]), mean(s["stress_axis"] for s in day["songs"]))
+    day.update(mood=placed["mood"], intensity=placed["intensity"], avg_research_valence=placed["research_valence"])
+
+
+def place_month(tracks, month):
+    month["avg_research_valence"] = round(mean(s["research_valence"] for s in tracks if s["date"][:7] == month["month"]), 3)
+
+
+def place_all(data):
+    scale = wheel(data["tracks"])
+    for s in data["tracks"] + [s for day in data["daily"].values() for s in day["songs"]]:
+        s.update(place(scale, energy(s), s["stress_axis"]))
+    for day in data["daily"].values():
+        place_day(scale, day)
+    for month in data["monthly"]:
+        place_month(data["tracks"], month)
 
 
 def set_key(data, o):
@@ -40,14 +68,22 @@ def set_key(data, o):
         severity = KEY_SEVERITY[o["key"], o["mode"]]
         stress = round(min(1.0, 0.75 * (1 - t["valence"]) + 0.25 * severity + (0.30 if t["genre_flag"] else 0)), 3)
         new = {"key": o["key"], "mode": o["mode"], "key_name": named[0], "key_severity": severity, "key_has_data": True,
-               "stress_axis": stress, "happiness_score": round(1 - stress, 3), **place(tracks, energy(t), stress)}
+               "stress_axis": stress, "happiness_score": round(1 - stress, 3), **place(wheel(tracks), energy(t), stress)}
         day = data["daily"][t["date"]]
         for s in [t] + [s for s in day["songs"] if s["id"] == o["id"]]:
             s.update(new)
-        placed = place(tracks, mean(s["energy_axis"] for s in day["songs"]), mean(s["stress_axis"] for s in day["songs"]))
-        day.update(mood=placed["mood"], intensity=placed["intensity"], avg_research_valence=placed["research_valence"],
-                   avg_happiness_score=round(mean(s["happiness_score"] for s in day["songs"]), 3))
+        place_day(wheel(tracks), day)
+        day["avg_happiness_score"] = round(mean(s["happiness_score"] for s in day["songs"]), 3)
         month = next(m for m in data["monthly"] if m["month"] == t["date"][:7])
         in_month = [s for s in tracks if s["date"][:7] == month["month"]]
-        month.update(avg_research_valence=round(mean(s["research_valence"] for s in in_month), 3),
-                     avg_happiness_score=round(mean(s["happiness_score"] for s in in_month), 3))
+        place_month(tracks, month)
+        month["avg_happiness_score"] = round(mean(s["happiness_score"] for s in in_month), 3)
+
+
+if __name__ == "__main__":
+    path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "mood_data.json")
+    data = json.load(open(path, encoding="utf-8"))
+    before = [t["mood"] for t in data["tracks"]]
+    place_all(data)
+    json.dump(data, open(path, "w", encoding="utf-8"), separators=(",", ":"))
+    print(sum(a != t["mood"] for a, t in zip(before, data["tracks"])), "of", len(before), "songs changed mood")
