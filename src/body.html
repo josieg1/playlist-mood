@@ -1,13 +1,15 @@
 <header class="topbar">
-  <a class="brand" href="#" id="brandLink"><span id="brandFace" aria-hidden="true"></span>Playlist Mood</a>
-  <nav class="topnav" aria-label="About this chart">
-    <button id="btnWeighedView" class="textlink" data-icon="scale">How it's weighed</button>
-    <button id="btnBack" class="textlink">Back to the playlist</button>
+  <a class="brand" href="#" id="brandLink"><span id="brandFace" aria-hidden="true"></span><span class="brand-name">Music Mood Diary</span> <span class="owner-tag">Belongs to: <b>Josie G</b></span></a>
+  <nav id="viewSwitch" aria-label="Views">
+    <button id="btnIconView" data-icon="clock">Timeline</button>
+    <button id="btnCalendarView" data-icon="calendar">Calendar</button>
+    <button id="btnSongsView" data-icon="vinyl">Songs</button>
+    <button id="btnWeighedView" data-icon="scale" aria-label="How it's weighed"><span class="wide">How it's weighed</span><span class="narrow">Weighed</span></button>
   </nav>
 </header>
 
 <div class="layout">
-<section class="rail-moods" aria-label="Filter by mood">
+<section class="rail-moods" id="moodRail" aria-label="Filter by mood">
   <div class="groupbox">
     <h2 class="groupbox-label" data-icon="headphones">Moods</h2>
     <div id="moodFilter" class="mood-filter"></div>
@@ -22,67 +24,67 @@
 </section>
 
 <main>
+<!-- The heading, with the one thing each view needs beside it. -->
 <div class="view-head">
-  <h1 id="viewTitle"></h1>
-  <p id="viewSub" class="view-sub" aria-live="polite"></p>
-</div>
-
-<div class="choice-group" id="viewSwitch" role="group" aria-label="View">
-  <button id="btnIconView" data-icon="clock">Timeline</button>
-  <button id="btnCalendarView" data-icon="calendar">Calendar</button>
-  <button id="btnSongsView" data-icon="vinyl">Songs</button>
-</div>
-
-<!-- ========== TIMELINE VIEW ========== -->
-<div id="iconView">
-  <div class="controls">
-    <div class="choice-group small" id="spanSwitch" role="group" aria-label="Dates on screen">
-      <button data-span="30">Month</button><button data-span="90">3 months</button><button data-span="180">6 months</button><button data-span="">All</button>
-    </div>
-    <label for="metricSelect">Height
-    <select id="metricSelect" class="metric-select">
-      <option value="research_valence" selected>Research valence</option>
-      <option value="valence">Spotify valence</option>
-      <option value="happiness_score">Happiness score</option>
-    </select></label>
-    <label class="check"><input type="checkbox" id="toggleAvg" checked> Monthly average</label>
+  <div class="title">
+    <h1 id="viewTitle"></h1>
+    <button id="moodOpen" aria-label="Choose a mood" aria-expanded="false" aria-controls="moodRail"></button>
   </div>
-  <div class="range-bar">
-    <button class="btn" id="rangeBack" aria-label="Earlier">&larr;<span> Earlier</span></button>
+  <div class="head-tools range-bar" data-view="icon">
+    <button class="btn" id="rangeBack" aria-label="Earlier">&larr;</button>
     <p><strong id="rangeText"></strong> <span class="mono" id="rangeCount"></span></p>
-    <button class="btn" id="rangeOn" aria-label="Later"><span>Later </span>&rarr;</button>
+    <button class="btn" id="rangeOn" aria-label="Later">&rarr;</button>
   </div>
-  <div class="chart-wrap">
-    <svg id="chart" tabindex="0" role="application" aria-label="Songs by date added and mood score. Left and right arrows move between songs, Enter opens one."></svg>
-  </div>
-  <div class="overview-wrap"><svg id="overview" aria-hidden="true"></svg></div>
-  <p class="hint">Drag the frame to any date. Pick a song to open it.</p>
-  <p id="chartStatus" class="sr-only" aria-live="polite"></p>
-</div>
-
-<!-- ========== CALENDAR VIEW ========== -->
-<div id="calendarView">
-  <div class="controls">
-    <div class="choice-group small" id="yearSwitch" role="group" aria-label="Year"></div>
+  <div class="head-tools" data-view="calendar">
     <span class="hint">Each face is that day's average mood.</span>
+    <div class="choice-group plain" id="yearSwitch" role="group" aria-label="Year"></div>
   </div>
-  <div id="calGrid"></div>
-</div>
-
-<!-- ========== SONGS VIEW ========== -->
-<div id="songsView">
-  <div class="controls">
+  <div class="head-tools" data-view="songs">
+    <span class="mono" id="songCount" aria-live="polite"></span>
     <span class="search" data-icon="search"><input type="search" id="songSearch" class="field" placeholder="Search songs or artists" aria-label="Search songs or artists"></span>
-    <label for="songSort">Order
+    <label>Order
     <select id="songSort" class="metric-select">
       <option value="new" selected>Newest first</option>
       <option value="old">Oldest first</option>
       <option value="intense">Strongest mood first</option>
     </select></label>
-    <div class="choice-group small" role="group" aria-label="Layout">
+    <div class="choice-group" role="group" aria-label="Layout">
       <button id="layoutGrid" data-icon="pictures">Grid</button><button id="layoutList" data-icon="list">List</button>
     </div>
   </div>
+</div>
+
+<!-- ========== TIMELINE VIEW ========== -->
+<div id="iconView">
+  <div class="chart-bar">
+    <label>Height
+    <select id="metricSelect" class="metric-select">
+      <option value="research_valence" selected>Research valence</option>
+      <option value="valence">Spotify valence</option>
+      <option value="happiness_score">Happiness score</option>
+    </select></label>
+    <label class="check"><input type="checkbox" id="toggleAvg" checked><svg class="avg-key" width="34" height="10" aria-hidden="true"><path d="M0 4h34v2H0zM13 1h8v8h-8z"/></svg>Monthly average</label>
+  </div>
+  <div class="chart-wrap">
+    <svg id="chart" tabindex="0" role="application" aria-label="Songs by date added and mood score. Left and right arrows move between songs, Enter opens one."></svg>
+  </div>
+  <div class="overview-wrap"><svg id="overview" aria-hidden="true"></svg></div>
+  <div class="strip-bar">
+    <p class="hint">Drag the frame to any date. Pick a song to open it.</p>
+    <div class="choice-group plain" id="spanSwitch" role="group" aria-label="Dates on screen">
+      <button data-span="30">Month</button><button data-span="90">3 months</button><button data-span="180">6 months</button><button data-span="">All</button>
+    </div>
+  </div>
+  <p id="chartStatus" class="sr-only" aria-live="polite"></p>
+</div>
+
+<!-- ========== CALENDAR VIEW ========== -->
+<div id="calendarView">
+  <div id="calGrid"></div>
+</div>
+
+<!-- ========== SONGS VIEW ========== -->
+<div id="songsView">
   <div id="songResults"></div>
   <div class="pager" id="songPager"></div>
 </div>
