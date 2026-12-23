@@ -40,7 +40,10 @@ svg { display: block; }
 .face, .icon { flex: 0 0 auto; }
 .face-edge { fill: none; }
 .picked-face .face-edge { fill: var(--ink); }
-.pill .face-edge, .head-mood .face-edge, .mood-filter button[aria-pressed="true"] .face-edge { fill: currentColor; }
+/* On a solid mood color the face is knocked out: the page shows through its square and its lines take the mood color. */
+:is(.pill, .head-mood, .mood-filter button[aria-pressed="true"]) .face-tile { fill: var(--behind, var(--paper)); }
+:is(.pill, .head-mood, .mood-filter button[aria-pressed="true"]) .face-lines { fill: var(--mood); }
+#tooltip { --behind: var(--popover); }
 .date { display: inline-flex; align-items: center; gap: 10px; font-family: var(--font-mono); font-size: 14px; line-height: 21px; color: var(--muted-ink); white-space: nowrap; }
 
 /* ---------- top bar ---------- */
@@ -250,15 +253,17 @@ input[type="checkbox"]:checked { background: linear-gradient(45deg, transparent 
 
 /* meters */
 .panel-meter-group + .panel-meter-group { margin-top: 16px; }
-.panel-meter-row { display: flex; align-items: center; gap: 10px; margin-bottom: 7px; font-size: 13px; }
+.panel-meter-row { display: flex; align-items: center; gap: 8px; margin-bottom: 7px; font-size: 13px; }
 .panel-meter-row.composite { font-weight: 700; }
-.panel-meter-label { display: flex; align-items: center; gap: 8px; width: 164px; color: var(--muted-ink); flex-shrink: 0; line-height: 1.3; }
+.panel-meter-label { display: flex; align-items: center; gap: 8px; width: 140px; color: var(--muted-ink); flex-shrink: 0; line-height: 1.3; }
 .panel-meter-row.composite .panel-meter-label { color: var(--ink); }
 .color-key { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 16px; margin-bottom: 10px; font-family: var(--font-mono); font-size: 12px; }
 .color-key span { display: flex; align-items: center; gap: 8px; }
-.panel-meter-track { flex: 1; height: 8px; background: var(--secondary); }
-.panel-meter-row.composite .panel-meter-track { height: 12px; }
-.panel-meter-fill { height: 100%; }
+.panel-meter-bar { flex: 1; min-width: 0; }
+/* 20 blocks with 2px gaps. The width snaps to a multiple of 20px so every block is a whole number of pixels. */
+.panel-meter-track { box-sizing: content-box; width: calc(100% - 4px); width: round(down, 100% - 4px, 20px); height: 6px; padding: 2px 0 2px 2px; border: 1px solid var(--rule-strong); background: var(--paper); }
+.panel-meter-row.composite .panel-meter-track { height: 10px; border-color: var(--ink); }
+.panel-meter-fill { height: 100%; background: repeating-linear-gradient(90deg, currentColor 0 calc(100% / var(--blocks) - 2px), transparent calc(100% / var(--blocks) - 2px) calc(100% / var(--blocks))); }
 .panel-meter-value { width: 36px; text-align: right; flex-shrink: 0; font-family: var(--font-mono); font-size: 12px; }
 .info summary { position: absolute; top: -11px; right: 8px; padding: 0 6px; background: var(--paper); list-style: none; cursor: pointer; }
 .info summary::-webkit-details-marker { display: none; }

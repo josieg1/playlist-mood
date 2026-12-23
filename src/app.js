@@ -211,8 +211,8 @@ const FACE_LINES = Object.fromEntries(MOOD_ORDER.map(m => {
 const FACE_TILE = "M3 0h15v1h2v2h1v15h-1v2h-2v1h-15v-1h-2v-2h-1v-15h1v-2h2z";
 const FACE_EDGE = "M3 0h15v1h-15zM3 20h15v1h-15zM0 3h1v15h-1zM20 3h1v15h-1zM1 1h2v1h-1v1h-1zM18 1h2v2h-1v-1h-1zM1 18h1v1h1v1h-2zM19 18h1v2h-2v-1h1z";
 function moodFaceShapes(mood, size) {
-  return `<g transform="scale(${size / 21})"><path fill="${MOOD_META[mood].color}" d="${FACE_TILE}"/>
-    <path class="face-edge" d="${FACE_EDGE}"/><path fill="${onMood(mood)}" d="${FACE_LINES[mood]}"/></g>`;
+  return `<g transform="scale(${size / 21})"><path class="face-tile" fill="${MOOD_META[mood].color}" d="${FACE_TILE}"/>
+    <path class="face-edge" d="${FACE_EDGE}"/><path class="face-lines" fill="${onMood(mood)}" d="${FACE_LINES[mood]}"/></g>`;
 }
 function moodFaceGroup(mood, size) {
   const g = document.createElementNS(svgNS, "g");
@@ -383,12 +383,12 @@ function panelSongRow(s, idx) {
 
 function meterRow(label, value, color, opts = {}) {
   const v = Math.max(0, Math.min(1, value));
-  const pct = Math.round(v * 100);
+  const blocks = v > 0 ? Math.max(1, Math.round(v * 20)) : 0; // the design system's bar: 20 blocks of 5%
   const rowClass = opts.composite ? "panel-meter-row composite" : "panel-meter-row";
   const labelClass = opts.sub ? "panel-meter-label sub" : "panel-meter-label";
   return `<div class="${rowClass}">
     <div class="${labelClass}">${label}</div>
-    <div class="panel-meter-track"><div class="panel-meter-fill" style="width:${pct}%;background:${color}"></div></div>
+    <div class="panel-meter-bar"><div class="panel-meter-track">${blocks ? `<div class="panel-meter-fill" style="width:${blocks * 5}%;--blocks:${blocks};color:${color}"></div>` : ""}</div></div>
     <div class="panel-meter-value">${v.toFixed(2)}</div>
   </div>`;
 }
