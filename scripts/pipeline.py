@@ -46,6 +46,13 @@ def genre_flag(genres_raw):
 # In a minor key a milder cheer is enough, and a song that would still come out Calm or Contentment moves three
 # quarters of the way. Josie chose this on 2026-12-23. "stress_lift" is how much was added.
 DARK_KEYS = {(0,0), (1,0), (1,1), (2,0), (3,0), (5,0), (6,0), (7,0), (8,0), (8,1), (10,0), (11,1)}
+KEY_MOODS = {  # (key, mode): the mood each key is colored on the page; same as in rescore.py and src/app.js
+    (0,0):"Anxious/Sad", (0,1):"Contentment", (1,0):"Depression", (1,1):"Anxious/Sad", (2,0):"Depression", (2,1):"Energetic",
+    (3,0):"Anxious/Sad", (3,1):"Contentment", (4,0):"Calm", (4,1):"Exuberance", (5,0):"Depression", (5,1):"Calm",
+    (6,0):"Anxious/Sad", (6,1):"Happy", (7,0):"Anxious/Sad", (7,1):"Contentment", (8,0):"Frantic", (8,1):"Depression",
+    (9,0):"Calm", (9,1):"Happy", (10,0):"Depression", (10,1):"Happy", (11,0):"Calm", (11,1):"Frantic",
+}
+MILD = 0.35  # an Energetic song with less strength than this counts as its key's mood; same as in rescore.py
 CHEERFUL, CHEERFUL_MINOR, DARK_STRESS = 0.75, 0.60, 0.70
 ENERGY_SHARE = 0.10  # how much of a song's energy above or below the middle is added to its stress
 
@@ -114,6 +121,7 @@ def run_pipeline(csv_files):
     minor = full["Mode"] == 0
     in_dark_key = pd.Series([(k, m) in DARK_KEYS for k, m in zip(full["Key"], full["Mode"])], index=full.index)
     cheerful = full["Valence"] >= minor.map({True: CHEERFUL_MINOR, False: CHEERFUL})
+    key_mood = pd.Series([KEY_MOODS.get((k, m)) for k, m in zip(full["Key"], full["Mode"])], index=full.index)
     middle_ground = in_dark_key & cheerful & (base < DARK_STRESS)
 
     def on_wheel(stress):
@@ -124,9 +132,14 @@ def run_pipeline(csv_files):
         mood = ang.apply(lambda a: MOODS[int((a+22.5)//45) % 8])
         # A faint Happy is a weak guess: those songs sit near the middle and sound closer to Calm.
         # Josie asked for this on 2026-12-22. Keep the limit in step with rescore.py and src/weighed.js.
-        mood = mood.mask((mood == "Happy") & (np.minimum(r/2.6, 1.0).round(3) < 0.25), "Calm")
+        strength = np.minimum(r/2.6, 1.0).round(3)
+        mood = mood.mask((mood == "Happy") & (strength < 0.25), "Calm")
         # A stressed Exuberance song counts as Energetic. Josie chose this on 2026-12-23. Same places to keep in step.
         mood = mood.mask((mood == "Exuberance") & (stress.round(3) >= 0.39), "Energetic")
+        # A mildly Energetic song counts as its key's mood, or Calm in a Happy key, unless it got a middle ground.
+        # Josie asked for this on 2026-12-23. Same places again.
+        key_decides = (mood == "Energetic") & (strength < MILD) & key_mood.notna() & ~middle_ground
+        mood = mood.mask(key_decides, key_mood.replace("Happy", "Calm"))
         return ang, r, mood
 
     stress = base.where(~middle_ground, ((base + DARK_STRESS) / 2).round(3))
