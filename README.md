@@ -67,7 +67,15 @@ python3 scripts/build_site.py
 
 ## Listening
 
-Clicking the album cover in a song's details opens a window of streaming services. Spotify opens the song itself; the others open a search for it, because the data only has Spotify's song ids. The list is at the top of `src/listen.js`.
+Clicking the album cover in a song's details opens a window of streaming services. Spotify, Apple Music and Deezer open the song itself when its link is known; everything else opens a search for the title and artist. The list is at the top of `src/listen.js`.
+
+`scripts/fetch_streaming_links.py` finds the Apple Music and Deezer links by title, artist and length. It needs no key, and only asks for songs it hasn't looked up yet:
+
+```
+python3 scripts/fetch_streaming_links.py deezer
+python3 scripts/fetch_streaming_links.py apple     # slow: Apple allows about 20 requests a minute
+python3 scripts/build_site.py
+```
 
 ## Layout
 

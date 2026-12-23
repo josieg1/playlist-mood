@@ -26,9 +26,10 @@ meta_path = os.path.join(root, "data/spotify_meta.json")
 meta = json.load(open(meta_path)) if os.path.exists(meta_path) else {}
 covers = {i: {k: v for k, v in {"s": m.get("cover_sm"), "c": m.get("cover"), "a": m.get("album"), "u": m.get("track_url")}.items() if v}
           for i, m in meta.items() if m.get("cover")}
+links = {s: {i: v for i, v in json.loads(rd(f"data/links_{s}.json")).items() if v} for s in ("apple", "deezer")}
 j = lambda o: json.dumps(o, separators=(",", ":"), ensure_ascii=False).replace("</", "<\\/")
 data_js = (f"const TRACKS = {j(d['tracks'])};\nconst MONTHLY = {j(d['monthly'])};\n"
-           f"const DAILY = {j(d['daily'])};\nconst COVERS = {j(covers)};\nconst SONG_LOOKUP = {j(lookup)};\n")
+           f"const DAILY = {j(d['daily'])};\nconst COVERS = {j(covers)};\nconst SONG_LOOKUP = {j(lookup)};\nconst STREAM_LINKS = {j(links)};\n")
 html = f"""<!DOCTYPE html>
 <html lang="en">
 <head>
