@@ -340,14 +340,13 @@ const fullCover = id => (coverUrl(id, true) || "").replace("ab67616d00001e02", "
 const coverFileName = t => `${t.artist} - ${t.track}`.replace(/[\\/:*?"<>|]+/g, " ").replace(/\s+/g, " ").trim().slice(0, 120) + ".jpg";
 
 // The top of a song's details: a record sleeve in the color of the song's mood.
-function songHeadHTML(t, when) {
+function songHeadHTML(t, date) {
   const c = (typeof COVERS !== "undefined" && COVERS[t.id]) || null, big = fullCover(t.id), album = c && c.a;
   const cover = listenCoverHTML(t, big ? `<img id="heroCover" src="${esc(big)}" alt="Album cover" title="Click to listen, or drag to save the cover" draggable="true" data-name="${esc(coverFileName(t))}" onerror="this.remove()">` : "");
   const title = `<h2 class="panel-title${t.track.length > 34 ? " long" : ""}" id="panelTitle">${esc(t.track)}</h2>`;
   return `<div class="song-head" style="--mood:${moodColor(t.mood)};--on-mood:${onMood(t.mood)}">
-    <div class="head-main">${cover}<div class="head-text"><div class="head-mood">${moodFaceHTML(t.mood, 21)}<strong>${t.mood}</strong></div>
-      ${title}<p class="panel-artist">${esc(t.artist)}</p>${album ? `<p class="album-name">${esc(album)}</p>` : ""}</div></div>
-    ${when ? `<div class="head-foot"><span class="date-label">${icon("calendar")}Added</span><span class="date">${when}</span></div>` : ""}</div>`;
+    <div class="head-strip"><div class="head-mood">${moodFaceHTML(t.mood, 21)}<strong>${t.mood}</strong></div>${dateHTML(shortDay(date))}</div>
+    <div class="head-main">${cover}<div class="head-text">${title}<p class="panel-artist">${esc(t.artist)}</p>${album ? `<p class="album-name">${esc(album)}</p>` : ""}</div></div></div>`;
 }
 panelHead.addEventListener("dragstart", e => {
   if (e.target.id !== "heroCover") return;
@@ -360,6 +359,7 @@ function moodPill(mood) {
   return `<span class="pill" style="--mood:${moodColor(mood)};--on-mood:${onMood(mood)}">${moodFaceHTML(mood, 21)}${mood}</span>`;
 }
 const icon = name => `<svg class="icon" aria-hidden="true" width="21" height="21" viewBox="0 0 32 32">${ICONS[name]}</svg>`;
+const shortDay = key => new Date(key + "T00:00:00Z").toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
 const dateHTML = text => `<span class="date">${icon("calendar")}${text}</span>`;
 
 function panelSongRow(s, idx) {
@@ -423,28 +423,26 @@ function buildBreakdownHtml(t) {
   return html;
 }
 
-function openSongDetailPanel(t, contextLabel, extra, nav) {
-  const meta = contextLabel || t.time || "";
-  openPanel(songHeadHTML(t, meta), lyricsButtonHTML() + buildBreakdownHtml(t) + (extra || ""), nav);
+function openSongDetailPanel(t, date, extra, nav) {
+  openPanel(songHeadHTML(t, date), lyricsButtonHTML() + buildBreakdownHtml(t) + (extra || ""), nav);
   lyricsFollow(t);
 }
 const niceDay = key => new Date(key + "T00:00:00Z").toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
 // A song plus everything else added the same day. With a list, Previous and Next walk through it.
 function openTrack(t, list, onShow) {
   if (onShow) onShow(t);
-  const nice = niceDay(t.date);
   const others = (DAILY[t.date] ? DAILY[t.date].songs : []).filter(s => s.track !== t.track || s.artist !== t.artist);
-  openSongDetailPanel(t, nice, others.length
+  openSongDetailPanel(t, t.date, others.length
     ? `<div class="groupbox"><h3 class="groupbox-label">${icon("calendarHeart")}Also added this day</h3>${others.map(panelSongRow).join("")}</div>` : "",
     list ? stepper(list, t, n => openTrack(n, list, onShow)) : null);
-  wireSongRowClicks(panelBody, others, nice, () => openTrack(t, list, onShow), "Back to song");
+  wireSongRowClicks(panelBody, others, t.date, () => openTrack(t, list, onShow), "Back to song");
 }
 
-function wireSongRowClicks(container, songsArray, dayLabel, back, backLabel) {
+function wireSongRowClicks(container, songsArray, date, back, backLabel) {
   container.querySelectorAll(".song-row[data-song-idx]").forEach(el => {
     el.addEventListener("click", () => {
       const s = songsArray[parseInt(el.dataset.songIdx, 10)];
-      openSongDetailPanel(s, dayLabel, "", back ? { back: { label: backLabel || "Back to day", go: back } } : null);
+      openSongDetailPanel(s, date, "", back ? { back: { label: backLabel || "Back to day", go: back } } : null);
     });
   });
 }
@@ -806,7 +804,7 @@ function openDay(key) {
   calGrid.querySelectorAll(".cal-day.current").forEach(b => b.classList.remove("current"));
   const cell = calGrid.querySelector(`[data-day="${key}"]`);
   if (cell) { cell.classList.add("current"); panelReturnFocus = cell; }
-  wireSongRowClicks(panelBody, d.songs, niceDay(key), () => openDay(key));
+  wireSongRowClicks(panelBody, d.songs, key, () => openDay(key));
 }
 
 // =================================================================
@@ -834,15 +832,14 @@ function renderSongs() {
   const pages = Math.max(1, Math.ceil(list.length / PAGE_SIZE));
   songPage = Math.min(songPage, pages - 1);
   const shown = list.slice(songPage * PAGE_SIZE, (songPage + 1) * PAGE_SIZE);
-  const day = t => new Date(t.date + "T00:00:00Z").toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
   songResults.className = songLayout === "grid" ? "song-grid" : "song-list";
   songResults.innerHTML = shown.map((t, i) => songLayout === "grid"
     ? `<button class="song-card" data-i="${i}" title="${esc(t.track)}&#10;${esc(t.artist)}">${coverHTML(t.id, 300)}
         <span class="card-mood">${moodPill(t.mood)}</span>
-        <span class="song-title">${esc(t.track)}</span><span class="song-artist">${esc(t.artist)}</span>${dateHTML(day(t))}</button>`
+        <span class="song-title">${esc(t.track)}</span><span class="song-artist">${esc(t.artist)}</span>${dateHTML(shortDay(t.date))}</button>`
     : `<button class="song-row" data-i="${i}">${coverHTML(t.id, 48)}
         <span class="song-info"><span class="song-title">${esc(t.track)}</span><span class="song-artist">${esc(t.artist)}</span></span>
-        <span class="song-side">${moodPill(t.mood)}${dateHTML(day(t))}</span></button>`
+        <span class="song-side">${moodPill(t.mood)}${dateHTML(shortDay(t.date))}</span></button>`
   ).join("") || `<div class="empty-state">${icon("searchRemove")}<p>No songs match.</p><button class="btn" id="clearSongs">Clear search and mood</button></div>`;
   songResults.querySelectorAll("[data-i]").forEach(el => el.addEventListener("click", () => openTrack(shown[+el.dataset.i], list)));
   const clear = document.getElementById("clearSongs");
