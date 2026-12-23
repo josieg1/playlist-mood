@@ -211,6 +211,21 @@
             <a href="https://musicbrainz.org" target="_blank" rel="noopener">Visit MusicBrainz</a>
           </div>
         </details>
+        <details>
+          <summary><b>LRCLIB</b><span>The words in Show lyrics</span></summary>
+          <div class="weigh-notes">
+            <p>Lyrics load from LRCLIB when you open them, matched by title, artist, album and song length. They aren't stored on this site, and they play no part in a song's mood.</p>
+            <p class="cite">LRCLIB, an open lyrics database kept by its community, free, no key needed</p>
+            <a href="https://lrclib.net" target="_blank" rel="noopener">Visit LRCLIB</a>
+          </div>
+        </details>
+        <details>
+          <summary><b>Apple and Deezer</b><span>Links to each song on Apple Music and Deezer</span></summary>
+          <div class="weigh-notes">
+            <p>Songs are matched by title, artist and length. "All services" opens the song's Songlink page.</p>
+            <p class="cite">Apple's iTunes Search API and Deezer's public API</p>
+          </div>
+        </details>
         <h3>Not used yet</h3>
         <details>
           <summary><b>AcousticBrainz</b><span>Real pitch data, ready to try</span></summary>
@@ -224,7 +239,7 @@
       </div>
     </details>
   </div>
-  <p class="weigh-own">Icons: <a href="https://www.streamlinehq.com/icons/pixel" target="_blank" rel="noopener">Streamline Pixel</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. The dancer was drawn for this page.</p>
+  <p class="weigh-own">Icons: <a href="https://www.streamlinehq.com/icons/pixel" target="_blank" rel="noopener">Streamline Pixel</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. The dancer and most streaming service marks were drawn for this page.</p>
 </div>
 
 </main>
@@ -236,4 +251,17 @@
   <div class="panel-bar"><div id="panelNav"></div><button class="btn panel-close" id="panelClose" aria-label="Close">&times;</button></div>
   <div id="panelHead"></div>
   <div id="panelBody"></div>
+  <div id="lyricsPanel" role="region" aria-labelledby="lyricsTitle">
+    <div class="lyrics-sheet">
+      <div class="panel-bar"><span class="lyrics-name" data-icon="mic">Lyrics</span><button class="btn panel-close" id="lyricsClose" aria-label="Close lyrics">&times;</button></div>
+      <div id="lyricsHead"></div>
+      <div id="lyricsBody" aria-live="polite"></div>
+    </div>
+  </div>
 </div>
+
+<dialog id="listenWindow" aria-labelledby="listenTitle">
+  <div class="panel-bar"><h2 class="lyrics-name" id="listenTitle" data-icon="headphones">Listen on</h2><button class="btn panel-close" id="listenClose" aria-label="Close">&times;</button></div>
+  <p id="listenSong"></p>
+  <div id="listenList"></div>
+</dialog>
