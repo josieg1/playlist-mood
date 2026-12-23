@@ -110,9 +110,9 @@ def place_song(scale, s, stress_axis, key=None, sounds=None):
         return placed
     if key in DARK_KEYS and sounds in ("Cheerful", "Happy", "Exuberance") and s["energy"] < LIVELY and placed["mood"] not in DARK_MOODS:
         placed["mood"] = dark_mood(key, energy(s) > scale[0])
-    # A faint Contentment song that is in a minor key or stressed is Depression, unless it's fast or its key supports Contentment.
-    # Tuned on 2026-12-23 from Josie's verdicts on "A Punch Up at a Wedding" and "A Man Without Love".
-    light = key in KEY_MOODS and key not in DARK_KEYS and KEY_MOODS[key] != "Contentment"
+    # A faint Contentment song that is in a minor key or stressed is Depression, unless it's fast or in a Contentment
+    # or Happy key. Tuned on 2026-12-23 from Josie's verdicts on "A Punch Up at a Wedding", "A Man Without Love" and "Pravda".
+    light = key in KEY_MOODS and key not in DARK_KEYS and KEY_MOODS[key] not in ("Contentment", "Happy")
     gloomy = light and placed["intensity"] < FAINT and not is_fast(s) and (key[1] == 0 or round(stress_axis, 3) >= UNEASY)
     if placed["mood"] == "Contentment" and gloomy:
         placed["mood"] = "Depression"

@@ -40,7 +40,7 @@ const wheelMood = angle => WHEEL_MOODS[(Math.round(angle / 45) + 8) % 8];
 //   stressed  Exuberance with stress of 0.39 or more counts as Energetic
 //   sounds    a song that sounds happy in a dark key, without an energy of 0.80, gets a dark mood
 //   gloomy    Contentment with under 25% strength counts as Depression in a minor key or with a stress of 0.465 or more, unless its
-//             tempo is 125 or more or its key is a dark one or one of Contentment
+//             tempo is 125 or more or its key is a dark one, or one of Contentment or Happy
 //   restless  Happy in a minor key with a tempo of 125 or more counts as Frantic
 //   driving   Exuberance counts as Energetic if it is fast, has a loudness of 0.80 or more and a stress of 0.30 or more, unless its key is one of Exuberance
 //   content   Exuberance in a Contentment key counts as Contentment if it is slow (as below) or has an energy under 0.65
@@ -72,7 +72,7 @@ function movedBy(t) {
   if (scored === mood) return { from, rule: mood === "Calm" ? "faint" : "stressed" };
   if (mood === "Depression" && scored === sounds && t.intensity < FAINT) return { from, rule: "gentle" };
   if (inDarkKey(t) && ["Happy", "Exuberance"].includes(sounds) && t.energy < LIVELY && DARK_MOODS.includes(scored)) return { from, rule: "sounds" };
-  if (mood === "Contentment" && scored === "Depression" && hasKey(t) && !inDarkKey(t) && keyMood(t.key, t.mode) !== "Contentment" && t.intensity < FAINT && beatsPerMinute(t) < FAST) return { from, rule: "gloomy" };
+  if (mood === "Contentment" && scored === "Depression" && hasKey(t) && !inDarkKey(t) && !["Contentment", "Happy"].includes(keyMood(t.key, t.mode)) && t.intensity < FAINT && beatsPerMinute(t) < FAST) return { from, rule: "gloomy" };
   if (mood === "Happy" && scored === "Frantic" && hasKey(t) && !t.mode && beatsPerMinute(t) >= FAST) return { from, rule: "restless" };
   const driving = beatsPerMinute(t) >= FAST && t.norm_loudness >= LOUD && t.stress_axis >= TENSE;
   if (mood === "Exuberance" && scored === "Energetic" && driving && hasKey(t) && keyMood(t.key, t.mode) !== "Exuberance") return { from, rule: "driving" };
