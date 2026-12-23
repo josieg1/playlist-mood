@@ -67,4 +67,5 @@ Credentials are read from the environment (or a local, git-ignored `spotify_cred
 ## Notes
 
 - Spotify's audio-features and artist-genre endpoints are closed to new apps, so missing features came from ReccoBeats and genres from MusicBrainz.
-- Redaction 20 and Red Hat Display, Text and Mono load from Google Fonts. Offline, the headlines fall back to Georgia.
+- Pixel icons in `src/icons.js` are Streamline Pixel (CC BY 4.0), the set the ccatalog.fun design system uses. The dancer is the exception, drawn for this page because the set has none.
+- Redaction 20, Redaction 50 (key letters), and Red Hat Display, Text and Mono load from Google Fonts. Offline, the headlines fall back to Georgia.

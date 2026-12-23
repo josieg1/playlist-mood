@@ -1,22 +1,22 @@
 <header class="topbar">
   <a class="brand" href="#" id="brandLink"><span id="brandFace" aria-hidden="true"></span>Playlist Mood</a>
   <nav class="topnav" aria-label="About this chart">
-    <button id="btnDocsView" class="textlink">Sources</button>
-    <button id="btnWeightsView" class="textlink">How it's weighed</button>
+    <button id="btnDocsView" class="textlink" data-icon="book">Sources</button>
+    <button id="btnWeightsView" class="textlink" data-icon="scale">How it's weighed</button>
   </nav>
 </header>
 
 <div class="layout">
 <section class="rail-moods" aria-label="Filter by mood">
   <div class="groupbox">
-    <h2 class="groupbox-label">Moods</h2>
+    <h2 class="groupbox-label" data-icon="headphones">Moods</h2>
     <div id="moodFilter" class="mood-filter"></div>
   </div>
 </section>
 
 <section class="rail-stats" aria-label="At a glance">
   <div class="groupbox dotted">
-    <h2 class="groupbox-label">At a glance</h2>
+    <h2 class="groupbox-label" data-icon="binoculars">At a glance</h2>
     <div id="stats"></div>
   </div>
 </section>
@@ -28,9 +28,9 @@
 </div>
 
 <div class="choice-group" id="viewSwitch" role="group" aria-label="View">
-  <button id="btnIconView">Timeline</button>
-  <button id="btnCalendarView">Calendar</button>
-  <button id="btnSongsView">Songs</button>
+  <button id="btnIconView" data-icon="clock">Timeline</button>
+  <button id="btnCalendarView" data-icon="calendar">Calendar</button>
+  <button id="btnSongsView" data-icon="vinyl">Songs</button>
 </div>
 
 <!-- ========== TIMELINE VIEW ========== -->
@@ -72,7 +72,7 @@
 <!-- ========== SONGS VIEW ========== -->
 <div id="songsView">
   <div class="controls">
-    <input type="search" id="songSearch" class="field" placeholder="Search songs or artists" aria-label="Search songs or artists">
+    <span class="search" data-icon="search"><input type="search" id="songSearch" class="field" placeholder="Search songs or artists" aria-label="Search songs or artists"></span>
     <label for="songSort">Order
     <select id="songSort" class="metric-select">
       <option value="new" selected>Newest first</option>
@@ -80,7 +80,7 @@
       <option value="intense">Strongest mood first</option>
     </select></label>
     <div class="choice-group small" role="group" aria-label="Layout">
-      <button id="layoutGrid">Grid</button><button id="layoutList">List</button>
+      <button id="layoutGrid" data-icon="pictures">Grid</button><button id="layoutList" data-icon="list">List</button>
     </div>
   </div>
   <div id="songResults"></div>
@@ -272,6 +272,8 @@
     One exception: the axis equalization step (Stress axis divided by its own standard deviation, same for
     Energy, before computing angle) is a statistical correction for unequal variance between the two axes,
     not an editorial choice &mdash; see "How It's Weighed" for details.
+    <br><br>Icons: <a href="https://www.streamlinehq.com/icons/pixel" target="_blank" rel="noopener">Streamline Pixel</a>,
+    <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. The dancer was drawn for this page.
   </div>
 </div>
 
@@ -305,6 +307,12 @@
       (Schubart severity 0.05&ndash;0.95), so the real swing ranges from about 1.3% to 23.75% of the total axis:
     </div>
     <div class="key-range-bar" id="keyRangeBar"></div>
+    <div class="weight-subnote key-moods-note">
+      Each key has the color of the mood its Schubart description fits best. A song's details show its own key in that color. The match is a
+      judgment call made for this page. It only sets the color and never changes a song's score.
+    </div>
+    <div class="key-wheels" id="keyWheels"></div>
+    <dl class="key-moods" id="keyMoods"></dl>
     <div class="weight-limitation-note">
       <strong>Resolved via a new signal:</strong> the blind spot below was real, and neither
       raising the key weight nor Acousticness could fix it. The fix came from a source outside the audio
@@ -409,9 +417,6 @@
 <div id="panelOverlay"></div>
 <div id="sidePanel" role="dialog" aria-modal="true" aria-labelledby="panelTitle" tabindex="-1">
   <div class="panel-bar"><div id="panelNav"></div><button class="btn panel-close" id="panelClose" aria-label="Close">&times;</button></div>
-  <div class="panel-header">
-    <h2 class="panel-title" id="panelTitle"></h2>
-  </div>
-  <div class="panel-meta" id="panelMeta"></div>
+  <div id="panelHead"></div>
   <div id="panelBody"></div>
 </div>
