@@ -1,5 +1,7 @@
 """Assemble the single-file site: src/style.css + src/body.html + data + src/icons.js + src/app.js + src/weighed.js + src/lyrics.js + src/listen.js -> index.html"""
 import json, os, sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import rescore
 root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 rd = lambda p: open(os.path.join(root, p), encoding="utf-8").read()
 d = json.loads(rd("data/mood_data.json"))
@@ -16,6 +18,8 @@ lengths = json.loads(rd("data/track_lengths.json"))
 lookup = {t["id"]: [lengths[t["id"]]] + ([t["artist"].split(";")[0].strip()] if ";" in t["artist"] else []) for t in d["tracks"]}
 for s in songs:
     s["artist"] = artist_text(s["artist"])
+for o in json.loads(rd("data/song_keys.json")):  # keys filled in by hand, for songs whose data came without one
+    rescore.set_key(d, o)
 for o in json.loads(rd("data/mood_overrides.json")):
     hits = [s for s in songs if s["id"] == o["id"]]
     if not hits or o["mood"] not in MOODS:

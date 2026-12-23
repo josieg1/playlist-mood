@@ -36,6 +36,8 @@ Exportify CSVs ──► scripts/pipeline.py ──► scripts/export_data.py �
 
 When the scores get a song wrong, its mood is set by hand, one song at a time, in `data/mood_overrides.json`. The scoring rules and the song's scores don't change, and the page says when a mood was set by hand. Rebuild with `scripts/build_site.py` afterwards.
 
+A song whose data came without a key can be given one in `data/song_keys.json` (`key` counts up from C = 0, `mode` is 1 for major and 0 for minor). The build then redoes that song's scores and mood, and its day's and month's averages, with the pipeline's rules (`scripts/rescore.py`).
+
 ## Album covers
 
 `scripts/fetch_covers_oembed.py` fills in any missing cover from Spotify's public oEmbed endpoint. It needs no key, and it only asks for songs that don't have a cover yet.

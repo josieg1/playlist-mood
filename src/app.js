@@ -201,8 +201,8 @@ const FACE_LINES = Object.fromEntries(MOOD_ORDER.map(m => {
 const FACE_TILE = "M3 0h15v1h2v2h1v15h-1v2h-2v1h-15v-1h-2v-2h-1v-15h1v-2h2z";
 const FACE_EDGE = "M3 0h15v1h-15zM3 20h15v1h-15zM0 3h1v15h-1zM20 3h1v15h-1zM1 1h2v1h-1v1h-1zM18 1h2v2h-1v-1h-1zM1 18h1v1h1v1h-2zM19 18h1v2h-2v-1h1z";
 function moodFaceShapes(mood, size) {
-  return `<g transform="scale(${size / 21})"><path class="face-tile" fill="${MOOD_META[mood].color}" d="${FACE_TILE}"/>
-    <path class="face-edge" d="${FACE_EDGE}"/><path class="face-lines" fill="${onMood(mood)}" d="${FACE_LINES[mood]}"/></g>`;
+  return `<g transform="scale(${size / 21})" style="--face:${moodColor(mood)};--on-face:${onMood(mood)}"><path class="face-tile" d="${FACE_TILE}"/>
+    <path class="face-edge" d="${FACE_EDGE}"/><path class="face-lines" d="${FACE_LINES[mood]}"/></g>`;
 }
 function moodFaceGroup(mood, size) {
   const g = document.createElementNS(svgNS, "g");
@@ -306,7 +306,9 @@ function closePanel() {
   closeLyrics();
   sidePanel.classList.remove("open");
   panelOverlay.classList.remove("open");
+  opened = null;
   if (panelReturnFocus && panelReturnFocus.isConnected) panelReturnFocus.focus({ preventScroll: true });
+  if (document.activeElement === svg) drawPick(); else pick(null);
 }
 document.getElementById("panelClose").addEventListener("click", closePanel);
 panelOverlay.addEventListener("click", closePanel);
@@ -480,6 +482,7 @@ let spanDays = window.innerWidth <= 900 ? 30 : 90; // days on screen; Infinity s
 let viewStart = 0;
 let spikeMetric = "research_valence";
 let picked = null;  // song under the pointer or keyboard cursor
+let opened = null;  // song opened from the timeline, while its details show
 let points = [];    // what is on screen now: { t, x, y }
 const METRIC_LABELS = {
   research_valence: "research valence",
@@ -569,7 +572,7 @@ function renderIconChart() {
   renderStrip();
 }
 
-// The picked song: full-strength stem, large face with a white edge, always on top.
+// The picked song: full-strength stem, large face, always on top. It fills with color once the song is open.
 function drawPick() {
   const layer = document.getElementById("pickLayer");
   const p = picked && points.find(q => q.t === picked);
@@ -578,7 +581,7 @@ function drawPick() {
   const s = 42, y = Math.max(s / 2 + 3, p.y);
   layer.innerHTML = `<line x1="${p.x}" x2="${p.x}" y1="${M.top + plotHeight}" y2="${p.y}" stroke="#f5f5f5" stroke-width="2"/>`;
   const g = moodFaceGroup(p.t.mood, s);
-  g.setAttribute("class", "picked-face");
+  if (p.t === opened) g.setAttribute("class", "face-on");
   g.setAttribute("shape-rendering", "crispEdges");
   g.setAttribute("transform", `translate(${Math.round(p.x - s / 2)},${Math.round(y - s / 2)})`);
   layer.appendChild(g);
@@ -627,7 +630,7 @@ svg.addEventListener("pointermove", e => {
   svg.style.cursor = t ? "pointer" : "";
   if (t) showTooltip(e, songTip(t)); else hideTooltip();
 });
-svg.addEventListener("pointerleave", () => { if (!drag && document.activeElement !== svg) pick(null); hideTooltip(); });
+svg.addEventListener("pointerleave", () => { if (!drag && document.activeElement !== svg) pick(opened); hideTooltip(); });
 chartWrap.addEventListener("wheel", e => { // sideways scroll pans; vertical scroll still moves the page
   const dx = e.shiftKey && !e.deltaX ? e.deltaY : e.deltaX;
   if (Math.abs(dx) <= Math.abs(e.shiftKey ? 0 : e.deltaY)) return;
@@ -643,7 +646,7 @@ function showSong(t) { // bring a song into the window if it is outside it
   picked = t;
   renderIconChart();
 }
-function openFromTimeline(t) { openTrack(t, SONGS.filter(inFilter), showSong); }
+function openFromTimeline(t) { openTrack(t, SONGS.filter(inFilter), n => { opened = n; showSong(n); }); }
 svg.addEventListener("keydown", e => {
   if (e.key === "Enter" && picked) { e.preventDefault(); hideTooltip(); openFromTimeline(picked); return; }
   const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
