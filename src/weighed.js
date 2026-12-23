@@ -33,9 +33,16 @@ const wheelPoint = (energy, stress) => {
 };
 const wheelMood = angle => WHEEL_MOODS[(Math.round(angle / 45) + 8) % 8];
 
-// A song that comes out Happy with under 25% strength counts as Calm, as in scripts/pipeline.py.
-const FAINT = .25;
-const isFaintHappy = t => (t.scored_mood || t.mood) === "Calm" && t.intensity < FAINT && wheelMood(wheelPoint(t.energy_axis, t.stress_axis).angle) === "Happy";
+// Two rules move songs to a neighboring mood, as in scripts/pipeline.py: Happy with under 25% strength
+// counts as Calm, and Exuberance with stress of 0.405 or more counts as Energetic.
+const FAINT = .25, STRESSED = .405;
+// The slice a song landed in before one of those rules moved it, or null.
+function movedFrom(t) {
+  const scored = t.scored_mood || t.mood, landed = wheelMood(wheelPoint(t.energy_axis, t.stress_axis).angle);
+  if (scored === "Calm" && landed === "Happy" && t.intensity < FAINT) return landed;
+  if (scored === "Energetic" && landed === "Exuberance" && t.stress_axis >= STRESSED) return landed;
+  return null;
+}
 
 // Hundredths for each part that add up to the rounded total, as on a receipt.
 function roundedParts(values, total) {
@@ -91,7 +98,12 @@ function weighedReason(t) {
   const both = energy === stress ? `Both energy and stress are ${energy}` : `${energy[0].toUpperCase()}${energy.slice(1)} energy and ${stress} stress`;
   if (t.scored_mood && t.scored_mood !== t.mood) return `The numbers say ${scored}. Its mood was changed to ${t.mood} by hand, and the scores stay as calculated.`;
   const first = energy === "middling" && stress === "middling" ? `Energy and stress are both near the middle, leaning toward ${scored}.` : energy === stress ? `${both}, which points to ${scored}.` : `${both} point to ${scored}.`;
-  if (isFaintHappy(t)) return `${energy === "middling" && stress === "middling" ? "Energy and stress are both near the middle, leaning toward Happy" : `${both}, which points to Happy`}, but at only ${Math.round(t.intensity * 100)}% strength. A Happy this faint counts as Calm.`;
+  const from = movedFrom(t);
+  if (from) {
+    const leads = energy === "middling" && stress === "middling" ? `Energy and stress are both near the middle, leaning toward ${from}` : `${both}, which points to ${from}`;
+    return from === "Happy" ? `${leads}, but at only ${Math.round(t.intensity * 100)}% strength. A Happy this faint counts as Calm.`
+      : `Its energy and stress lean toward Exuberance, but a stress of ${t.stress_axis.toFixed(2)} is high for that mood, so it counts as Energetic.`;
+  }
   if (t.genre_flag) {
     const without = wheelMood(wheelPoint(t.energy_axis, .75 * (1 - t.valence) + .25 * t.key_severity).angle);
     return without === scored ? first : `${first} Its genre tags made the difference: without them it would be ${without}.`;
@@ -126,7 +138,7 @@ const WHEEL_RADIUS = 43, WHEEL_FULL = 19; // in cells: the wheel's edge, and how
 const WHEEL_SLICES = WHEEL_MOODS.map((mood, i) => ({ mood, d: pixelPath(WHEEL_RADIUS, (x, y) => Math.hypot(x, y) < WHEEL_RADIUS && cellSlice(x, y, 8) === i) }));
 
 function moodWheelHTML(t) {
-  const c = 236, scored = isFaintHappy(t) ? "Happy" : t.scored_mood || t.mood;
+  const c = 236, from = movedFrom(t), scored = from || t.scored_mood || t.mood;
   const slices = WHEEL_SLICES.map(s => `<path d="${s.d}" fill="${moodColor(s.mood)}"${s.mood === t.mood ? "" : ` fill-opacity=".2"`}/>`).join("");
   // The song's mood is named beside its title, so faces only show their name on hover.
   const faces = WHEEL_MOODS.map((m, i) => {
@@ -138,7 +150,7 @@ function moodWheelHTML(t) {
   const off = ((wheelPoint(t.energy_axis, t.stress_axis).angle - middle + 540) % 360) - 180;
   const angle = (middle + Math.max(-22, Math.min(22, off))) * Math.PI / 180, dist = WHEEL_FULL * t.intensity;
   const x = Math.round(Math.cos(angle) * dist) * CELL, y = Math.round(-Math.sin(angle) * dist) * CELL;
-  return `<svg class="mood-wheel" viewBox="0 0 472 412" shape-rendering="crispEdges" role="img" aria-label="Mood wheel. ${esc(t.track)} lands in ${scored}, at ${Math.round(t.intensity * 100)}% strength${isFaintHappy(t) ? ", so it counts as Calm" : ""}.">
+  return `<svg class="mood-wheel" viewBox="0 0 472 412" shape-rendering="crispEdges" role="img" aria-label="Mood wheel. ${esc(t.track)} lands in ${scored}, at ${Math.round(t.intensity * 100)}% strength${from ? `, but counts as ${t.scored_mood || t.mood}` : ""}.">
     <g transform="translate(${c},204)">${slices}${faces}
     <rect x="${x - 14}" y="${y - 14}" width="28" height="28" fill="#000"/><rect class="wheel-dot" x="${x - 10}" y="${y - 10}" width="20" height="20"/>
     <g class="wheel-axes" text-anchor="middle"><text y="-184">High energy</text><text y="194">Low energy</text>

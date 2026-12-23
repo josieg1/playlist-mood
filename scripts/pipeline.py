@@ -114,6 +114,9 @@ def run_pipeline(csv_files):
     # A faint Happy is a weak guess: those songs sit near the middle and sound closer to Calm.
     # Josie asked for this on 2026-12-22. Keep the limit in step with rescore.py and src/weighed.js.
     full.loc[(full["mood"] == "Happy") & (full["intensity"] < 0.25), "mood"] = "Calm"
+    # Exuberance averages 0.27 stress and Energetic 0.49, so a stressed Exuberance song counts as Energetic.
+    # Josie chose this on 2026-12-23. Same places to keep in step.
+    full.loc[(full["mood"] == "Exuberance") & (full["stress_axis"].round(3) >= 0.405), "mood"] = "Energetic"
     # The weaker the mood, the closer research valence sits to the middle.
     full["research_valence"] = (0.5 + (ang.apply(research_valence) - 0.5) * np.minimum(r/2.6, 1.0)).round(3)
     full["energy_axis"] = full["energy_axis"].round(3)
