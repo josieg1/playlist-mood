@@ -52,6 +52,7 @@ KEY_MOODS = {  # (key, mode): the mood each key is colored on the page; same as 
     (6,0):"Anxious/Sad", (6,1):"Happy", (7,0):"Anxious/Sad", (7,1):"Contentment", (8,0):"Frantic", (8,1):"Depression",
     (9,0):"Calm", (9,1):"Happy", (10,0):"Depression", (10,1):"Happy", (11,0):"Calm", (11,1):"Frantic",
 }
+FAST, LIVELY = 124.5, 0.80  # an Energetic song needs this tempo or this much energy; same as in rescore.py
 MILD = 0.35  # an Energetic song with less strength than this counts as its key's mood; same as in rescore.py
 CHEERFUL, CHEERFUL_MINOR, DARK_STRESS = 0.75, 0.60, 0.70
 ENERGY_SHARE = 0.10  # how much of a song's energy above or below the middle is added to its stress
@@ -140,6 +141,11 @@ def run_pipeline(csv_files):
         # Josie asked for this on 2026-12-23. Same places again.
         key_decides = (mood == "Energetic") & (strength < MILD) & key_mood.notna() & ~middle_ground
         mood = mood.mask(key_decides, key_mood.replace("Happy", "Calm"))
+        # An Energetic song with neither a fast tempo nor high energy counts as its key's mood, or keeps its stress
+        # and loses the energy when that key is a bright one. Josie asked for this on 2026-12-23. Same places again.
+        slow = (mood == "Energetic") & (full["Tempo"] < FAST) & (full["Energy"] < LIVELY) & key_mood.notna() & ~middle_ground
+        bright = key_mood.isin(["Happy", "Exuberance", "Energetic"])
+        mood = mood.mask(slow, key_mood.mask(bright, (stress < 0.5).map({True: "Calm", False: "Depression"})))
         return ang, r, mood
 
     stress = base.where(~middle_ground, ((base + DARK_STRESS) / 2).round(3))
