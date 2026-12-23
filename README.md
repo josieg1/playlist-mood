@@ -36,6 +36,7 @@ Exportify CSVs ──► scripts/pipeline.py ──► scripts/export_data.py �
 - A song that comes out Exuberance with a stress of 0.39 or more counts as Energetic.
 - A song that comes out Energetic with an intensity under 0.35 counts as its key's mood, or as Calm if its key is colored Happy. Songs that got a middle ground are left out.
 - A song that comes out Energetic with a tempo under 125 and an energy under 0.80 counts as its key's mood. If the key is colored Happy, Exuberance or Energetic, it counts as Calm with a stress under 0.5 and Depression otherwise. Songs that got a middle ground are left out here too.
+- A song that comes out Happy or Exuberance in a key colored Frantic, Anxious/Sad or Depression counts as its key's mood, unless its energy is 0.80 or more.
 - The *How it's weighed* page inside the app (`src/weighed.js`) shows these sums for any song, and documents every constant and source (Thayer, Schubart's key characteristics, ReccoBeats, MusicBrainz).
 
 ## Correcting a mood
