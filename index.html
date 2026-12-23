@@ -64,7 +64,7 @@ svg { display: block; }
 /* ---------- top bar ---------- */
 .topbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 64px; padding: 8px 24px; border-bottom: 1px dashed var(--ink); }
 .brand { display: flex; align-items: center; gap: 12px; min-height: var(--target); font-family: var(--font-display); font-weight: 700; font-size: 26px; line-height: 1; text-decoration: none; white-space: nowrap; }
-.topnav { display: flex; gap: 8px; }
+.topnav { display: flex; padding-left: 12px; border-left: 1px dotted var(--rule-strong); }
 .textlink { display: inline-flex; align-items: center; min-height: var(--target); padding: 0 1ch; font-family: var(--font-sans); font-weight: 500; white-space: nowrap; }
 .textlink .icon { order: -1; margin-right: 4px; }
 .textlink::before { order: -2; content: "["; visibility: hidden; margin-right: .5ch; }
@@ -77,9 +77,10 @@ svg { display: block; }
 .rail-moods { grid-area: 1 / 1; }
 .rail-stats { grid-area: 2 / 1; }
 main { grid-area: 1 / 2 / 3 / 3; min-width: 0; }
-.view-head { min-height: 104px; margin-bottom: 16px; }
-.view-head h1 { display: flex; align-items: center; gap: 16px; font-family: var(--font-display); font-weight: 700; font-size: clamp(38px, 5vw, 64px); line-height: 1.1; letter-spacing: -.01em; }
-.view-sub { font-family: var(--font-mono); font-size: 13px; color: var(--muted-ink); margin-top: 6px; }
+.view-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; margin: 8px 0 16px; }
+.view-head h1 { display: flex; align-items: center; gap: 14px; font-family: var(--font-display); font-weight: 700; font-size: 44px; line-height: 48px; letter-spacing: -.01em; }
+.head-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; min-height: var(--target); }
+.head-tools[hidden] { display: none; }
 
 /* ---------- group box ---------- */
 .groupbox { position: relative; border: 1px solid var(--ink); padding: 16px 8px 8px; margin: 8px 0 24px; }
@@ -102,40 +103,46 @@ main { grid-area: 1 / 2 / 3 / 3; min-width: 0; }
 .mood-filter button[data-mood]:not([data-mood=""])[aria-pressed="true"] .mono { color: var(--on-mood); }
 
 /* ---------- controls ---------- */
-.choice-group { display: inline-flex; border: 1px solid var(--ink); margin-bottom: 16px; }
-.choice-group button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: max(38px, var(--target)); padding: 0 18px; font-family: var(--font-sans); font-weight: 500; }
+.choice-group { display: inline-flex; border: 1px solid var(--ink); }
+.choice-group button, #viewSwitch button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: calc(var(--target) - 2px); padding: 0 12px; font-family: var(--font-sans); font-size: 14px; font-weight: 500; }
 .choice-group button + button { border-left: 1px solid var(--ink); }
 .choice-group button:hover { background: var(--secondary); }
-.choice-group button[aria-pressed="true"] { background: var(--ink); color: var(--paper); font-weight: 700; }
-.choice-group.small { margin: 0; }
-#songsView .choice-group.small { margin-left: auto; }
-.choice-group.small button { min-height: calc(var(--target) - 2px); padding: 0 12px; }
-.controls { display: flex; align-items: center; gap: 12px 20px; margin-bottom: 12px; flex-wrap: wrap; font-family: var(--font-sans); font-weight: 500; font-size: 13px; }
-.controls label { display: flex; align-items: center; gap: 8px; min-height: var(--target); }
-.controls .check { cursor: pointer; }
+.choice-group.plain { gap: 2px; border: 0; }
+.choice-group.plain button { min-height: var(--target); padding: 0 9px; border: 0; }
+#viewSwitch { display: flex; gap: 4px; margin-left: auto; }
+#viewSwitch button { min-height: max(40px, var(--target)); padding: 0 14px; }
+:is(#viewSwitch, .choice-group.plain) button:hover { background: none; box-shadow: inset 0 0 0 1px var(--ink); }
+:is(#viewSwitch, .choice-group) button[aria-pressed="true"] { background: var(--ink); color: var(--paper); font-weight: 700; }
+:is(.head-tools, .chart-bar) label { display: flex; align-items: center; gap: 6px; min-height: var(--target); font-family: var(--font-sans); font-size: 14px; font-weight: 500; }
+.check { cursor: pointer; }
 .btn { display: inline-flex; align-items: center; justify-content: center; min-height: var(--target); min-width: var(--target); padding: 0 12px; border: 1px solid var(--ink); clip-path: var(--notch); background: var(--paper); color: var(--ink); font-family: var(--font-sans); font-weight: 500; font-size: 13px; text-decoration: none; white-space: nowrap; }
 .btn:hover { background: var(--ink); color: var(--paper); }
 .btn:active { box-shadow: inset 0 0 0 2px var(--ink), inset 0 0 0 4px var(--paper); }
 .btn:disabled { border-style: dashed; border-color: var(--rule-strong); background: var(--paper); color: var(--muted-ink); cursor: default; box-shadow: none; }
 .btn.primary { background: var(--ink); color: var(--paper); box-shadow: inset 0 0 0 1px var(--ink), inset 0 0 0 2px var(--paper); }
 .btn.primary:hover { background: var(--paper); color: var(--ink); }
-.metric-select, .field { height: var(--target); border: 1px solid var(--ink); border-radius: 0; background: var(--paper); color: var(--ink); padding: 0 8px; font-family: var(--font-text); font-size: 14px; }
-.field { width: 280px; max-width: 100%; appearance: none; }
+.field { height: var(--target); border: 1px solid var(--ink); border-radius: 0; background: var(--paper); color: var(--ink); padding: 0 8px; font-family: var(--font-text); font-size: 14px; width: 260px; max-width: 100%; appearance: none; }
 .search { position: relative; display: inline-flex; align-items: center; }
 .search .icon { position: absolute; left: 8px; pointer-events: none; }
 .search .field { padding-left: 38px; }
+/* A menu reads as text on a dotted line until it is pointed at. */
+.metric-select { height: 26px; padding: 0 2px; border: 0; border-bottom: 1px dotted var(--rule-strong); border-radius: 0; background: var(--paper); color: var(--ink); font-family: var(--font-sans); font-size: 14px; font-weight: 700; }
+.metric-select:hover { background: var(--ink); color: var(--paper); }
 .field::placeholder { color: var(--muted-ink); opacity: 1; }
-@media (pointer: coarse) { .metric-select, .field { font-size: 16px; } }
+@media (pointer: coarse) { .field { font-size: 16px; } .metric-select { height: 40px; font-size: 16px; } }
 input[type="checkbox"] { appearance: none; flex: 0 0 auto; width: 16px; height: 16px; margin: 0; border: 1px solid var(--ink); }
 input[type="checkbox"]:checked { background: linear-gradient(45deg, transparent 46%, var(--ink) 46% 54%, transparent 54%), linear-gradient(-45deg, transparent 46%, var(--ink) 46% 54%, transparent 54%); }
-.hint { margin-top: 10px; }
 
 /* ---------- timeline ---------- */
-.range-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
-.range-bar p { text-align: center; font-family: var(--font-sans); font-size: 16px; }
-.range-bar .mono { margin-left: 8px; white-space: nowrap; }
-.range-bar .btn { white-space: pre; }
-.chart-wrap { border: 1px solid var(--rule-strong); overflow: hidden; }
+.range-bar { gap: 10px; }
+.range-bar p { font-family: var(--font-sans); font-size: 15px; white-space: nowrap; }
+.range-bar .mono { margin-left: 6px; }
+.range-bar .btn { width: var(--target); padding: 0; }
+.chart-bar, .strip-bar { display: flex; align-items: center; justify-content: space-between; gap: 4px 16px; }
+.chart-bar { padding: 6px 12px; border: 1px solid var(--rule-strong); border-bottom: 0; }
+.avg-key { fill: var(--ink); }
+.strip-bar { margin-top: 10px; }
+.chart-wrap { border: 1px solid var(--rule-strong); border-top: 0; overflow: hidden; }
 #chart { touch-action: pan-y; user-select: none; -webkit-user-select: none; cursor: grab; }
 #chart.dragging { cursor: grabbing !important; }
 .month-avg-line { fill: none; stroke: var(--ink); stroke-width: 2; }
@@ -303,11 +310,9 @@ input[type="checkbox"]:checked { background: linear-gradient(45deg, transparent 
 
 /* ---------- how it's weighed ---------- */
 #weighedView { display: none; }
-#btnBack, .weighing #btnWeighedView, .weighing .rail-moods, .weighing .rail-stats, .weighing #viewSwitch { display: none; }
-.weighing #btnBack { display: inline-flex; }
+.weighing .rail-moods, .weighing .rail-stats { display: none; }
 .weighing .layout { display: block; max-width: 1232px; }
-.weighing .view-head { min-height: 0; margin-bottom: 8px; }
-.weighing .view-sub { display: none; }
+.weighing .view-head { margin-bottom: 8px; }
 .weighed-lede { font-size: 20px; line-height: 32px; }
 .weigh-pick { display: flex; align-items: center; justify-content: space-between; gap: 16px 32px; margin: 20px 0 32px; }
 #weighCovers { display: flex; gap: 12px; min-width: 0; padding: 4px; overflow-x: auto; scrollbar-width: none; }
@@ -392,8 +397,7 @@ code { background: var(--secondary); padding: 1px 6px; font-family: var(--font-m
 
 /* ---------- calendar ---------- */
 #calendarView, #songsView { display: none; }
-#calendarView .hint { margin: 0; }
-#calGrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(292px, 1fr)); gap: 32px; margin-top: 24px; }
+#calGrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(292px, 1fr)); gap: 32px; }
 .cal-month header { display: flex; align-items: baseline; justify-content: space-between; border-bottom: 1px solid var(--ink); margin-bottom: 8px; }
 .cal-month h2 { font-family: var(--font-sans); font-size: 18px; font-weight: 700; }
 .cal-month .textlink { font-family: var(--font-mono); font-size: 12px; color: var(--muted-ink); }
@@ -409,7 +413,8 @@ button.cal-day:hover .face, .cal-day.current .face { filter: none; }
 
 /* ---------- small screens ---------- */
 @media (max-width: 900px) {
-  .topbar { padding: 8px 16px; }
+  .topbar { flex-wrap: wrap; row-gap: 4px; padding: 8px 16px; }
+  .topnav { padding: 0; border: 0; }
   .brand .face { width: 21px; height: 21px; }
   .layout { display: flex; flex-direction: column; padding: 20px 16px 48px; }
   .rail-stats { order: 3; margin-top: 32px; }
@@ -417,9 +422,20 @@ button.cal-day:hover .face, .cal-day.current .face { filter: none; }
   .mood-filter button { flex-direction: column; justify-content: center; gap: 4px; min-height: 76px; padding: 8px 0; border: 0; font-size: 12px; text-align: center; }
   .mood-filter .mono { margin: 0; font-size: 12px; line-height: 1; }
   .mood-filter button[data-mood=""] { grid-column: 1 / -1; flex-direction: row; justify-content: space-between; min-height: 48px; padding: 0 8px; font-size: 14px; border-bottom: 1px dotted var(--rule-strong); }
-  .view-head { min-height: 0; }
+  .rail-moods .groupbox { margin-bottom: 16px; }
+  .view-head { margin: 0 0 10px; }
+  .view-head h1 { font-size: 34px; line-height: 40px; }
+  .head-tools { gap: 10px 16px; width: 100%; justify-content: space-between; }
+  #songCount { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .head-tools .choice-group button { padding: 0 9px; }
+  .head-tools .metric-select { width: 136px; }
+  .head-tools[data-view="calendar"] { flex-wrap: nowrap; }
+  .chart-bar { gap: 4px 8px; padding: 0 8px; }
+  .chart-bar label { font-size: 13px; white-space: nowrap; }
+  .chart-bar .metric-select { width: 158px; }
+  .chart-bar .avg-key, .strip-bar .hint { display: none; }
   .topnav .icon { display: none; }
-  #viewSwitch { display: flex; }
+  #viewSwitch { order: 3; width: 100%; margin: 0; }
   #viewSwitch button { flex: 1; gap: 6px; padding: 0 8px; text-align: center; }
   .field { width: 100%; }
   .song-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px 16px; }
@@ -428,24 +444,26 @@ button.cal-day:hover .face, .cal-day.current .face { filter: none; }
   #lyricsPanel { width: 100vw; }
   .lyrics-sheet { padding: 16px 16px 56px; border-left: 0; }
   .panel-bar { top: -16px; margin: -16px -16px 16px; padding: 8px 16px; }
-  .range-bar .btn span { display: none; }
-  .range-bar .mono { display: block; margin: 0; }
   #spanSwitch { display: flex; width: 100%; }
   #spanSwitch button { flex: 1; padding: 0 4px; text-align: center; }
   #calGrid { grid-template-columns: 1fr; }
   .cal-day { height: 56px; }
 }
 @media (max-width: 420px) { .brand { font-size: 21px; gap: 8px; } .topnav { gap: 8px; } .textlink { padding: 0 2px; font-size: 13px; } .textlink::before, .textlink::after { content: none; } }
-@media (max-width: 380px) { .topbar { gap: 8px; } .brand { font-size: 19px; } .topnav { gap: 4px; } #viewSwitch button { padding: 0 4px; gap: 4px; } }
+@media (max-width: 380px) { .topbar { gap: 8px; } .brand { font-size: 19px; } .topnav { gap: 4px; } #viewSwitch button { padding: 0 4px; gap: 4px; } .range-bar { flex-wrap: nowrap; gap: 4px; } .range-bar p { font-size: 14px; } .range-bar .mono { display: none; } .chart-bar { flex-wrap: wrap; } }
 
 </style>
 </head>
 <body>
 <header class="topbar">
   <a class="brand" href="#" id="brandLink"><span id="brandFace" aria-hidden="true"></span>Playlist Mood</a>
+  <div id="viewSwitch" role="group" aria-label="View">
+    <button id="btnIconView" data-icon="clock">Timeline</button>
+    <button id="btnCalendarView" data-icon="calendar">Calendar</button>
+    <button id="btnSongsView" data-icon="vinyl">Songs</button>
+  </div>
   <nav class="topnav" aria-label="About this chart">
     <button id="btnWeighedView" class="textlink" data-icon="scale">How it's weighed</button>
-    <button id="btnBack" class="textlink">Back to the playlist</button>
   </nav>
 </header>
 
@@ -465,67 +483,64 @@ button.cal-day:hover .face, .cal-day.current .face { filter: none; }
 </section>
 
 <main>
+<!-- The heading, with the one thing each view needs beside it. -->
 <div class="view-head">
   <h1 id="viewTitle"></h1>
-  <p id="viewSub" class="view-sub" aria-live="polite"></p>
-</div>
-
-<div class="choice-group" id="viewSwitch" role="group" aria-label="View">
-  <button id="btnIconView" data-icon="clock">Timeline</button>
-  <button id="btnCalendarView" data-icon="calendar">Calendar</button>
-  <button id="btnSongsView" data-icon="vinyl">Songs</button>
-</div>
-
-<!-- ========== TIMELINE VIEW ========== -->
-<div id="iconView">
-  <div class="controls">
-    <div class="choice-group small" id="spanSwitch" role="group" aria-label="Dates on screen">
-      <button data-span="30">Month</button><button data-span="90">3 months</button><button data-span="180">6 months</button><button data-span="">All</button>
-    </div>
-    <label for="metricSelect">Height
-    <select id="metricSelect" class="metric-select">
-      <option value="research_valence" selected>Research valence</option>
-      <option value="valence">Spotify valence</option>
-      <option value="happiness_score">Happiness score</option>
-    </select></label>
-    <label class="check"><input type="checkbox" id="toggleAvg" checked> Monthly average</label>
-  </div>
-  <div class="range-bar">
-    <button class="btn" id="rangeBack" aria-label="Earlier">&larr;<span> Earlier</span></button>
+  <div class="head-tools range-bar" data-view="icon">
+    <button class="btn" id="rangeBack" aria-label="Earlier">&larr;</button>
     <p><strong id="rangeText"></strong> <span class="mono" id="rangeCount"></span></p>
-    <button class="btn" id="rangeOn" aria-label="Later"><span>Later </span>&rarr;</button>
+    <button class="btn" id="rangeOn" aria-label="Later">&rarr;</button>
   </div>
-  <div class="chart-wrap">
-    <svg id="chart" tabindex="0" role="application" aria-label="Songs by date added and mood score. Left and right arrows move between songs, Enter opens one."></svg>
-  </div>
-  <div class="overview-wrap"><svg id="overview" aria-hidden="true"></svg></div>
-  <p class="hint">Drag the frame to any date. Pick a song to open it.</p>
-  <p id="chartStatus" class="sr-only" aria-live="polite"></p>
-</div>
-
-<!-- ========== CALENDAR VIEW ========== -->
-<div id="calendarView">
-  <div class="controls">
-    <div class="choice-group small" id="yearSwitch" role="group" aria-label="Year"></div>
+  <div class="head-tools" data-view="calendar">
     <span class="hint">Each face is that day's average mood.</span>
+    <div class="choice-group plain" id="yearSwitch" role="group" aria-label="Year"></div>
   </div>
-  <div id="calGrid"></div>
-</div>
-
-<!-- ========== SONGS VIEW ========== -->
-<div id="songsView">
-  <div class="controls">
+  <div class="head-tools" data-view="songs">
+    <span class="mono" id="songCount" aria-live="polite"></span>
     <span class="search" data-icon="search"><input type="search" id="songSearch" class="field" placeholder="Search songs or artists" aria-label="Search songs or artists"></span>
-    <label for="songSort">Order
+    <label>Order
     <select id="songSort" class="metric-select">
       <option value="new" selected>Newest first</option>
       <option value="old">Oldest first</option>
       <option value="intense">Strongest mood first</option>
     </select></label>
-    <div class="choice-group small" role="group" aria-label="Layout">
+    <div class="choice-group" role="group" aria-label="Layout">
       <button id="layoutGrid" data-icon="pictures">Grid</button><button id="layoutList" data-icon="list">List</button>
     </div>
   </div>
+</div>
+
+<!-- ========== TIMELINE VIEW ========== -->
+<div id="iconView">
+  <div class="chart-bar">
+    <label>Height
+    <select id="metricSelect" class="metric-select">
+      <option value="research_valence" selected>Research valence</option>
+      <option value="valence">Spotify valence</option>
+      <option value="happiness_score">Happiness score</option>
+    </select></label>
+    <label class="check"><input type="checkbox" id="toggleAvg" checked><svg class="avg-key" width="34" height="10" aria-hidden="true"><path d="M0 4h34v2H0zM13 1h8v8h-8z"/></svg>Monthly average</label>
+  </div>
+  <div class="chart-wrap">
+    <svg id="chart" tabindex="0" role="application" aria-label="Songs by date added and mood score. Left and right arrows move between songs, Enter opens one."></svg>
+  </div>
+  <div class="overview-wrap"><svg id="overview" aria-hidden="true"></svg></div>
+  <div class="strip-bar">
+    <p class="hint">Drag the frame to any date. Pick a song to open it.</p>
+    <div class="choice-group plain" id="spanSwitch" role="group" aria-label="Dates on screen">
+      <button data-span="30">Month</button><button data-span="90">3 months</button><button data-span="180">6 months</button><button data-span="">All</button>
+    </div>
+  </div>
+  <p id="chartStatus" class="sr-only" aria-live="polite"></p>
+</div>
+
+<!-- ========== CALENDAR VIEW ========== -->
+<div id="calendarView">
+  <div id="calGrid"></div>
+</div>
+
+<!-- ========== SONGS VIEW ========== -->
+<div id="songsView">
   <div id="songResults"></div>
   <div class="pager" id="songPager"></div>
 </div>
@@ -1234,7 +1249,7 @@ Object.entries(byDay).forEach(([key, list]) => {
 const SONGS = [...TRACKS].sort((a, b) => songTime.get(a) - songTime.get(b));
 
 const M = { left: 44, right: 14, top: 26, bottom: 34 };
-const plotHeight = Math.round(Math.max(260, Math.min(460, window.innerHeight - 520)));
+const plotHeight = Math.round(Math.max(260, Math.min(620, window.innerHeight - 440)));
 let spanDays = window.innerWidth <= 900 ? 30 : 90; // days on screen; Infinity shows everything
 let viewStart = 0;
 let spikeMetric = "research_valence";
@@ -1320,8 +1335,9 @@ function renderIconChart() {
   if (face > 5) MOOD_ORDER.forEach((m, i) => { const g = moodFaceGroup(m, face); g.id = "face-" + i; g.setAttribute("shape-rendering", "crispEdges"); svg.querySelector("defs").appendChild(g); });
   drawPick();
 
-  document.getElementById("rangeText").textContent =
-    `${fmtDay(viewStart, { month: "short", day: "numeric", year: "numeric" })} – ${fmtDay(end - 1, { month: "short", day: "numeric", year: "numeric" })}`;
+  const year = ms => fmtDay(ms, { year: "numeric" }), shortDay = { month: "short", day: "numeric" }, fullDay = { ...shortDay, year: "numeric" };
+  document.getElementById("rangeText").textContent = // the year once, unless the dates cross into another
+    `${fmtDay(viewStart, year(viewStart) === year(end - 1) ? shortDay : fullDay)} – ${fmtDay(end - 1, fullDay)}`;
   document.getElementById("rangeCount").textContent = plural(onScreen, "song");
   document.getElementById("rangeBack").disabled = viewStart <= firstDay;
   document.getElementById("rangeOn").disabled = end >= lastDay;
@@ -1610,14 +1626,14 @@ function renderSongs() {
     ? `<button class="btn" id="prevPage" ${songPage === 0 ? "disabled" : ""}>Previous</button>
        <span class="mono">Page ${songPage + 1} of ${pages}</span>
        <button class="btn" id="nextPage" ${songPage === pages - 1 ? "disabled" : ""}>Next</button>` : "";
-  const go = step => { songPage += step; renderSongs(); document.getElementById("viewSwitch").scrollIntoView(); };
+  const go = step => { songPage += step; renderSongs(); scrollTo(0, 0); };
   if (pages > 1) {
     document.getElementById("prevPage").addEventListener("click", () => go(-1));
     document.getElementById("nextPage").addEventListener("click", () => go(1));
   }
   document.getElementById("layoutGrid").setAttribute("aria-pressed", songLayout === "grid");
   document.getElementById("layoutList").setAttribute("aria-pressed", songLayout === "list");
-  if (currentView === "songs") updateHead(list.length);
+  document.getElementById("songCount").textContent = plural(list.length, "song");
 }
 songSearch.addEventListener("input", () => { songPage = 0; renderSongs(); });
 songSort.addEventListener("change", () => { songPage = 0; renderSongs(); });
@@ -1629,40 +1645,29 @@ document.getElementById("layoutList").addEventListener("click", () => { songLayo
 // =================================================================
 const VIEWS = { icon: ["btnIconView", "iconView"], calendar: ["btnCalendarView", "calendarView"], songs: ["btnSongsView", "songsView"],
   weighed: ["btnWeighedView", "weighedView"] };
-let currentView = "icon", playlistView = "icon"; // the view to go back to from How it's weighed
+let currentView = "icon";
 const moodCounts = {};
 TRACKS.forEach(t => { moodCounts[t.mood] = (moodCounts[t.mood] || 0) + 1; });
 const plural = (n, w) => `${n.toLocaleString("en-US")} ${w}${n === 1 ? "" : "s"}`;
 
-function updateHead(songCount) {
-  const title = document.getElementById("viewTitle"), sub = document.getElementById("viewSub");
-  if (currentView === "weighed") {
-    title.textContent = "How it's weighed";
-    sub.textContent = "";
-    return;
-  }
-  title.innerHTML = moodFilter ? `${moodFaceHTML(moodFilter, 42)}${moodFilter}` : "All songs";
-  const month = d => d.toLocaleDateString("en-US", { month: "short", year: "numeric", timeZone: "UTC" });
-  const days = Object.values(DAILY).filter(d => !moodFilter || d.mood === moodFilter).length;
-  const count = currentView === "calendar"
-    ? (moodFilter ? `${plural(days, "day")} averaged ${moodFilter}` : `${plural(days, "day")} logged`)
-    : plural(currentView === "songs" ? songCount : (moodFilter ? moodCounts[moodFilter] || 0 : TRACKS.length), "song");
-  sub.textContent = `${count} · ${month(minDate)} – ${month(maxDate)}`;
+function updateHead() {
+  const title = document.getElementById("viewTitle");
+  if (currentView === "weighed") title.textContent = "How it's weighed";
+  else title.innerHTML = moodFilter ? `${moodFaceHTML(moodFilter, 42)}${moodFilter}` : "All songs";
+  document.querySelectorAll(".head-tools").forEach(el => { el.hidden = el.dataset.view !== currentView; });
 }
 
 const stale = { icon: true, calendar: true, songs: true }; // which views need drawing before they are shown
 function setView(name) {
   currentView = name;
   if (name === "weighed") { if (!document.getElementById("weighed").firstChild) weighSong(WEIGH_FIRST[3]); hydrateCovers(weighCovers); }
-  else playlistView = name;
   document.body.classList.toggle("weighing", name === "weighed");
   Object.entries(VIEWS).forEach(([k, [btn, view]]) => {
     document.getElementById(btn).setAttribute("aria-pressed", k === name);
     document.getElementById(view).style.display = k === name ? "block" : "none";
   });
-  updateHead(0);
+  updateHead();
   if (stale[name] || name === "icon") { stale[name] = false; ({ icon: renderIconChart, calendar: renderCalendar, songs: renderSongs })[name](); }
-  else if (name === "songs") updateHead(matchingSongs().length);
 }
 function setMood(mood) {
   moodFilter = mood;
@@ -1671,9 +1676,7 @@ function setMood(mood) {
   stale.icon = stale.calendar = stale.songs = true;
   setView(VIEWS[currentView] && stale[currentView] ? currentView : "icon");
 }
-Object.entries(VIEWS).forEach(([k, [btn]]) => document.getElementById(btn).addEventListener("click", () => setView(k)));
-document.getElementById("btnBack").addEventListener("click", () => { setView(playlistView); document.getElementById("btnWeighedView").focus(); });
-document.getElementById("btnWeighedView").addEventListener("click", () => { scrollTo(0, 0); document.getElementById("btnBack").focus({ preventScroll: true }); });
+Object.entries(VIEWS).forEach(([k, [btn]]) => document.getElementById(btn).addEventListener("click", () => { setView(k); scrollTo(0, 0); }));
 document.getElementById("brandLink").addEventListener("click", (e) => { e.preventDefault(); currentView = "icon"; setMood(null); });
 
 document.getElementById("moodFilter").innerHTML =
