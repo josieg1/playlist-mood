@@ -146,22 +146,23 @@ def run_pipeline(csv_files):
         # and Frantic high, so a song on the wrong side counts as Anxious/Sad. Josie asked for this on 2026-12-23. Same places again.
         high = full["energy_axis"] > energy_center
         between = ((key_mood == "Depression") & high) | ((key_mood == "Frantic") & ~high)
-        only_sounds = in_dark_key & sounds.isin(["Happy", "Exuberance"]) & (full["Energy"] < LIVELY) & ~mood.isin(DARK_MOODS)
+        upbeat = (sounds == "Cheerful") & (mood == "Energetic")  # the pull already made these Energetic, and they stay so
+        only_sounds = in_dark_key & sounds.isin(["Cheerful", "Happy", "Exuberance"]) & ~upbeat & (full["Energy"] < LIVELY) & ~mood.isin(DARK_MOODS)
         mood = mood.mask(only_sounds, key_mood.mask(between, "Anxious/Sad"))
         # A mildly Energetic song counts as its key's mood, or Calm in a Happy key. One that only a dark key made Frantic is the same.
         # Josie asked for this on 2026-12-23. Same places again.
         energetic = (mood == "Energetic") | ((mood == "Frantic") & (sounds == "Energetic"))
-        key_decides = energetic & (strength < MILD) & key_mood.notna()
+        key_decides = energetic & ~upbeat & (strength < MILD) & key_mood.notna()
         mood = mood.mask(key_decides, key_mood.replace("Happy", "Calm"))
         # An Energetic song with neither a fast tempo nor high energy counts as its key's mood, or keeps its stress
         # and loses the energy when that key is a bright one. Josie asked for this on 2026-12-23. Same places again.
-        slow = (mood == "Energetic") & (full["Tempo"] < FAST) & (full["Energy"] < LIVELY) & key_mood.notna()
+        slow = (mood == "Energetic") & ~upbeat & (full["Tempo"] < FAST) & (full["Energy"] < LIVELY) & key_mood.notna()
         bright = key_mood.isin(["Happy", "Exuberance", "Energetic"])
         mood = mood.mask(slow, key_mood.mask(bright, (stress < 0.5).map({True: "Calm", False: "Depression"})))
         return ang, r, mood
 
     _, _, sounds = on_wheel(base)
-    sounds = sounds.mask(pulled & cheerful, "Happy")
+    sounds = sounds.mask(pulled & cheerful, "Cheerful")
     stress = (base + share * (DARK_STRESS - base)).round(3)
     _, _, mood = on_wheel(stress)
     still_peaceful = pulled & cheerful & minor & mood.isin(["Calm", "Contentment"])

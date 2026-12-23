@@ -88,13 +88,15 @@ def dark_mood(key, energetic):
 
 
 def place_song(scale, s, stress_axis, key=None, sounds=None):
-    """Like place, with the rules that move a song to a neighboring mood. "sounds" is its mood without the pull of a dark key."""
+    """Like place, with the rules that move a song to a neighboring mood. "sounds" is its mood without the pull of a dark key, or Cheerful."""
     placed = place(scale, energy(s), stress_axis)
     if placed["mood"] == "Exuberance" and round(stress_axis, 3) >= STRESSED:
         placed["mood"] = "Energetic"
     if placed["mood"] == "Happy" and placed["intensity"] < FAINT:
         placed["mood"] = "Calm"
-    if key in DARK_KEYS and sounds in ("Happy", "Exuberance") and s["energy"] < LIVELY and placed["mood"] not in DARK_MOODS:
+    if placed["mood"] == "Energetic" and sounds == "Cheerful":  # the pull already made it Energetic, and Josie wants upbeat songs to stay so
+        return placed
+    if key in DARK_KEYS and sounds in ("Cheerful", "Happy", "Exuberance") and s["energy"] < LIVELY and placed["mood"] not in DARK_MOODS:
         placed["mood"] = dark_mood(key, energy(s) > scale[0])
     energetic = placed["mood"] == "Energetic" or (placed["mood"] == "Frantic" and sounds == "Energetic")
     if energetic and key in KEY_MOODS and placed["intensity"] < MILD:
@@ -134,7 +136,7 @@ def score_song(scale, s, base):
     cheerful = s["valence"] >= (CHEERFUL_MINOR if minor else CHEERFUL)
     pulled = key in DARK_KEYS and base < DARK_STRESS
     share = 0 if not pulled else 0.5 if cheerful else DARK_PULL
-    sounds = "Happy" if pulled and cheerful else place_song(scale, s, base)["mood"]
+    sounds = "Cheerful" if pulled and cheerful else place_song(scale, s, base)["mood"]
     stress = round(base + share * (DARK_STRESS - base), 3)
     if pulled and cheerful and minor and place_song(scale, s, stress)["mood"] in ("Calm", "Contentment"):
         stress = round(base + 0.75 * (DARK_STRESS - base), 3)
