@@ -56,7 +56,9 @@ Credentials are read from the environment (or a local, git-ignored `spotify_cred
 
 ## Lyrics
 
-**Show lyrics** in a song's details slides in a panel with the words. The browser asks [LRCLIB](https://lrclib.net) for them at that moment, first by exact title, artist, album and length, then by a search that ignores tags such as "Remastered 2010". No key or server is needed, and lyrics are never saved in the page or this repo.
+**Show lyrics** in a song's details slides in a panel with the words. The browser asks [LRCLIB](https://lrclib.net) for them at that moment, first by exact title, artist, album and length, then by a search that ignores tags such as "Remastered 2010". No key or server is needed, and LRCLIB's lyrics are never saved in the page or this repo.
+
+To add the words for a song LRCLIB doesn't have, put them in `data/lyrics/<Spotify id>.txt` and rebuild. Leave a blank line between verses, and put labels such as `[Chorus]` on their own line.
 
 `data/track_lengths.json` holds the song lengths used for matching. After adding a month, update it from the CSVs and rebuild:
 
