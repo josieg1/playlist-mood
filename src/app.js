@@ -477,7 +477,7 @@ Object.entries(byDay).forEach(([key, list]) => {
 const SONGS = [...TRACKS].sort((a, b) => songTime.get(a) - songTime.get(b));
 
 const M = { left: 44, right: 14, top: 26, bottom: 34 };
-const plotHeight = Math.round(Math.max(260, Math.min(620, window.innerHeight - 440)));
+const plotHeight = Math.round(Math.max(260, Math.min(620, window.innerHeight - 470)));
 let spanDays = window.innerWidth <= 900 ? 30 : 90; // days on screen; Infinity shows everything
 let viewStart = 0;
 let spikeMetric = "research_valence";
@@ -900,11 +900,7 @@ function setView(name) {
 function setMood(mood) {
   moodFilter = mood;
   songPage = 0;
-  document.querySelectorAll("#moodFilter button").forEach(b => {
-    const chosen = (b.dataset.mood || null) === mood, row = b.parentNode;
-    b.setAttribute("aria-pressed", chosen);
-    if (chosen) row.scrollLeft = b.offsetLeft - row.offsetLeft - (row.clientWidth - b.offsetWidth) / 2; // on phones the moods are a row that scrolls
-  });
+  document.querySelectorAll("#moodFilter button").forEach(b => b.setAttribute("aria-pressed", (b.dataset.mood || null) === mood));
   stale.icon = stale.calendar = stale.songs = true;
   setView(VIEWS[currentView] && stale[currentView] ? currentView : "icon");
 }
@@ -917,7 +913,25 @@ document.getElementById("moodFilter").innerHTML =
 document.querySelectorAll("#moodFilter button").forEach(b => b.addEventListener("click", () => {
   const m = b.dataset.mood || null;
   setMood(m === moodFilter ? null : m); // pressing the chosen mood again clears it
+  showMoods(false);
 }));
+
+// On phones the heading opens the moods as a sheet at the bottom of the screen.
+const moodRail = document.getElementById("moodRail"), moodOpen = document.getElementById("moodOpen");
+function showMoods(open) {
+  if (open === moodRail.classList.contains("open")) return;
+  moodRail.classList.toggle("open", open);
+  moodOpen.setAttribute("aria-expanded", open);
+  if (open) moodRail.querySelector('[aria-pressed="true"]').focus({ preventScroll: true }); else moodOpen.focus({ preventScroll: true });
+}
+moodOpen.addEventListener("click", () => showMoods(true));
+document.addEventListener("click", e => { if (!moodOpen.contains(e.target) && !e.target.closest(".rail-moods .groupbox")) showMoods(false); });
+document.addEventListener("keydown", e => { if (e.key === "Escape") showMoods(false); });
+moodRail.addEventListener("keydown", e => { // keep Tab inside the open sheet
+  if (e.key !== "Tab" || !moodRail.classList.contains("open")) return;
+  const all = [...moodRail.querySelectorAll("button")], end = e.shiftKey ? all[0] : all[all.length - 1];
+  if (document.activeElement === end) { e.preventDefault(); (e.shiftKey ? all[all.length - 1] : all[0]).focus(); }
+});
 
 // =================================================================
 // AT A GLANCE
@@ -930,7 +944,6 @@ const glanceSong = (label, t, id) => `<div class="mono glance-label">${label}</d
   <button class="song-row" id="${id}">${coverHTML(t.id, 48)}<span class="song-info"><span class="song-title">${esc(t.track)}</span><span class="song-artist">${esc(t.artist)}</span></span></button>`;
 document.getElementById("stats").innerHTML = `
   <dl class="props">
-    <dt>Songs</dt><dd>${TRACKS.length.toLocaleString("en-US")}</dd>
     <dt>Days logged</dt><dd>${Object.keys(DAILY).length}</dd>
     <dt>Avg valence</dt><dd>${overallAvg.toFixed(3)}</dd>
     <dt>Top mood</dt><dd>${moodFaceHTML(topMood, 21)}${topMood}</dd>
