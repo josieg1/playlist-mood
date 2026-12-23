@@ -25,7 +25,8 @@ for o in json.loads(rd("data/mood_overrides.json")):
     if not hits or o["mood"] not in MOODS:
         sys.exit(f"mood_overrides.json: bad song id or mood for {o['track']!r}")
     for s in hits:
-        s["scored_mood"], s["mood"] = s["mood"], o["mood"]
+        if s["mood"] != o["mood"]:  # nothing to correct when the scores already agree
+            s["scored_mood"], s["mood"] = s["mood"], o["mood"]
 meta_path = os.path.join(root, "data/spotify_meta.json")
 meta = json.load(open(meta_path)) if os.path.exists(meta_path) else {}
 covers = {i: {k: v for k, v in {"s": m.get("cover_sm"), "c": m.get("cover"), "a": m.get("album"), "u": m.get("track_url")}.items() if v}

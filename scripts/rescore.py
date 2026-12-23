@@ -1,7 +1,7 @@
 """Redo scores in data/mood_data.json with the pipeline's rules, without the raw exports.
 
 set_key gives one song a key and rescores it; every other song's scores stay as they are. build_site.py calls it.
-Run this file on its own to place every song, day and month on the mood wheel again, after a change to MIDDLE."""
+Run this file on its own to place every song, day and month on the mood wheel again, after a change to MIDDLE or FAINT."""
 import json, math, os, statistics, sys
 
 # Same tables as pipeline.py, which needs pandas and the raw exports to run.
@@ -13,6 +13,7 @@ KEY_SEVERITY = {  # (key, mode): severity; mode 1 is major, 0 is minor
 MOODS = ["Happy", "Exuberance", "Energetic", "Frantic", "Anxious/Sad", "Depression", "Calm", "Contentment"]
 RV_ANCHORS = [1.0, 0.592, 0.328, 0.165, 0.0, 0.134, 0.329, 0.758]
 mean = statistics.mean
+FAINT = 0.25  # a song that comes out Happy with less strength than this counts as Calm; pipeline.py and src/weighed.js use the same limit
 MIDDLE = 0.5  # how far the middle of energy moves from 0.5 toward the playlist's average; pipeline.py uses the same share
 
 
@@ -40,9 +41,17 @@ def place(scale, energy_axis, stress_axis):
             "research_valence": round(0.5 + (full_strength - 0.5) * intensity, 3)}  # the weaker the mood, the closer to the middle
 
 
+def place_song(scale, energy_axis, stress_axis):
+    placed = place(scale, energy_axis, stress_axis)
+    if placed["mood"] == "Happy" and placed["intensity"] < FAINT:
+        placed["mood"] = "Calm"
+    return placed
+
+
 def place_day(scale, day):
     placed = place(scale, mean(s["energy_axis"] for s in day["songs"]), mean(s["stress_axis"] for s in day["songs"]))
-    day.update(mood=placed["mood"], intensity=placed["intensity"], avg_research_valence=placed["research_valence"])
+    mood = day["songs"][0]["mood"] if len(day["songs"]) == 1 else placed["mood"]  # a lone song's day has the song's mood
+    day.update(mood=mood, intensity=placed["intensity"], avg_research_valence=placed["research_valence"])
 
 
 def place_month(tracks, month):
@@ -52,7 +61,7 @@ def place_month(tracks, month):
 def place_all(data):
     scale = wheel(data["tracks"])
     for s in data["tracks"] + [s for day in data["daily"].values() for s in day["songs"]]:
-        s.update(place(scale, energy(s), s["stress_axis"]))
+        s.update(place_song(scale, energy(s), s["stress_axis"]))
     for day in data["daily"].values():
         place_day(scale, day)
     for month in data["monthly"]:
@@ -69,7 +78,7 @@ def set_key(data, o):
         severity = KEY_SEVERITY[o["key"], o["mode"]]
         stress = round(min(1.0, 0.75 * (1 - t["valence"]) + 0.25 * severity + (0.30 if t["genre_flag"] else 0)), 3)
         new = {"key": o["key"], "mode": o["mode"], "key_name": named[0], "key_severity": severity, "key_has_data": True,
-               "stress_axis": stress, "happiness_score": round(1 - stress, 3), **place(wheel(tracks), energy(t), stress)}
+               "stress_axis": stress, "happiness_score": round(1 - stress, 3), **place_song(wheel(tracks), energy(t), stress)}
         day = data["daily"][t["date"]]
         for s in [t] + [s for s in day["songs"] if s["id"] == o["id"]]:
             s.update(new)

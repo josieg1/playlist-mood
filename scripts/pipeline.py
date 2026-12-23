@@ -109,6 +109,9 @@ def run_pipeline(csv_files):
     full["angle"] = ang
     full["mood"] = ang.apply(lambda a: MOODS[int((a+22.5)//45) % 8])
     full["intensity"] = np.minimum(r/2.6, 1.0).round(3)
+    # A faint Happy is a weak guess: those songs sit near the middle and sound closer to Calm.
+    # Josie asked for this on 2026-12-22. Keep the limit in step with rescore.py and src/weighed.js.
+    full.loc[(full["mood"] == "Happy") & (full["intensity"] < 0.25), "mood"] = "Calm"
     # The weaker the mood, the closer research valence sits to the middle.
     full["research_valence"] = (0.5 + (ang.apply(research_valence) - 0.5) * np.minimum(r/2.6, 1.0)).round(3)
     full["energy_axis"] = full["energy_axis"].round(3)
