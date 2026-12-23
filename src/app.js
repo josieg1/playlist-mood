@@ -420,10 +420,12 @@ function buildBreakdownHtml(t) {
     gentle: `The scores below are only faintly Depression, so it stays ${t.mood}.`,
     stressed: "The scores below give Exuberance, but its stress is high for that, so it counts as Energetic.",
     sounds: `It only sounds happy, so it counts as ${t.mood}.`,
+    restless: "The scores below give Happy, but it's fast and in a minor key, so it counts as Frantic.",
     driving: "The scores below give Exuberance, but it's fast, loud and a little stressed, so it counts as Energetic.",
     content: "The scores below give Exuberance, but it's too gentle for that and its key is Contentment, so it counts as Contentment.",
     lively: "The scores below give Exuberance, but its key is Energetic and it's lively and stressed enough for that, so it counts as Energetic.",
     mild: `The scores below are only mildly Energetic, so its key decides and it counts as ${t.mood}.`,
+    unsettled: `The scores below are only mildly Energetic and its tempo is slow, so it counts as ${t.mood}.`,
     slow: `The scores below give Energetic, but its tempo and energy are too low for that, so it counts as ${t.mood}.`,
   }[moved.rule]}</p>`;
   html += '<div class="panel-meter-group">'

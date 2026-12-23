@@ -154,6 +154,10 @@ def run_pipeline(csv_files):
         upbeat = (sounds == "Cheerful") & (mood == "Energetic")  # the pull already made these Energetic, and they stay so
         only_sounds = in_dark_key & sounds.isin(["Cheerful", "Happy", "Exuberance"]) & ~upbeat & (full["Energy"] < LIVELY) & ~mood.isin(DARK_MOODS)
         mood = mood.mask(only_sounds, key_mood.mask(between, "Anxious/Sad"))
+        # A Happy song in a minor key with a fast tempo counts as Frantic. Tuned on 2026-12-23 from Josie's verdict on
+        # "Too Much Time On My Hands". Same places again.
+        restless = key_mood.notna() & (full["Mode"] == 0) & (full["Tempo"] >= FAST)
+        mood = mood.mask((mood == "Happy") & restless, "Frantic")
         # A fast, loud and a little stressed Exuberance song counts as Energetic, unless its key is one of Exuberance.
         # Tuned on 2026-12-23 from Josie's verdict on "Gorilla". Same places again.
         driving = (full["Tempo"] >= FAST) & (full["norm_loudness"] >= LOUD) & (stress.round(3) >= TENSE)
@@ -171,11 +175,13 @@ def run_pipeline(csv_files):
         energetic = (mood == "Energetic") | ((mood == "Frantic") & (sounds == "Energetic"))
         key_decides = energetic & ~upbeat & (strength < MILD) & key_mood.notna()
         mood = mood.mask(key_decides, key_mood.replace("Happy", "Calm"))
-        # An Energetic song with neither a fast tempo nor high energy counts as its key's mood, or keeps its stress
-        # and loses the energy when that key is a bright one. Josie asked for this on 2026-12-23. Same places again.
-        slow = (mood == "Energetic") & ~upbeat & (full["Tempo"] < FAST) & (full["Energy"] < LIVELY) & key_mood.notna()
+        # An Energetic song with neither a fast tempo nor high energy counts as its key's mood, or goes by its stress when
+        # that key is a bright one: Calm, or Anxious/Sad because its energy is above the middle. In the Energetic key a mild
+        # song needs a fast tempo whatever its energy. Josie asked for this on 2026-12-23. Same places again.
+        faint = (key_mood == "Energetic") & (strength < MILD)
+        slow = (mood == "Energetic") & ~upbeat & (full["Tempo"] < FAST) & ((full["Energy"] < LIVELY) | faint) & key_mood.notna()
         bright = key_mood.isin(["Happy", "Exuberance", "Energetic"])
-        mood = mood.mask(slow, key_mood.mask(bright, (stress < 0.5).map({True: "Calm", False: "Depression"})))
+        mood = mood.mask(slow, key_mood.mask(bright, (stress < 0.5).map({True: "Calm", False: "Anxious/Sad"})))
         return ang, r, mood
 
     _, _, sounds = on_wheel(base)
