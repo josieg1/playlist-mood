@@ -20,12 +20,12 @@ const ENERGY_PARTS = [["Energy", "energy", .45, "#FF5E5E"], ["Loudness", "norm_l
 const GENRE_BOOST = .3;
 
 // The same corrections as scripts/pipeline.py: each score is divided by its spread, and
-// the middle of energy sits a quarter of the way from 0.5 to the playlist's average.
+// the middle of energy sits halfway from 0.5 to the playlist's average.
 const WHEEL_SCALE = (() => {
   const mean = a => a.reduce((x, y) => x + y, 0) / a.length;
   const spread = a => { const m = mean(a); return Math.sqrt(a.reduce((x, y) => x + (y - m) ** 2, 0) / (a.length - 1)); };
   const energy = TRACKS.map(t => t.energy_axis), stress = TRACKS.map(t => t.stress_axis);
-  return { energy: spread(energy), stress: spread(stress), middle: .5 + .25 * (mean(energy) - .5) };
+  return { energy: spread(energy), stress: spread(stress), middle: .5 + .5 * (mean(energy) - .5) };
 })();
 const wheelPoint = (energy, stress) => {
   const x = (stress - .5) / WHEEL_SCALE.stress, y = (energy - WHEEL_SCALE.middle) / WHEEL_SCALE.energy;

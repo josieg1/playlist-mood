@@ -27,7 +27,7 @@ Exportify CSVs ──► scripts/pipeline.py ──► scripts/export_data.py �
                                        data/spotify_meta.json ───────► scripts/build_site.py ──► index.html
 ```
 
-- `energy_axis = 0.45·Energy + 0.25·loudness + 0.20·tempo + 0.10·Danceability` (loudness and tempo normalized), mean-centered at ≈0.523.
+- `energy_axis = 0.45·Energy + 0.25·loudness + 0.20·tempo + 0.10·Danceability` (loudness and tempo normalized), with its middle at ≈0.546, halfway from 0.5 to the playlist's average.
 - `stress_axis = 0.75·(1 − Valence) + 0.25·key_severity (+ 0.30 if the artist's genres are aggression-flagged)`, capped at 1.
 - Both axes are z-scored, the angle picks one of eight 45° sectors, and the distance from center is the intensity.
 - The *How it's weighed* page inside the app (`src/weighed.js`) shows these sums for any song, and documents every constant and source (Thayer, Schubart's key characteristics, ReccoBeats, MusicBrainz).
@@ -36,7 +36,7 @@ Exportify CSVs ──► scripts/pipeline.py ──► scripts/export_data.py �
 
 When the scores get a song wrong, its mood is set by hand, one song at a time, in `data/mood_overrides.json`. The scoring rules and the song's scores don't change, and the page says when a mood was set by hand. Rebuild with `scripts/build_site.py` afterwards.
 
-A song whose data came without a key can be given one in `data/song_keys.json` (`key` counts up from C = 0, `mode` is 1 for major and 0 for minor). The build then redoes that song's scores and mood, and its day's and month's averages, with the pipeline's rules (`scripts/rescore.py`).
+A song whose data came without a key can be given one in `data/song_keys.json` (`key` counts up from C = 0, `mode` is 1 for major and 0 for minor). The build then redoes that song's scores and mood, and its day's and month's averages, with the pipeline's rules (`scripts/rescore.py`). Run `scripts/rescore.py` on its own to place every song again after changing where the middle of energy sits.
 
 ## Album covers
 
