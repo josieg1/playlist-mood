@@ -245,11 +245,11 @@ input[type="checkbox"]:checked { background: linear-gradient(45deg, transparent 
 @keyframes dots { from { width: 0; } }
 @media (max-width: 1000px) { #lyricsPanel { right: 0; width: min(440px, 100vw); } }
 
-/* ---------- listen: the cover opens a window of streaming services ---------- */
-#listenOpen { position: relative; align-self: flex-start; cursor: pointer; }
+/* ---------- listen: the colored strip opens a window of streaming services ---------- */
+#panelHead .head-main { cursor: pointer; }
+.song-head #listenOpen { align-self: flex-start; }
 .song-head #listenOpen img { cursor: pointer; }
-.cover-cue { position: absolute; left: 0; bottom: 0; display: flex; align-items: center; gap: 6px; padding: 3px 8px 3px 5px; background: var(--paper); color: var(--ink); font-family: var(--font-mono); font-size: 12px; font-weight: 700; line-height: 21px; pointer-events: none; }
-#listenOpen:hover .cover-cue { background: var(--ink); color: var(--paper); }
+@media (hover: hover) { #panelHead .head-main:hover { box-shadow: inset 0 0 0 2px var(--mood), inset 0 0 0 4px var(--on-mood); } }
 #listenOpen:focus-visible { outline-color: var(--on-mood); }
 #listenWindow { width: 380px; max-width: calc(100vw - 32px); max-height: calc(100dvh - 32px); padding: 0; overflow-y: auto; border: 1px solid var(--ink); background: var(--popover); color: var(--ink); box-shadow: var(--shadow-hard); }
 #listenWindow::backdrop { background: rgb(0 0 0 / .7); }
@@ -2035,7 +2035,7 @@ lyricsBody.addEventListener("click", e => { if (e.target.closest("#lyricsRetry")
 lyricsCover.addEventListener("change", syncLyrics);
 
 // =================================================================
-// LISTEN — click a song's album cover to pick a streaming service.
+// LISTEN — click the colored strip at the top of a song's details to pick a streaming service.
 // `song` gives the link to the song itself, where it is known (STREAM_LINKS comes from scripts/fetch_streaming_links.py).
 // Otherwise the service opens a search for the title and artist, without tags such as "Remastered 2010".
 // =================================================================
@@ -2051,9 +2051,9 @@ const STREAMING = [
 ];
 const listenWindow = document.getElementById("listenWindow");
 
-// The cover in a song's details. Not a <button>, because browsers won't let an image be dragged out of one.
+// The cover is the strip's button for keyboards and screen readers. Not a <button>, because browsers won't let an image be dragged out of one.
 function listenCoverHTML(t, image) {
-  return `<span class="cover" id="listenOpen" role="button" tabindex="0" aria-haspopup="dialog" aria-label="Listen to ${esc(t.track)}: choose a streaming service">${image}<span class="cover-cue">${icon("headphones")}Listen</span></span>`;
+  return `<span class="cover" id="listenOpen" role="button" tabindex="0" aria-haspopup="dialog" aria-label="Listen to ${esc(t.track)}: choose a streaming service">${image}</span>`;
 }
 // Songs whose Apple Music page isn't saved yet are looked up when the window opens. Until Apple answers, or if it
 // has no match, the link stays a search.
@@ -2084,7 +2084,10 @@ function listServices(t) {
     return `<a href="${esc(song || s.search + words)}" target="_blank" rel="noopener">${icon(s.icon)}<strong>${s.name}</strong><span class="mono">${s.note || (song ? "Song" : "Search")} &nearr;</span></a>`;
   }).join("");
 }
-panelHead.addEventListener("click", e => { if (e.target.closest("#listenOpen")) openListen(lyricsSong); });
+panelHead.addEventListener("click", e => {
+  // The whole colored strip is clickable, unless the click ends a text selection, such as copying the title.
+  if (e.target.closest(".head-main") && getSelection().isCollapsed) openListen(lyricsSong);
+});
 panelHead.addEventListener("keydown", e => {
   if (e.target.id === "listenOpen" && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); openListen(lyricsSong); }
 });
