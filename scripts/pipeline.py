@@ -55,6 +55,7 @@ KEY_MOODS = {  # (key, mode): the mood each key is colored on the page; same as 
 FAST, LIVELY = 124.5, 0.80  # an Energetic song needs this tempo or this much energy; same as in rescore.py
 GENTLE = 0.65  # an Exuberance song in a Contentment key needs this much energy at any tempo; same as in rescore.py
 TENSE = 0.30  # an Exuberance song in the Energetic key needs this much stress to count as Energetic; same as in rescore.py
+LOUD = 0.80  # an Exuberance song this loud, fast and at least TENSE counts as Energetic; same as in rescore.py
 MILD = 0.35  # an Energetic song with less strength than this counts as its key's mood; same as in rescore.py
 CHEERFUL, CHEERFUL_MINOR, DARK_STRESS = 0.75, 0.60, 0.70
 DARK_PULL = 0.25  # how far every other song in a dark key moves; same as in rescore.py
@@ -153,6 +154,10 @@ def run_pipeline(csv_files):
         upbeat = (sounds == "Cheerful") & (mood == "Energetic")  # the pull already made these Energetic, and they stay so
         only_sounds = in_dark_key & sounds.isin(["Cheerful", "Happy", "Exuberance"]) & ~upbeat & (full["Energy"] < LIVELY) & ~mood.isin(DARK_MOODS)
         mood = mood.mask(only_sounds, key_mood.mask(between, "Anxious/Sad"))
+        # A fast, loud and a little stressed Exuberance song counts as Energetic, unless its key is one of Exuberance.
+        # Tuned on 2026-12-23 from Josie's verdict on "Gorilla". Same places again.
+        driving = (full["Tempo"] >= FAST) & (full["norm_loudness"] >= LOUD) & (stress.round(3) >= TENSE)
+        mood = mood.mask((mood == "Exuberance") & key_mood.notna() & (key_mood != "Exuberance") & driving, "Energetic")
         # An Exuberance song in a Contentment key counts as Contentment if it is slow and mild, or has little energy at any
         # tempo. Josie asked for this on 2026-12-23. Same places again.
         gentle = ((full["Tempo"] < FAST) & (full["Energy"] < LIVELY)) | (full["Energy"] < GENTLE)
