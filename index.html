@@ -4,11 +4,11 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="dark">
-<title>Playlist Mood</title>
+<title>Music Mood Diary</title>
 <meta name="description" content="Every song in a day-by-day playlist, sorted into eight moods and drawn as pixel faces.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 21 21'%3E%3Cpath fill='%23FF9F40' d='M3 0h15v1h2v2h1v15h-1v2h-2v1h-15v-1h-2v-2h-1v-15h1v-2h2z'/%3E%3Cpath d='M5 3h3v1h-3zM13 3h3v1h-3zM4 4h1v1h-1zM8 4h1v1h-1zM12 4h1v1h-1zM16 4h1v1h-1zM5 6h3v1h-3zM13 6h3v1h-3zM5 7h1v1h-1zM7 7h1v1h-1zM13 7h1v1h-1zM15 7h1v1h-1zM5 8h3v1h-3zM13 8h3v1h-3zM4 11h13v1h-13zM4 12h1v1h-1zM16 12h1v1h-1zM4 13h1v1h-1zM16 13h1v1h-1zM5 14h1v1h-1zM15 14h1v1h-1zM6 15h2v1h-2zM13 15h2v1h-2zM8 16h5v1h-5z'/%3E%3C/svg%3E">
 <style>
-/* Playlist Mood — dark mode of the ccatalog.fun design system, applied where it suits a music chart.
+/* Music Mood Diary — dark mode of the ccatalog.fun design system, applied where it suits a music chart.
    Grayscale chrome, 2px notched corners, instant state changes, one hard shadow for overlays.
    The eight mood colors are the only color, and always mean that mood. */
 
@@ -64,6 +64,9 @@ svg { display: block; }
 /* ---------- top bar ---------- */
 .topbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 64px; padding: 8px 24px; border-bottom: 1px dashed var(--ink); }
 .brand { display: flex; align-items: center; gap: 12px; min-height: var(--target); font-family: var(--font-display); font-weight: 700; font-size: 26px; line-height: 1; text-decoration: none; white-space: nowrap; }
+/* the name label on the diary's cover */
+.owner-tag { display: inline-block; margin-left: 6px; padding: 4px 10px; clip-path: var(--notch); background: var(--ink); color: var(--paper); font-family: var(--font-mono); font-size: 12px; font-weight: 500; line-height: 16px; }
+@media (max-width: 1280px) { .brand { display: grid; grid-template-columns: auto auto; justify-content: start; gap: 3px 12px; } #brandFace { grid-row: 1 / 3; } .brand-name { align-self: end; } .owner-tag { justify-self: start; align-self: start; margin: 0; padding: 1px 7px; font-size: 11px; line-height: 15px; } }
 .topnav { display: flex; padding-left: 12px; border-left: 1px dotted var(--rule-strong); }
 .textlink { display: inline-flex; align-items: center; min-height: var(--target); padding: 0 1ch; font-family: var(--font-sans); font-weight: 500; white-space: nowrap; }
 .textlink .icon { order: -1; margin-right: 4px; }
@@ -449,14 +452,15 @@ button.cal-day:hover .face, .cal-day.current .face { filter: none; }
   #calGrid { grid-template-columns: 1fr; }
   .cal-day { height: 56px; }
 }
-@media (max-width: 420px) { .brand { font-size: 21px; gap: 8px; } .topnav { gap: 8px; } .textlink { padding: 0 2px; font-size: 13px; } .textlink::before, .textlink::after { content: none; } }
+@media (max-width: 420px) { .brand { font-size: 21px; column-gap: 8px; } .topnav { gap: 8px; } .textlink { padding: 0 2px; font-size: 13px; } .textlink::before, .textlink::after { content: none; } }
 @media (max-width: 380px) { .topbar { gap: 8px; } .brand { font-size: 19px; } .topnav { gap: 4px; } #viewSwitch button { padding: 0 4px; gap: 4px; } .range-bar { flex-wrap: nowrap; gap: 4px; } .range-bar p { font-size: 14px; } .range-bar .mono { display: none; } .chart-bar { flex-wrap: wrap; } }
+@media (max-width: 350px) { .brand { font-size: 17px; } .topnav .textlink { font-size: 12px; } }
 
 </style>
 </head>
 <body>
 <header class="topbar">
-  <a class="brand" href="#" id="brandLink"><span id="brandFace" aria-hidden="true"></span>Playlist Mood</a>
+  <a class="brand" href="#" id="brandLink"><span id="brandFace" aria-hidden="true"></span><span class="brand-name">Music Mood Diary</span> <span class="owner-tag">Belongs to: <b>Josie G</b></span></a>
   <div id="viewSwitch" role="group" aria-label="View">
     <button id="btnIconView" data-icon="clock">Timeline</button>
     <button id="btnCalendarView" data-icon="calendar">Calendar</button>
