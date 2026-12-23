@@ -881,7 +881,7 @@ const plural = (n, w) => `${n.toLocaleString("en-US")} ${w}${n === 1 ? "" : "s"}
 function updateHead() {
   const title = document.getElementById("viewTitle");
   if (currentView === "weighed") title.textContent = "How it's weighed";
-  else title.innerHTML = moodFilter ? `${moodFaceHTML(moodFilter, 42)}${moodFilter}` : "All songs";
+  else title.innerHTML = moodFilter ? `${moodFaceHTML(moodFilter, 42)}${moodFilter}` : `${icon("notes")}All songs`;
   document.querySelectorAll(".head-tools").forEach(el => { el.hidden = el.dataset.view !== currentView; });
 }
 
@@ -908,7 +908,7 @@ Object.entries(VIEWS).forEach(([k, [btn]]) => document.getElementById(btn).addEv
 document.getElementById("brandLink").addEventListener("click", (e) => { e.preventDefault(); currentView = "icon"; setMood(null); });
 
 document.getElementById("moodFilter").innerHTML =
-  `<button data-mood=""><span class="mf-name">All songs</span><span class="mono">${TRACKS.length}</span></button>` +
+  `<button data-mood="">${icon("notes")}<span class="mf-name">All songs</span><span class="mono">${TRACKS.length}</span></button>` +
   MOOD_ORDER.map(m => `<button data-mood="${m}" style="--mood:${moodColor(m)};--on-mood:${onMood(m)}">${moodFaceHTML(m, 21)}<span class="mf-name">${m}</span><span class="mono">${moodCounts[m] || 0}</span></button>`).join("");
 document.querySelectorAll("#moodFilter button").forEach(b => b.addEventListener("click", () => {
   const m = b.dataset.mood || null;
