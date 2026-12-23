@@ -39,15 +39,19 @@ svg { display: block; }
 :focus-visible { outline: 1px dashed var(--ink); outline-offset: 3px; }
 .mono, .hint { font-family: var(--font-mono); font-size: 12px; color: var(--muted-ink); }
 .face, .icon { flex: 0 0 auto; }
-/* Mood faces are outlines in the mood's color, and fill with it once their mood, day or song is selected. */
+/* Mood faces are outlines in the mood's color, and fill with it once their song is selected.
+   On the calendar, in the mood filter and in the heading they are always filled. */
 .face-tile { fill: var(--behind, var(--paper)); }
 .face-edge, .face-lines { fill: var(--face); }
-:is(.face-on, .cal-day.current, #viewTitle, .brand) .face-tile { fill: var(--face); }
-:is(.face-on, .cal-day.current, #viewTitle, .brand) .face-lines { fill: var(--on-face); }
-:is(.cal-day.current, #viewTitle, .brand) .face-edge { fill: none; }
+:is(.face-on, .cal-day, .mood-filter, #viewTitle, .brand) .face-tile { fill: var(--face); }
+:is(.face-on, .cal-day, .mood-filter, #viewTitle, .brand) .face-lines { fill: var(--on-face); }
+:is(.cal-day, .mood-filter, #viewTitle, .brand) .face-edge { fill: none; }
 .face-on .face-edge { fill: var(--ink); }
 /* On a solid mood color the face is knocked out: the page shows through its square and its lines take the mood color. */
-:is(.pill, .head-mood, .wheel-on, .mood-filter button[aria-pressed="true"]) .face-edge { fill: none; }
+:is(.pill, .head-mood, .wheel-on) .face-edge { fill: none; }
+#moodFilter button[aria-pressed="true"] .face-tile { fill: var(--paper); }
+#moodFilter button[aria-pressed="true"] .face-lines { fill: var(--face); }
+#viewTitle .icon { width: 42px; height: 42px; }
 #tooltip { --behind: var(--popover); }
 .date { display: inline-flex; align-items: center; gap: 10px; font-family: var(--font-mono); font-size: 14px; line-height: 21px; color: var(--muted-ink); white-space: nowrap; }
 
