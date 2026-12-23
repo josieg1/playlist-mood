@@ -1,7 +1,7 @@
 """Redo scores in data/mood_data.json with the pipeline's rules, without the raw exports.
 
 set_key gives one song a key and rescores it; every other song's scores stay as they are. build_site.py calls it.
-Run this file on its own to place every song, day and month on the mood wheel again, after a change to KEY_SEVERITY, MIDDLE or FAINT."""
+Run this file on its own to place every song, day and month on the mood wheel again, after a change to KEY_SEVERITY, MIDDLE, FAINT or STRESSED."""
 import json, math, os, statistics, sys
 
 # Same tables as pipeline.py, which needs pandas and the raw exports to run.
@@ -16,6 +16,7 @@ MOODS = ["Happy", "Exuberance", "Energetic", "Frantic", "Anxious/Sad", "Depressi
 RV_ANCHORS = [1.0, 0.592, 0.328, 0.165, 0.0, 0.134, 0.329, 0.758]
 mean = statistics.mean
 FAINT = 0.25  # a song that comes out Happy with less strength than this counts as Calm; pipeline.py and src/weighed.js use the same limit
+STRESSED = 0.405  # a song that comes out Exuberance with this much stress or more counts as Energetic; same places
 MIDDLE = 0.5  # how far the middle of energy moves from 0.5 toward the playlist's average; pipeline.py uses the same share
 
 
@@ -47,6 +48,8 @@ def place_song(scale, energy_axis, stress_axis):
     placed = place(scale, energy_axis, stress_axis)
     if placed["mood"] == "Happy" and placed["intensity"] < FAINT:
         placed["mood"] = "Calm"
+    elif placed["mood"] == "Exuberance" and round(stress_axis, 3) >= STRESSED:
+        placed["mood"] = "Energetic"
     return placed
 
 
