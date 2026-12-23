@@ -44,7 +44,7 @@ const wheelMood = angle => WHEEL_MOODS[(Math.round(angle / 45) + 8) % 8];
 //   gloomy    Contentment with under 25% strength counts as Depression in a minor key or with a stress of 0.465 or more, unless its
 //             tempo is 125 or more or its key is a dark one, or one of Contentment or Happy
 //   downcast  Calm with a valence under 0.40, an energy of 0.10 or more and a stress of 0.465 or more counts as Depression,
-//             unless its key is a dark one, or one of Happy or Exuberance
+//             unless its key is a dark one, or one of Happy or Exuberance, or it has an energy under 0.40 and under 25% strength
 //   restless  Happy in a minor key with a tempo of 125 or more counts as Frantic
 //   driving   Exuberance counts as Energetic if it is fast, has a loudness of 0.80 or more and a stress of 0.30 or more, unless its key is one of Exuberance
 //   content   Exuberance in a Contentment key counts as Contentment if it is slow (as below) or has an energy under 0.65
