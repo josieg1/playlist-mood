@@ -8,7 +8,7 @@ import json, math, os, statistics, sys
 # Schubart called Ab and B major very dark (0.80 and 0.75 until 2026-12-23), but the playlist's songs in them
 # sound no sadder than the rest, so both now count like Db major.
 KEY_SEVERITY = {  # (key, mode): severity; mode 1 is major, 0 is minor
-    (0,0):0.55, (0,1):0.05, (1,0):0.65, (1,1):0.35, (2,0):0.55, (2,1):0.05, (3,0):0.95, (3,1):0.10,
+    (0,0):0.55, (0,1):0.05, (1,0):0.65, (1,1):0.35, (2,0):0.55, (2,1):0.35, (3,0):0.95, (3,1):0.10,
     (4,0):0.30, (4,1):0.05, (5,0):0.95, (5,1):0.15, (6,0):0.60, (6,1):0.10, (7,0):0.55, (7,1):0.05,
     (8,0):0.75, (8,1):0.35, (9,0):0.25, (9,1):0.05, (10,0):0.90, (10,1):0.10, (11,0):0.35, (11,1):0.35,
 }
