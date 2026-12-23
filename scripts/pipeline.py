@@ -58,6 +58,7 @@ TENSE = 0.30  # an Exuberance song in the Energetic key needs this much stress t
 LOUD = 0.80  # an Exuberance song this loud, fast and at least TENSE counts as Energetic; same as in rescore.py
 UNEASY = 0.465  # with a valence under 0.5, enough stress to make a slow or barely Energetic song in a bright key Anxious/Sad; same as in rescore.py
 STIFF = 0.50  # a song like that with less danceability than this needs no such stress, only a valence under 0.60; same as in rescore.py
+DOWNCAST, HUSHED = 0.40, 0.10  # a Calm song at least UNEASY with less valence than the first is Depression, unless it has less energy than the second or a Happy or Exuberance key; same as in rescore.py
 EASED = 0.30  # a song that comes out Depression in a Contentment key needs this much strength to stay there; same as in rescore.py
 MILD = 0.35  # an Energetic song with less strength than this counts as its key's mood; same as in rescore.py
 CHEERFUL, CHEERFUL_MINOR, DARK_STRESS = 0.75, 0.60, 0.70
@@ -168,6 +169,11 @@ def run_pipeline(csv_files):
         light = key_mood.notna() & ~in_dark_key & ~key_mood.isin(["Contentment", "Happy"])
         gloomy = light & (strength < 0.25) & (full["Tempo"] < FAST) & ((full["Mode"] == 0) | (stress.round(3) >= UNEASY))
         mood = mood.mask((mood == "Contentment") & gloomy, "Depression")
+        # A sad song isn't Calm only because its energy is low. Tuned on 2026-12-23 from Josie's verdicts on "All Out of Love"
+        # and "Living on a Thin Line". Same places again.
+        downcast = (full["Valence"] < DOWNCAST) & (full["Energy"] >= HUSHED) & (stress.round(3) >= UNEASY)
+        muted = key_mood.notna() & ~in_dark_key & ~key_mood.isin(["Happy", "Exuberance"])
+        mood = mood.mask((mood == "Calm") & muted & downcast, "Depression")
         # A Happy song in a minor key with a fast tempo counts as Frantic. Tuned on 2026-12-23 from Josie's verdict on
         # "Too Much Time On My Hands". Same places again.
         restless = key_mood.notna() & (full["Mode"] == 0) & (full["Tempo"] >= FAST)
