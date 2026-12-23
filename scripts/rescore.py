@@ -105,6 +105,8 @@ def place_song(scale, s, stress_axis, key=None, sounds=None):
         placed["mood"] = dark_mood(key, energy(s) > scale[0])
     if placed["mood"] == "Exuberance" and KEY_MOODS.get(key) == "Contentment" and (is_slow(s) or s["energy"] < GENTLE):
         placed["mood"] = "Contentment"
+    if placed["mood"] == "Exuberance" and KEY_MOODS.get(key) == "Energetic" and not is_slow(s):
+        placed["mood"] = "Energetic"  # fast or lively enough for its key's mood; Josie asked for this on 2026-12-23
     energetic = placed["mood"] == "Energetic" or (placed["mood"] == "Frantic" and sounds == "Energetic")
     if energetic and key in KEY_MOODS and placed["intensity"] < MILD:
         placed["mood"] = "Calm" if KEY_MOODS[key] == "Happy" else KEY_MOODS[key]

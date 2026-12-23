@@ -156,6 +156,10 @@ def run_pipeline(csv_files):
         # tempo. Josie asked for this on 2026-12-23. Same places again.
         gentle = ((full["Tempo"] < FAST) & (full["Energy"] < LIVELY)) | (full["Energy"] < GENTLE)
         mood = mood.mask((mood == "Exuberance") & (key_mood == "Contentment") & gentle, "Contentment")
+        # An Exuberance song in the Energetic key counts as Energetic if it is fast or lively enough for that mood.
+        # Josie asked for this on 2026-12-23. Same places again.
+        fast = (full["Tempo"] >= FAST) | (full["Energy"] >= LIVELY)
+        mood = mood.mask((mood == "Exuberance") & (key_mood == "Energetic") & fast, "Energetic")
         # A mildly Energetic song counts as its key's mood, or Calm in a Happy key. One that only a dark key made Frantic is the same.
         # Josie asked for this on 2026-12-23. Same places again.
         energetic = (mood == "Energetic") | ((mood == "Frantic") & (sounds == "Energetic"))
