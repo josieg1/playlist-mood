@@ -221,16 +221,17 @@ input[type="checkbox"]:checked { background: linear-gradient(45deg, transparent 
 #lyricsHead .panel-title { font-size: 28px; }
 #lyricsHead .panel-title.long { font-size: 21px; line-height: 1.15; }
 #lyricsHead .panel-artist { margin-top: 6px; }
-.lyrics { padding: 28px 0 8px; font-family: var(--font-sans); font-size: 20px; font-weight: 500; line-height: 1.35; }
+/* 14px matches the title's inset in #lyricsHead, so the words line up under it */
+.lyrics { padding: 28px 14px 8px; font-family: var(--font-sans); font-size: 20px; font-weight: 500; line-height: 1.35; }
 .lyrics p + p { margin-top: 28px; }
 /* a wrapped line hangs, so it doesn't read as a new one */
 .lyrics .line { display: block; padding-left: 1.2em; text-indent: -1.2em; margin-bottom: 6px; overflow-wrap: anywhere; }
 .verse-label { display: block; margin-bottom: 8px; font-family: var(--font-mono); font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted-ink); }
-.lyrics-source { margin-top: 24px; padding-top: 12px; border-top: 1px dotted var(--rule-strong); font-family: var(--font-mono); font-size: 12px; color: var(--muted-ink); }
+.lyrics-source { margin: 24px 14px 0; padding-top: 12px; border-top: 1px dotted var(--rule-strong); font-family: var(--font-mono); font-size: 12px; color: var(--muted-ink); }
 #lyricsBody .empty-state { margin-top: 24px; }
 .lyrics-why { max-width: 34ch; margin: 0 auto; }
 .lyrics-why + .btn { margin-top: 16px; }
-.lyrics-wait { padding: 28px 0; font-family: var(--font-mono); font-size: 14px; color: var(--muted-ink); }
+.lyrics-wait { padding: 28px 14px; font-family: var(--font-mono); font-size: 14px; color: var(--muted-ink); }
 .lyrics-wait span::after { content: "..."; display: inline-block; overflow: hidden; vertical-align: bottom; width: 3ch; animation: dots 1.2s steps(4, jump-none) infinite; }
 @keyframes dots { from { width: 0; } }
 @media (max-width: 1000px) { #lyricsPanel { right: 0; width: min(440px, 100vw); } }
