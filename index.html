@@ -62,25 +62,24 @@ svg { display: block; }
 .date { display: inline-flex; align-items: center; gap: 10px; font-family: var(--font-mono); font-size: 14px; line-height: 21px; color: var(--muted-ink); white-space: nowrap; }
 
 /* ---------- top bar ---------- */
-.topbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 64px; padding: 8px 24px; border-bottom: 1px dashed var(--ink); }
+.topbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 80px; padding: 12px 40px; border-bottom: 1px dashed var(--ink); }
 .brand { display: flex; align-items: center; gap: 12px; min-height: var(--target); font-family: var(--font-display); font-weight: 700; font-size: 26px; line-height: 1; text-decoration: none; white-space: nowrap; }
 /* the name label on the diary's cover */
 .owner-tag { display: inline-block; margin-left: 6px; padding: 4px 10px; border: 1px solid var(--ink); clip-path: var(--notch); font-family: var(--font-mono); font-size: 12px; font-weight: 500; line-height: 16px; }
 @media (max-width: 1280px) { .brand { display: grid; grid-template-columns: auto auto; justify-content: start; gap: 3px 12px; } #brandFace { grid-row: 1 / 3; } .brand-name { align-self: end; } .owner-tag { justify-self: start; align-self: start; margin: 0; padding: 0 7px; font-size: 11px; line-height: 15px; } }
-.topnav { display: flex; padding-left: 12px; border-left: 1px dotted var(--rule-strong); }
 .textlink { display: inline-flex; align-items: center; min-height: var(--target); padding: 0 1ch; font-family: var(--font-sans); font-weight: 500; white-space: nowrap; }
-.textlink .icon { order: -1; margin-right: 4px; }
 .textlink::before { order: -2; content: "["; visibility: hidden; margin-right: .5ch; }
 .textlink::after { content: "]"; visibility: hidden; margin-left: .5ch; }
 .textlink:hover::before, .textlink:hover::after { visibility: visible; }
-.textlink[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
 
 /* ---------- layout ---------- */
-.layout { display: grid; grid-template-columns: 272px minmax(0, 1fr); grid-template-rows: auto 1fr; column-gap: 32px; padding: 24px 24px 64px; max-width: 2000px; margin: 0 auto; }
+.layout { display: grid; grid-template-columns: 256px minmax(0, 1fr); grid-template-rows: auto 1fr; column-gap: 64px; padding: 48px 40px 96px; max-width: 2000px; margin: 0 auto; }
 .rail-moods { grid-area: 1 / 1; }
 .rail-stats { grid-area: 2 / 1; }
 main { grid-area: 1 / 2 / 3 / 3; min-width: 0; }
-.view-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; margin: 8px 0 16px; }
+.view-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px 32px; margin: 0 0 32px; }
+.title { display: flex; align-items: center; gap: 14px; }
+#moodOpen { display: none; }
 .view-head h1 { display: flex; align-items: center; gap: 14px; font-family: var(--font-display); font-weight: 700; font-size: 44px; line-height: 48px; letter-spacing: -.01em; }
 .head-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; min-height: var(--target); }
 .head-tools[hidden] { display: none; }
@@ -88,6 +87,12 @@ main { grid-area: 1 / 2 / 3 / 3; min-width: 0; }
 /* ---------- group box ---------- */
 .groupbox { position: relative; border: 1px solid var(--ink); padding: 16px 8px 8px; margin: 8px 0 24px; }
 .groupbox.dotted { border-style: dotted; }
+.rail-moods .groupbox { padding: 20px 8px 12px; margin: 12px 0 48px; }
+/* The facts under the moods are quieter: no frame and no lines between them. */
+.rail-stats .groupbox { padding: 0; border: 0; }
+.rail-stats .groupbox-label { position: static; padding: 0 8px; margin-bottom: 8px; }
+.rail-stats :is(dt, dd, .song-row) { border: 0; }
+.rail-stats .glance-label { padding-top: 20px; }
 .groupbox-label { display: flex; align-items: center; gap: 6px; position: absolute; top: -11px; left: 8px; padding: 0 6px; background: var(--paper); font-family: var(--font-mono); font-size: 12px; font-weight: 500; line-height: 21px; letter-spacing: .06em; text-transform: uppercase; }
 .props { display: grid; grid-template-columns: auto 1fr; padding: 0 8px; }
 .props dt, .props dd { padding: 6px 0; border-bottom: 1px dotted var(--rule-strong); }
@@ -96,8 +101,7 @@ main { grid-area: 1 / 2 / 3 / 3; min-width: 0; }
 .glance-label { padding: 14px 8px 2px; }
 
 /* ---------- mood filter ---------- */
-.mood-filter button { display: flex; align-items: center; gap: 10px; width: 100%; min-height: max(36px, var(--target)); padding: 0 8px; border-bottom: 1px dotted var(--rule-strong); font-family: var(--font-sans); font-weight: 500; }
-.mood-filter button:last-child { border-bottom: 0; }
+.mood-filter button { display: flex; align-items: center; gap: 10px; width: 100%; min-height: max(36px, var(--target)); padding: 0 8px; font-family: var(--font-sans); font-weight: 500; }
 .mood-filter .mono { margin-left: auto; }
 .mood-filter button:hover, .mood-filter button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
 .mood-filter button:hover .mono, .mood-filter button[aria-pressed="true"] .mono { color: var(--paper); }
@@ -107,12 +111,15 @@ main { grid-area: 1 / 2 / 3 / 3; min-width: 0; }
 
 /* ---------- controls ---------- */
 .choice-group { display: inline-flex; border: 1px solid var(--ink); }
-.choice-group button, #viewSwitch button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: calc(var(--target) - 2px); padding: 0 12px; font-family: var(--font-sans); font-size: 14px; font-weight: 500; }
+.choice-group button, #viewSwitch button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: calc(var(--target) - 2px); padding: 0 12px; font-family: var(--font-sans); font-size: 14px; font-weight: 500; white-space: nowrap; }
 .choice-group button + button { border-left: 1px solid var(--ink); }
 .choice-group button:hover { background: var(--secondary); }
 .choice-group.plain { gap: 2px; border: 0; }
 .choice-group.plain button { min-height: var(--target); padding: 0 9px; border: 0; }
-#viewSwitch { display: flex; gap: 4px; margin-left: auto; }
+#viewSwitch { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+#viewSwitch .narrow { display: none; }
+#btnWeighedView { position: relative; margin-left: 24px; }
+#btnWeighedView::before { content: ""; position: absolute; left: -17px; height: 24px; border-left: 1px dotted var(--rule-strong); }
 #viewSwitch button { min-height: max(40px, var(--target)); padding: 0 14px; }
 :is(#viewSwitch, .choice-group.plain) button:hover { background: none; box-shadow: inset 0 0 0 1px var(--ink); }
 :is(#viewSwitch, .choice-group) button[aria-pressed="true"] { background: var(--ink); color: var(--paper); font-weight: 700; }
@@ -142,10 +149,10 @@ input[type="checkbox"]:checked { background: linear-gradient(45deg, transparent 
 .range-bar .mono { margin-left: 6px; }
 .range-bar .btn { width: var(--target); padding: 0; }
 .chart-bar, .strip-bar { display: flex; align-items: center; justify-content: space-between; gap: 4px 16px; }
-.chart-bar { padding: 6px 12px; border: 1px solid var(--rule-strong); border-bottom: 0; }
+.chart-bar { margin-bottom: 8px; }
 .avg-key { fill: var(--ink); }
-.strip-bar { margin-top: 10px; }
-.chart-wrap { border: 1px solid var(--rule-strong); border-top: 0; overflow: hidden; }
+.strip-bar { margin-top: 20px; }
+.chart-wrap { overflow: hidden; }
 #chart { touch-action: pan-y; user-select: none; -webkit-user-select: none; cursor: grab; }
 #chart.dragging { cursor: grabbing !important; }
 .month-avg-line { fill: none; stroke: var(--ink); stroke-width: 2; }
@@ -154,7 +161,7 @@ input[type="checkbox"]:checked { background: linear-gradient(45deg, transparent 
 .baseline { stroke: var(--rule-strong); }
 .gridline { stroke: var(--rule); stroke-dasharray: 1 3; }
 .gridline.month-start { stroke: var(--rule-strong); }
-.overview-wrap { margin-top: 12px; overflow: hidden; }
+.overview-wrap { margin-top: 24px; overflow: hidden; }
 #overview { touch-action: none; cursor: ew-resize; }
 .strip-shade { fill: #000; fill-opacity: .45; }
 .strip-window { fill: none; stroke: var(--ink); stroke-width: 2; }
@@ -174,7 +181,7 @@ input[type="checkbox"]:checked { background: linear-gradient(45deg, transparent 
 .song-row:hover .song-artist, .song-row:hover .song-side > .mono, .song-row:hover .date { color: var(--paper); }
 
 /* ---------- songs view ---------- */
-.song-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 32px 24px; align-items: start; }
+.song-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 56px 32px; align-items: start; }
 .song-card { display: block; min-width: 0; }
 .song-card .cover { width: 100%; height: auto; aspect-ratio: 1; }
 .song-card:hover .cover { box-shadow: 0 0 0 1px var(--ink); }
@@ -185,7 +192,7 @@ input[type="checkbox"]:checked { background: linear-gradient(45deg, transparent 
 .song-card .song-title, .song-card .song-artist { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .song-card:hover .song-title { background: var(--ink); color: var(--paper); }
 .song-list { border: 1px solid var(--rule-strong); }
-.pager { display: flex; align-items: center; justify-content: center; gap: 16px; margin-top: 40px; }
+.pager { display: flex; align-items: center; justify-content: center; gap: 16px; margin-top: 64px; }
 .empty-state { grid-column: 1 / -1; padding: 48px 16px; border: 1px dashed var(--rule-strong); text-align: center; }
 .empty-state .icon { width: 42px; height: 42px; margin: 0 auto 12px; }
 .empty-state p { font-family: var(--font-display); font-size: 28px; font-weight: 700; margin-bottom: 16px; }
@@ -229,7 +236,7 @@ input[type="checkbox"]:checked { background: linear-gradient(45deg, transparent 
 @media (max-width: 380px) { .song-head .cover { --cs: 112px; } .song-head .panel-title { font-size: 24px; } }
 .panel-actions { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 16px 0 12px; }
 .album-name { font-size: 13px; line-height: 1.4; overflow-wrap: anywhere; }
-#sidePanel .groupbox { padding: 20px 14px 12px; margin: 24px 0; }
+#sidePanel .groupbox { padding: 24px 16px 16px; margin: 40px 0; }
 .groupbox > .song-row { padding-left: 4px; padding-right: 4px; }
 
 .set-by-hand { font-size: 13px; margin-bottom: 12px; }
@@ -400,7 +407,7 @@ code { background: var(--secondary); padding: 1px 6px; font-family: var(--font-m
 
 /* ---------- calendar ---------- */
 #calendarView, #songsView { display: none; }
-#calGrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(292px, 1fr)); gap: 32px; }
+#calGrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(292px, 1fr)); gap: 56px 48px; }
 .cal-month header { display: flex; align-items: baseline; justify-content: space-between; border-bottom: 1px solid var(--ink); margin-bottom: 8px; }
 .cal-month h2 { font-family: var(--font-sans); font-size: 18px; font-weight: 700; }
 .cal-month .textlink { font-family: var(--font-mono); font-size: 12px; color: var(--muted-ink); }
@@ -414,65 +421,103 @@ code { background: var(--secondary); padding: 1px 6px; font-family: var(--font-m
 button.cal-day:hover, .cal-day.current { background: var(--ink); color: var(--paper); }
 button.cal-day:hover .face, .cal-day.current .face { filter: none; }
 
-/* ---------- small screens ---------- */
-@media (max-width: 900px) {
-  .topbar { flex-wrap: wrap; row-gap: 4px; padding: 8px 16px; }
-  .topnav { padding: 0; border: 0; }
-  .brand .face { width: 21px; height: 21px; }
-  .layout { display: flex; flex-direction: column; padding: 20px 16px 48px; }
-  .rail-stats { order: 3; margin-top: 32px; }
-  .mood-filter { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
-  .mood-filter button { flex-direction: column; justify-content: center; gap: 4px; min-height: 76px; padding: 8px 0; border: 0; font-size: 12px; text-align: center; }
-  .mood-filter .mono { margin: 0; font-size: 12px; line-height: 1; }
-  .mood-filter button[data-mood=""] { grid-column: 1 / -1; flex-direction: row; justify-content: space-between; min-height: 48px; padding: 0 8px; font-size: 14px; border-bottom: 1px dotted var(--rule-strong); }
-  .rail-moods .groupbox { margin-bottom: 16px; }
-  .view-head { margin: 0 0 10px; }
-  .view-head h1 { font-size: 34px; line-height: 40px; }
-  .head-tools { gap: 10px 16px; width: 100%; justify-content: space-between; }
-  #songCount { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  .head-tools .choice-group button { padding: 0 9px; }
+@media (max-width: 1200px) {
+  .topbar { padding: 12px 24px; }
+  .layout { grid-template-columns: 232px minmax(0, 1fr); column-gap: 40px; padding: 40px 24px 96px; }
+  .head-tools { gap: 12px 16px; }
+  .head-tools .field { width: 170px; }
   .head-tools .metric-select { width: 136px; }
+  .strip-bar .hint { display: none; }
+  .strip-bar { justify-content: flex-end; }
+}
+
+/* ---------- small screens: the views sit in a bar at the bottom, the moods behind the heading ---------- */
+@media (max-width: 900px) {
+  .topbar { min-height: 0; padding: 20px 20px 0; border: 0; }
+  .brand .face { width: 21px; height: 21px; }
+  .brand { font-size: 21px; column-gap: 10px; }
+  .layout { display: flex; flex-direction: column; padding: 36px 20px 144px; }
+  .rail-stats { order: 3; margin-top: 64px; }
+  .weighing .layout { padding-top: 36px; }
+
+  #viewSwitch { position: fixed; z-index: 40; inset: auto 0 0; gap: 0; margin: 0; padding: 0 8px env(safe-area-inset-bottom); background: var(--paper); border-top: 1px solid var(--rule-strong); }
+  #viewSwitch button { flex: 1; flex-direction: column; gap: 5px; min-height: 64px; padding: 0; margin: 0; font-size: 12px; line-height: 16px; color: var(--muted-ink); }
+  #viewSwitch button::before { content: none; }
+  #viewSwitch button:hover { box-shadow: none; }
+  #viewSwitch button[aria-pressed="true"] { background: none; color: var(--ink); box-shadow: inset 0 3px 0 0 var(--ink); }
+  #viewSwitch .wide { display: none; }
+  #viewSwitch .narrow { display: inline; }
+
+  .title { position: relative; }
+  #moodOpen { display: flex; align-items: center; min-height: 48px; }
+  #moodOpen::before { content: ""; width: 14px; height: 8px; margin-top: 8px; background: var(--ink); clip-path: polygon(0 0, 14px 0, 14px 2px, 12px 2px, 12px 4px, 10px 4px, 10px 6px, 8px 6px, 8px 8px, 6px 8px, 6px 6px, 4px 6px, 4px 4px, 2px 4px, 2px 2px, 0 2px); }
+  #moodOpen::after { content: ""; position: absolute; inset: 0 -12px 0 0; } /* the whole heading opens the moods */
+  .weighing #moodOpen { display: none; }
+  .rail-moods { display: none; }
+  .rail-moods.open { display: flex; align-items: flex-end; position: fixed; z-index: 45; inset: 0; background: rgb(0 0 0 / .7); }
+  .rail-moods .groupbox { width: 100%; max-height: 100dvh; margin: 0; padding: 20px 12px calc(20px + env(safe-area-inset-bottom)); overflow-y: auto; border-width: 1px 0 0; background: var(--popover); }
+  .rail-moods .groupbox-label { position: static; margin-bottom: 8px; background: none; }
+  .mood-filter button { min-height: 48px; font-size: 16px; }
+  .rail-stats .groupbox { margin: 0; }
+
+  .view-head { gap: 20px; margin: 0 0 24px; }
+  .view-head h1 { font-size: 40px; line-height: 48px; }
+  .head-tools { gap: 16px; width: 100%; justify-content: space-between; }
+  .range-bar .btn { border-color: transparent; }
+  .range-bar #rangeBack { margin-left: -14px; }
+  .range-bar #rangeOn { margin-right: -14px; }
+  .range-bar p { display: flex; flex-direction: column; align-items: center; }
+  .range-bar .mono { margin: 0; }
+  #songCount { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .head-tools .metric-select { width: 136px; }
+  .head-tools .choice-group { border: 0; }
+  .head-tools .choice-group button { padding: 0 10px; border: 0; }
   .head-tools[data-view="calendar"] { flex-wrap: nowrap; }
-  .chart-bar { gap: 4px 8px; padding: 0 8px; }
-  .chart-bar label { font-size: 13px; white-space: nowrap; }
-  .chart-bar .metric-select { width: 158px; }
+
+  #iconView:not([style*="none"]) { display: flex !important; flex-direction: column; } /* the script sets display to show and hide views */
+  .chart-bar { order: 1; flex-direction: column; align-items: stretch; gap: 0; margin-top: 24px; padding: 0; }
+  .chart-bar label { justify-content: space-between; min-height: 56px; border-top: 1px dotted var(--rule-strong); }
+  .chart-bar .check { flex-direction: row-reverse; }
   .chart-bar .avg-key, .strip-bar .hint { display: none; }
-  .topnav .icon { display: none; }
-  #viewSwitch { order: 3; width: 100%; margin: 0; }
-  #viewSwitch button { flex: 1; gap: 6px; padding: 0 8px; text-align: center; }
-  .field { width: 100%; }
-  .song-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px 16px; }
-  .search { width: 100%; }
-  #sidePanel { width: 100vw; border-left: 0; box-shadow: none; padding: 16px 16px 40px; }
-  #lyricsPanel { width: 100vw; }
-  .lyrics-sheet { padding: 16px 16px 56px; border-left: 0; }
-  .panel-bar { top: -16px; margin: -16px -16px 16px; padding: 8px 16px; }
+  .chart-bar .metric-select { border: 0; }
+  .overview-wrap { margin-top: 24px; }
+  .strip-bar { margin-top: 20px; }
   #spanSwitch { display: flex; width: 100%; }
   #spanSwitch button { flex: 1; padding: 0 4px; text-align: center; }
-  #calGrid { grid-template-columns: 1fr; }
-  .cal-day { height: 56px; }
+
+  .field, .head-tools .field { width: 100%; }
+  .search { width: 100%; }
+  .song-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 48px 20px; }
+  /* A song's mood and date go under its name, not in a column that squeezes it. */
+  .song-row:has(.song-side) { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: 10px 16px; }
+  .song-row:has(.song-side) .cover { grid-row: 1 / 3; }
+  .song-side { flex-flow: row wrap; align-items: center; justify-content: space-between; gap: 6px 12px; }
+  .song-list { border: 0; }
+  .song-list .song-row { padding: 20px 0; }
+  #sidePanel { width: 100vw; border-left: 0; box-shadow: none; padding: 16px 20px 48px; }
+  #lyricsPanel { width: 100vw; }
+  .lyrics-sheet { padding: 16px 20px 56px; border-left: 0; }
+  .panel-bar { top: -16px; margin: -16px -20px 24px; padding: 8px 20px; }
+  #calGrid { grid-template-columns: 1fr; gap: 56px; }
+  .cal-day { height: 60px; }
 }
-@media (max-width: 420px) { .brand { font-size: 21px; column-gap: 8px; } .topnav { gap: 8px; } .textlink { padding: 0 2px; font-size: 13px; } .textlink::before, .textlink::after { content: none; } }
-@media (max-width: 380px) { .topbar { gap: 8px; } .brand { font-size: 19px; } .topnav { gap: 4px; } #viewSwitch button { padding: 0 4px; gap: 4px; } .range-bar { flex-wrap: nowrap; gap: 4px; } .range-bar p { font-size: 14px; } .range-bar .mono { display: none; } .chart-bar { flex-wrap: wrap; } }
-@media (max-width: 350px) { .brand { font-size: 17px; } .topnav .textlink { font-size: 12px; } }
+@media (max-width: 380px) { :root { --score-label: 112px; } .range-bar { flex-wrap: nowrap; gap: 4px; } .song-grid { column-gap: 12px; } .song-card .date { gap: 6px; font-size: 13px; } }
 
 </style>
 </head>
 <body>
 <header class="topbar">
   <a class="brand" href="#" id="brandLink"><span id="brandFace" aria-hidden="true"></span><span class="brand-name">Music Mood Diary</span> <span class="owner-tag">Belongs to: <b>Josie G</b></span></a>
-  <div id="viewSwitch" role="group" aria-label="View">
+  <nav id="viewSwitch" aria-label="Views">
     <button id="btnIconView" data-icon="clock">Timeline</button>
     <button id="btnCalendarView" data-icon="calendar">Calendar</button>
     <button id="btnSongsView" data-icon="vinyl">Songs</button>
-  </div>
-  <nav class="topnav" aria-label="About this chart">
-    <button id="btnWeighedView" class="textlink" data-icon="scale">How it's weighed</button>
+    <button id="btnWeighedView" data-icon="scale" aria-label="How it's weighed"><span class="wide">How it's weighed</span><span class="narrow">Weighed</span></button>
   </nav>
 </header>
 
 <div class="layout">
-<section class="rail-moods" aria-label="Filter by mood">
+<section class="rail-moods" id="moodRail" aria-label="Filter by mood">
   <div class="groupbox">
     <h2 class="groupbox-label" data-icon="headphones">Moods</h2>
     <div id="moodFilter" class="mood-filter"></div>
@@ -489,7 +534,10 @@ button.cal-day:hover .face, .cal-day.current .face { filter: none; }
 <main>
 <!-- The heading, with the one thing each view needs beside it. -->
 <div class="view-head">
-  <h1 id="viewTitle"></h1>
+  <div class="title">
+    <h1 id="viewTitle"></h1>
+    <button id="moodOpen" aria-label="Choose a mood" aria-expanded="false" aria-controls="moodRail"></button>
+  </div>
   <div class="head-tools range-bar" data-view="icon">
     <button class="btn" id="rangeBack" aria-label="Earlier">&larr;</button>
     <p><strong id="rangeText"></strong> <span class="mono" id="rangeCount"></span></p>
@@ -1253,7 +1301,7 @@ Object.entries(byDay).forEach(([key, list]) => {
 const SONGS = [...TRACKS].sort((a, b) => songTime.get(a) - songTime.get(b));
 
 const M = { left: 44, right: 14, top: 26, bottom: 34 };
-const plotHeight = Math.round(Math.max(260, Math.min(620, window.innerHeight - 440)));
+const plotHeight = Math.round(Math.max(260, Math.min(620, window.innerHeight - 470)));
 let spanDays = window.innerWidth <= 900 ? 30 : 90; // days on screen; Infinity shows everything
 let viewStart = 0;
 let spikeMetric = "research_valence";
@@ -1689,7 +1737,25 @@ document.getElementById("moodFilter").innerHTML =
 document.querySelectorAll("#moodFilter button").forEach(b => b.addEventListener("click", () => {
   const m = b.dataset.mood || null;
   setMood(m === moodFilter ? null : m); // pressing the chosen mood again clears it
+  showMoods(false);
 }));
+
+// On phones the heading opens the moods as a sheet at the bottom of the screen.
+const moodRail = document.getElementById("moodRail"), moodOpen = document.getElementById("moodOpen");
+function showMoods(open) {
+  if (open === moodRail.classList.contains("open")) return;
+  moodRail.classList.toggle("open", open);
+  moodOpen.setAttribute("aria-expanded", open);
+  if (open) moodRail.querySelector('[aria-pressed="true"]').focus({ preventScroll: true }); else moodOpen.focus({ preventScroll: true });
+}
+moodOpen.addEventListener("click", () => showMoods(true));
+document.addEventListener("click", e => { if (!moodOpen.contains(e.target) && !e.target.closest(".rail-moods .groupbox")) showMoods(false); });
+document.addEventListener("keydown", e => { if (e.key === "Escape") showMoods(false); });
+moodRail.addEventListener("keydown", e => { // keep Tab inside the open sheet
+  if (e.key !== "Tab" || !moodRail.classList.contains("open")) return;
+  const all = [...moodRail.querySelectorAll("button")], end = e.shiftKey ? all[0] : all[all.length - 1];
+  if (document.activeElement === end) { e.preventDefault(); (e.shiftKey ? all[all.length - 1] : all[0]).focus(); }
+});
 
 // =================================================================
 // AT A GLANCE
@@ -1702,7 +1768,6 @@ const glanceSong = (label, t, id) => `<div class="mono glance-label">${label}</d
   <button class="song-row" id="${id}">${coverHTML(t.id, 48)}<span class="song-info"><span class="song-title">${esc(t.track)}</span><span class="song-artist">${esc(t.artist)}</span></span></button>`;
 document.getElementById("stats").innerHTML = `
   <dl class="props">
-    <dt>Songs</dt><dd>${TRACKS.length.toLocaleString("en-US")}</dd>
     <dt>Days logged</dt><dd>${Object.keys(DAILY).length}</dd>
     <dt>Avg valence</dt><dd>${overallAvg.toFixed(3)}</dd>
     <dt>Top mood</dt><dd>${moodFaceHTML(topMood, 21)}${topMood}</dd>

@@ -1,17 +1,15 @@
 <header class="topbar">
   <a class="brand" href="#" id="brandLink"><span id="brandFace" aria-hidden="true"></span><span class="brand-name">Music Mood Diary</span> <span class="owner-tag">Belongs to: <b>Josie G</b></span></a>
-  <div id="viewSwitch" role="group" aria-label="View">
+  <nav id="viewSwitch" aria-label="Views">
     <button id="btnIconView" data-icon="clock">Timeline</button>
     <button id="btnCalendarView" data-icon="calendar">Calendar</button>
     <button id="btnSongsView" data-icon="vinyl">Songs</button>
-  </div>
-  <nav class="topnav" aria-label="About this chart">
-    <button id="btnWeighedView" class="textlink" data-icon="scale">How it's weighed</button>
+    <button id="btnWeighedView" data-icon="scale" aria-label="How it's weighed"><span class="wide">How it's weighed</span><span class="narrow">Weighed</span></button>
   </nav>
 </header>
 
 <div class="layout">
-<section class="rail-moods" aria-label="Filter by mood">
+<section class="rail-moods" id="moodRail" aria-label="Filter by mood">
   <div class="groupbox">
     <h2 class="groupbox-label" data-icon="headphones">Moods</h2>
     <div id="moodFilter" class="mood-filter"></div>
@@ -28,7 +26,10 @@
 <main>
 <!-- The heading, with the one thing each view needs beside it. -->
 <div class="view-head">
-  <h1 id="viewTitle"></h1>
+  <div class="title">
+    <h1 id="viewTitle"></h1>
+    <button id="moodOpen" aria-label="Choose a mood" aria-expanded="false" aria-controls="moodRail"></button>
+  </div>
   <div class="head-tools range-bar" data-view="icon">
     <button class="btn" id="rangeBack" aria-label="Earlier">&larr;</button>
     <p><strong id="rangeText"></strong> <span class="mono" id="rangeCount"></span></p>
