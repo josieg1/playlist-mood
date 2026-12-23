@@ -34,30 +34,38 @@ const wheelPoint = (energy, stress) => {
 };
 const wheelMood = angle => WHEEL_MOODS[(Math.round(angle / 45) + 8) % 8];
 
-// Five rules change where a song lands, as in scripts/pipeline.py: Happy with under 25% strength counts as Calm,
-// Exuberance with stress of 0.39 or more counts as Energetic, and Energetic with under 35% strength
-// counts as its key's mood (Calm in a Happy key). Energetic with neither a tempo of 125 nor an energy of 0.80 counts as its
-// key's mood too, or as Calm or Depression by its stress in a bright key. The last two skip songs with a middle ground.
-// Happy or Exuberance in a dark key, without an energy of 0.80, counts as its key's mood.
+// These rules change where a song lands, as in scripts/rescore.py, which has the reasons for each one:
+//   faint     Happy with under 25% strength counts as Calm
+//   stressed  Exuberance with stress of 0.39 or more counts as Energetic
+//   sounds    a song that sounds happy in a dark key, without an energy of 0.80, gets a dark mood
+//   mild      Energetic with under 35% strength counts as its key's mood (Calm in a Happy key)
+//   slow      Energetic with neither a tempo of 125 nor an energy of 0.80 counts as its key's mood too,
+//             or as Calm or Depression by its stress in a bright key
 const FAINT = .25, STRESSED = .39, MILD = .35, FAST = 124.5, LIVELY = .8;
 const DARK_MOODS = ["Frantic", "Anxious/Sad", "Depression"];
 const beatsPerMinute = t => 64.043 + t.norm_tempo * 146.452;
 const isSlow = t => beatsPerMinute(t) < FAST && t.energy < LIVELY;
-function moodWhenSlow(t) {
-  const mood = keyMood(t.key, t.mode);
-  return !["Happy", "Exuberance", "Energetic"].includes(mood) ? mood : t.stress_axis < .5 ? "Calm" : "Depression";
+const inDarkKey = t => hasKey(t) && DARK_MOODS.includes(keyMood(t.key, t.mode));
+const isCheerful = t => t.valence >= (t.mode === 1 ? .75 : .6);
+// The mood for a point on the wheel after the first two rules.
+function landedMood(t, stress) {
+  const { x, y, angle } = wheelPoint(t.energy_axis, stress), mood = wheelMood(angle);
+  if (mood === "Exuberance" && stress >= STRESSED) return "Energetic";
+  return mood === "Happy" && Math.hypot(x, y) / 2.6 < FAINT ? "Calm" : mood;
 }
-// The slice a song landed in before one of those rules moved it, or null.
-function movedFrom(t) {
-  const scored = t.scored_mood || t.mood, landed = wheelMood(wheelPoint(t.energy_axis, t.stress_axis).angle);
-  if (scored === "Calm" && landed === "Happy" && t.intensity < FAINT) return landed;
-  if ((landed === "Happy" || (landed === "Exuberance" && t.stress_axis < STRESSED)) && hasKey(t) && !t.stress_lift && t.energy < LIVELY
-    && DARK_MOODS.includes(scored) && scored === keyMood(t.key, t.mode)) return landed;
-  const energetic = landed === "Energetic" || (landed === "Exuberance" && t.stress_axis >= STRESSED);
-  if (energetic && scored !== "Energetic" && hasKey(t) && !t.stress_lift
-    && ((t.intensity < MILD && scored === (keyMood(t.key, t.mode) === "Happy" ? "Calm" : keyMood(t.key, t.mode))) || (isSlow(t) && scored === moodWhenSlow(t)))) return "Energetic";
-  if (scored === "Energetic" && landed === "Exuberance" && t.stress_axis >= STRESSED) return landed;
-  return null;
+// The mood a song sounds like without the pull of its dark key.
+const soundsLike = t => t.stress_lift && isCheerful(t) ? "Happy" : landedMood(t, t.stress_axis - (t.stress_lift || 0));
+// The slice a song landed in and the rule that moved it from there, or null.
+function movedBy(t) {
+  const scored = t.scored_mood || t.mood, from = wheelMood(wheelPoint(t.energy_axis, t.stress_axis).angle);
+  if (scored === from) return null;
+  const mood = landedMood(t, t.stress_axis), sounds = soundsLike(t);
+  if (scored === mood) return { from, rule: mood === "Calm" ? "faint" : "stressed" };
+  if (inDarkKey(t) && ["Happy", "Exuberance"].includes(sounds) && t.energy < LIVELY && DARK_MOODS.includes(scored)) return { from, rule: "sounds" };
+  if (!hasKey(t) || (mood !== "Energetic" && !(mood === "Frantic" && sounds === "Energetic"))) return null;
+  const own = keyMood(t.key, t.mode);
+  if (t.intensity < MILD && scored === (own === "Happy" ? "Calm" : own)) return { from, rule: "mild" };
+  return isSlow(t) ? { from, rule: "slow" } : null;
 }
 
 // Hundredths for each part that add up to the rounded total, as on a receipt.
@@ -86,14 +94,14 @@ function energyReceipt(t) {
   return receiptHTML("Energy", "flash", t.energy_axis, ENERGY_PARTS.map(([name, field, weight, color], i) =>
     ({ name, color, sum: `${t[field].toFixed(2)} &times; ${Math.round(weight * 100)}%`, amount: amounts[i] })));
 }
-// How far the middle ground moved a song's stress toward 0.70: half of the way, or three quarters.
-const liftShare = t => t.stress_lift / (.7 - t.stress_axis + t.stress_lift) > .625 ? .75 : .5;
+// How far a dark key moved a song's stress toward 0.70. Cheerful songs move half of the way or three quarters, others a quarter.
+const liftShare = t => !isCheerful(t) ? .25 : t.stress_lift / (.7 - t.stress_axis + t.stress_lift) > .625 ? .75 : .5;
+const LIFT_WORDS = { .25: "a quarter of the way", .5: "halfway", .75: "three quarters of the way" };
 function stressReceipt(t) {
   const fromEnergy = Math.round(ENERGY_SHARE * (t.energy_axis - WHEEL_SCALE.middle) * 100) / 100;
   const values = [.75 * (1 - t.valence), .25 * t.key_severity, t.genre_flag ? GENRE_BOOST : 0, fromEnergy];
   const full = values.reduce((a, b) => a + b, 0), over = Math.round(full * 100) / 100 - 1;
-  const lift = t.stress_lift || 0; // the middle ground for a cheerful song in a dark key
-  const share = liftShare(t) === .75 ? "Three quarters" : "Halfway";
+  const lift = t.stress_lift || 0;
   const amounts = roundedParts(values.slice(0, 2), (over > 0 ? full : t.stress_axis) - values[2] - fromEnergy - Math.round(lift * 100) / 100);
   const parts = [
     { name: "Valence, reversed", color: "#A98BCF", sum: `${(1 - t.valence).toFixed(2)} &times; 75%`, amount: amounts[0] },
@@ -101,7 +109,7 @@ function stressReceipt(t) {
     { name: "Metal or similar", color: "#F0E8FA", sum: t.genre_flag ? "Tagged" : t.genre_has_data ? "Not tagged" : "No tags", amount: values[2] },
     { name: "Energy", color: "#FF7E7E", sum: `${t.energy_axis < WHEEL_SCALE.middle ? "Below" : "Above"} the middle &times; 10%`, amount: fromEnergy },
   ];
-  if (lift) parts.push({ name: "Middle ground", color: "#7E5FA8", sum: `${share} to 0.70`, amount: Math.round(lift * 100) / 100 });
+  if (lift) parts.push({ name: "Dark key", color: "#7E5FA8", sum: `${liftShare(t) * 100}% of the way to 0.70`, amount: Math.round(lift * 100) / 100 });
   if (over > 0) parts.push({ name: "Over the limit", color: "", sum: "Up to 1.00", amount: -over });
   return receiptHTML("Stress", "heartbeat", t.stress_axis, parts);
 }
@@ -121,16 +129,20 @@ function weighedReason(t) {
   const both = energy === stress ? `Both energy and stress are ${energy}` : `${energy[0].toUpperCase()}${energy.slice(1)} energy and ${stress} stress`;
   if (t.scored_mood && t.scored_mood !== t.mood) return `The numbers say ${scored}. Its mood was changed to ${t.mood} by hand, and the scores stay as calculated.`;
   const first = energy === "middling" && stress === "middling" ? `Energy and stress are both near the middle, leaning toward ${scored}.` : energy === stress ? `${both}, which points to ${scored}.` : `${both} point to ${scored}.`;
-  const from = movedFrom(t);
-  if (t.stress_lift) return `It sounds cheerful, but its key is dark. Its stress moved ${liftShare(t) === .75 ? "three quarters of the way" : "halfway"} toward the key's mood, from ${(t.stress_axis - t.stress_lift).toFixed(2)} to ${t.stress_axis.toFixed(2)}, which makes it ${scored}.`;
-  if (from) {
-    const leads = energy === "middling" && stress === "middling" ? `Energy and stress are both near the middle, leaning toward ${from}` : `${both}, which points to ${from}`;
-    if (DARK_MOODS.includes(scored) && (from === "Happy" || from === "Exuberance")) return `It sounds like ${from}, but ${KEY_NAMES_WHEEL[t.key]} ${t.mode === 1 ? "major" : "minor"} is a dark key and an energy of ${t.energy.toFixed(2)} isn't lively enough to outweigh it. The key decides, so it counts as ${scored}.`;
-    return from === "Happy" ? `${leads}, but at only ${Math.round(t.intensity * 100)}% strength. A Happy this faint counts as Calm.`
-      : from === "Energetic" && (t.intensity >= MILD || keyMood(t.key, t.mode) === "Energetic") ? `Its energy and stress lean toward Energetic, but at about ${Math.round(beatsPerMinute(t))} beats per minute and an energy of ${t.energy.toFixed(2)} it's neither fast nor lively enough. ${keyMood(t.key, t.mode) === scored ? `Its key, ${KEY_NAMES_WHEEL[t.key]} ${t.mode === 1 ? "major" : "minor"}, makes it ${scored}.` : `With its stress of ${t.stress_axis.toFixed(2)} it counts as ${scored}.`}`
-      : from === "Energetic" ? `Its energy and stress lean toward Energetic, but at only ${Math.round(t.intensity * 100)}% strength. When it's this mild the key decides, and ${KEY_NAMES_WHEEL[t.key]} ${t.mode === 1 ? "major" : "minor"} is ${keyMood(t.key, t.mode) === "Happy" ? "Happy, which counts as Calm when faint" : keyMood(t.key, t.mode)}.`
-      : `Its energy and stress lean toward Exuberance, but a stress of ${t.stress_axis.toFixed(2)} is high for that mood, so it counts as Energetic.`;
+  const moved = movedBy(t), key = hasKey(t) ? `${KEY_NAMES_WHEEL[t.key]} ${t.mode === 1 ? "major" : "minor"}` : "", own = hasKey(t) ? keyMood(t.key, t.mode) : "";
+  const strength = `${Math.round(t.intensity * 100)}% strength`;
+  const pull = t.stress_lift ? `Its dark key moved its stress ${LIFT_WORDS[liftShare(t)]} toward 0.70, from ${(t.stress_axis - t.stress_lift).toFixed(2)} to ${t.stress_axis.toFixed(2)}. ` : "";
+  if (moved) {
+    const why = {
+      faint: `It leans toward Happy, but at only ${strength}. A Happy this faint counts as Calm.`,
+      stressed: `It leans toward Exuberance, but a stress of ${t.stress_axis.toFixed(2)} is high for that mood, so it counts as Energetic.`,
+      sounds: `It sounds happy, but ${key} is a dark key and an energy of ${t.energy.toFixed(2)} isn't lively enough to outweigh it. ${scored === own ? `The key decides, so it counts as ${scored}.` : `The key's mood is ${own}, but its energy is too ${own === "Depression" ? "high" : "low"} for that, so it counts as Anxious/Sad.`}`,
+      mild: `It leans toward Energetic, but at only ${strength}. When it's this mild the key decides, and ${key} is ${own === "Happy" ? "Happy, which counts as Calm when faint" : own}.`,
+      slow: `It leans toward Energetic, but at about ${Math.round(beatsPerMinute(t))} beats per minute and an energy of ${t.energy.toFixed(2)} it's neither fast nor lively enough. ${own === scored ? `Its key, ${key}, makes it ${scored}.` : `With its stress of ${t.stress_axis.toFixed(2)} it counts as ${scored}.`}`,
+    };
+    return pull + why[moved.rule];
   }
+  if (pull) return pull + first;
   if (t.genre_flag) {
     const without = wheelMood(wheelPoint(t.energy_axis, .75 * (1 - t.valence) + .25 * t.key_severity + ENERGY_SHARE * (t.energy_axis - WHEEL_SCALE.middle)).angle);
     return without === scored ? first : `${first} Its genre tags made the difference: without them it would be ${without}.`;
@@ -165,7 +177,7 @@ const WHEEL_RADIUS = 43, WHEEL_FULL = 19; // in cells: the wheel's edge, and how
 const WHEEL_SLICES = WHEEL_MOODS.map((mood, i) => ({ mood, d: pixelPath(WHEEL_RADIUS, (x, y) => Math.hypot(x, y) < WHEEL_RADIUS && cellSlice(x, y, 8) === i) }));
 
 function moodWheelHTML(t) {
-  const c = 236, from = movedFrom(t), scored = from || t.scored_mood || t.mood;
+  const c = 236, from = movedBy(t)?.from, scored = from || t.scored_mood || t.mood;
   const slices = WHEEL_SLICES.map(s => `<path d="${s.d}" fill="${moodColor(s.mood)}"${s.mood === t.mood ? "" : ` fill-opacity=".2"`}/>`).join("");
   // The song's mood is named beside its title, so faces only show their name on hover.
   const faces = WHEEL_MOODS.map((m, i) => {

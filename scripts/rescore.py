@@ -22,19 +22,24 @@ KEY_MOODS = {  # (key, mode): the mood each key is colored on the page; same as 
 MOODS = ["Happy", "Exuberance", "Energetic", "Frantic", "Anxious/Sad", "Depression", "Calm", "Contentment"]
 RV_ANCHORS = [1.0, 0.592, 0.328, 0.165, 0.0, 0.134, 0.329, 0.758]
 # Keys the page colors as Frantic, Anxious/Sad or Depression. A song in one of them
-# that sounds cheerful gets a middle ground: its stress moves halfway to 0.70, the usual stress of those moods.
+# that sounds cheerful has its stress moved halfway to 0.70, the usual stress of those moods.
 # In a minor key a milder cheer is enough, and a song that would still come out Calm or Contentment moves three
 # quarters of the way. Josie chose this on 2026-12-23. "stress_lift" is how much was added.
-DARK_KEYS = {key for key, mood in KEY_MOODS.items() if mood in ("Frantic", "Anxious/Sad", "Depression")}
+DARK_MOODS = "Frantic", "Anxious/Sad", "Depression"
+DARK_KEYS = {key for key, mood in KEY_MOODS.items() if mood in DARK_MOODS}
 CHEERFUL, CHEERFUL_MINOR, DARK_STRESS = 0.75, 0.60, 0.70
+# Every other song in a dark key moves a quarter of the way. Josie asked for more weight on dark keys on 2026-12-23. A third
+# or more would turn "Rebel Soul" Frantic, which Josie calls Depression.
+DARK_PULL = 0.25
 # A mildly Energetic song counts as its key's mood, or as Calm in a Happy key, since a faint Happy counts as Calm.
-# Songs with a middle ground stay Energetic: their key has already pulled on them. Josie asked for this on 2026-12-23.
+# Josie asked for this on 2026-12-23.
 MILD = 0.35  # the strength an Energetic song needs to keep its mood whatever its key; also in pipeline.py and src/weighed.js
 # An Energetic song needs a fast tempo or high energy. One with neither counts as its key's mood. If that key is Happy,
 # Exuberance or Energetic, it keeps its stress and loses the energy: Calm under 0.5, Depression from there up.
 # Josie asked for this on 2026-12-23, after "Suddenly Last Summer". Also in pipeline.py and src/weighed.js.
-# A song in a dark key can sound happy without being happy. Unless it has high energy, one that comes out Happy or
-# Exuberance counts as its key's mood. Josie asked for this the same day, after "Just A Gigolo".
+# A song in a dark key can sound happy without being happy: it is cheerful, or would be Happy or Exuberance without the
+# pull. Unless it has high energy, its mood is always a dark one (dark_mood). Josie asked for this the same day, after
+# "Just A Gigolo", which is Anxious/Sad.
 FAST, LIVELY = 124.5, 0.80  # beats per minute (124.5 rounds up to 125) and Spotify's energy, about the middle of the Energetic songs
 ENERGY_SHARE = 0.10  # how much of a song's energy above or below the middle is added to its stress; also in src/weighed.js
 TEMPO_RANGE = 64.043, 210.495  # the slowest and fastest songs in the raw exports, in beats per minute
@@ -53,7 +58,7 @@ def energy_middle(tracks):
 
 
 def wheel(tracks):
-    """The middle of energy, and how widely energy and stress spread across the playlist, before any middle ground."""
+    """The middle of energy, and how widely energy and stress spread across the playlist, before the pull of a dark key."""
     return energy_middle(tracks), statistics.stdev(energy(t) for t in tracks), statistics.stdev(t["stress_axis"] - t.get("stress_lift", 0) for t in tracks)
 
 
@@ -76,16 +81,23 @@ def is_slow(s):
     return low + s["norm_tempo"] * (high - low) < FAST and s["energy"] < LIVELY
 
 
-def place_song(scale, s, stress_axis, key=None):
-    """Like place, with the rules that move a song to a neighboring mood. Leave the key out if it has already changed the stress."""
+def dark_mood(key, energetic):
+    """A dark key's mood for a song that only sounds happy. Depression has low energy and Frantic high; Anxious/Sad is between them."""
+    mood = KEY_MOODS[key]
+    return "Anxious/Sad" if mood == ("Depression" if energetic else "Frantic") else mood
+
+
+def place_song(scale, s, stress_axis, key=None, sounds=None):
+    """Like place, with the rules that move a song to a neighboring mood. "sounds" is its mood without the pull of a dark key."""
     placed = place(scale, energy(s), stress_axis)
     if placed["mood"] == "Exuberance" and round(stress_axis, 3) >= STRESSED:
         placed["mood"] = "Energetic"
     if placed["mood"] == "Happy" and placed["intensity"] < FAINT:
         placed["mood"] = "Calm"
-    if placed["mood"] in ("Happy", "Exuberance") and key in DARK_KEYS and s["energy"] < LIVELY:
-        placed["mood"] = KEY_MOODS[key]
-    if placed["mood"] == "Energetic" and key in KEY_MOODS and placed["intensity"] < MILD:
+    if key in DARK_KEYS and sounds in ("Happy", "Exuberance") and s["energy"] < LIVELY and placed["mood"] not in DARK_MOODS:
+        placed["mood"] = dark_mood(key, energy(s) > scale[0])
+    energetic = placed["mood"] == "Energetic" or (placed["mood"] == "Frantic" and sounds == "Energetic")
+    if energetic and key in KEY_MOODS and placed["intensity"] < MILD:
         placed["mood"] = "Calm" if KEY_MOODS[key] == "Happy" else KEY_MOODS[key]
     if placed["mood"] == "Energetic" and key in KEY_MOODS and is_slow(s):
         bright = KEY_MOODS[key] in ("Happy", "Exuberance", "Energetic")
@@ -104,7 +116,7 @@ def place_month(tracks, month):
 
 
 def base_stress(s, middle):
-    """Stress before any middle ground."""
+    """Stress before the pull of a dark key."""
     stress = 0.75 * (1 - s["valence"]) + 0.25 * s["key_severity"] + (0.30 if s["genre_flag"] else 0) + ENERGY_SHARE * (energy(s) - middle)
     return round(min(1.0, max(0.0, stress)), 3)
 
@@ -116,17 +128,18 @@ def set_stress(s, base, stress):
 
 
 def score_song(scale, s, base):
-    """Stress with any middle ground, then the mood."""
+    """Stress with the pull of a dark key, then the mood."""
     key = (s["key"], s["mode"]) if s["key_has_data"] else None
     minor = key is not None and key[1] == 0
-    middle_ground = key in DARK_KEYS and s["valence"] >= (CHEERFUL_MINOR if minor else CHEERFUL) and base < DARK_STRESS
-    stress = round((base + DARK_STRESS) / 2, 3) if middle_ground else base
-    placed = place_song(scale, s, stress, None if middle_ground else key)
-    if middle_ground and minor and placed["mood"] in ("Calm", "Contentment"):
+    cheerful = s["valence"] >= (CHEERFUL_MINOR if minor else CHEERFUL)
+    pulled = key in DARK_KEYS and base < DARK_STRESS
+    share = 0 if not pulled else 0.5 if cheerful else DARK_PULL
+    sounds = "Happy" if pulled and cheerful else place_song(scale, s, base)["mood"]
+    stress = round(base + share * (DARK_STRESS - base), 3)
+    if pulled and cheerful and minor and place_song(scale, s, stress)["mood"] in ("Calm", "Contentment"):
         stress = round(base + 0.75 * (DARK_STRESS - base), 3)
-        placed = place_song(scale, s, stress)
     set_stress(s, base, stress)
-    s.update(placed)
+    s.update(place_song(scale, s, stress, key, sounds))
 
 
 def average_happiness(data, day=None, month=None):
