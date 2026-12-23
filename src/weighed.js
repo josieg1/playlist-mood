@@ -18,6 +18,7 @@ const WEIGH_FIRST = [
 const WHEEL_MOODS = ["Anxious/Sad", "Frantic", "Energetic", "Exuberance", "Happy", "Contentment", "Calm", "Depression"];
 const ENERGY_PARTS = [["Energy", "energy", .45, "#FF5E5E"], ["Loudness", "norm_loudness", .25, "#FF7E7E"], ["Tempo", "norm_tempo", .2, "#FF9E9E"], ["Danceability", "danceability", .1, "#FFBEBE"]];
 const GENRE_BOOST = .3;
+const ENERGY_SHARE = .1; // of the energy above or below the middle, added to stress
 
 // The same corrections as scripts/pipeline.py: each score is divided by its spread, and
 // the middle of energy sits halfway from 0.5 to the playlist's average.
@@ -34,8 +35,8 @@ const wheelPoint = (energy, stress) => {
 const wheelMood = angle => WHEEL_MOODS[(Math.round(angle / 45) + 8) % 8];
 
 // Two rules move songs to a neighboring mood, as in scripts/pipeline.py: Happy with under 25% strength
-// counts as Calm, and Exuberance with stress of 0.405 or more counts as Energetic.
-const FAINT = .25, STRESSED = .405;
+// counts as Calm, and Exuberance with stress of 0.39 or more counts as Energetic.
+const FAINT = .25, STRESSED = .39;
 // The slice a song landed in before one of those rules moved it, or null.
 function movedFrom(t) {
   const scored = t.scored_mood || t.mood, landed = wheelMood(wheelPoint(t.energy_axis, t.stress_axis).angle);
@@ -70,17 +71,22 @@ function energyReceipt(t) {
   return receiptHTML("Energy", "flash", t.energy_axis, ENERGY_PARTS.map(([name, field, weight, color], i) =>
     ({ name, color, sum: `${t[field].toFixed(2)} &times; ${Math.round(weight * 100)}%`, amount: amounts[i] })));
 }
+// How far the middle ground moved a song's stress toward 0.70: half of the way, or three quarters.
+const liftShare = t => t.stress_lift / (.7 - t.stress_axis + t.stress_lift) > .625 ? .75 : .5;
 function stressReceipt(t) {
-  const values = [.75 * (1 - t.valence), .25 * t.key_severity, t.genre_flag ? GENRE_BOOST : 0];
+  const fromEnergy = Math.round(ENERGY_SHARE * (t.energy_axis - WHEEL_SCALE.middle) * 100) / 100;
+  const values = [.75 * (1 - t.valence), .25 * t.key_severity, t.genre_flag ? GENRE_BOOST : 0, fromEnergy];
   const full = values.reduce((a, b) => a + b, 0), over = Math.round(full * 100) / 100 - 1;
   const lift = t.stress_lift || 0; // the middle ground for a cheerful song in a dark key
-  const amounts = roundedParts(values.slice(0, 2), (over > 0 ? full : t.stress_axis) - values[2] - Math.round(lift * 100) / 100);
+  const share = liftShare(t) === .75 ? "Three quarters" : "Halfway";
+  const amounts = roundedParts(values.slice(0, 2), (over > 0 ? full : t.stress_axis) - values[2] - fromEnergy - Math.round(lift * 100) / 100);
   const parts = [
     { name: "Valence, reversed", color: "#A98BCF", sum: `${(1 - t.valence).toFixed(2)} &times; 75%`, amount: amounts[0] },
     { name: hasKey(t) ? "Key" : "Key, average", color: "#C5B1DF", sum: `${t.key_severity.toFixed(2)} &times; 25%`, amount: amounts[1] },
     { name: "Metal or similar", color: "#F0E8FA", sum: t.genre_flag ? "Tagged" : t.genre_has_data ? "Not tagged" : "No tags", amount: values[2] },
+    { name: "Energy", color: "#FF7E7E", sum: `${t.energy_axis < WHEEL_SCALE.middle ? "Below" : "Above"} the middle &times; 10%`, amount: fromEnergy },
   ];
-  if (lift) parts.push({ name: "Middle ground", color: "#7E5FA8", sum: "Dark key, cheerful sound", amount: Math.round(lift * 100) / 100 });
+  if (lift) parts.push({ name: "Middle ground", color: "#7E5FA8", sum: `${share} to 0.70`, amount: Math.round(lift * 100) / 100 });
   if (over > 0) parts.push({ name: "Over the limit", color: "", sum: "Up to 1.00", amount: -over });
   return receiptHTML("Stress", "heartbeat", t.stress_axis, parts);
 }
@@ -101,14 +107,14 @@ function weighedReason(t) {
   if (t.scored_mood && t.scored_mood !== t.mood) return `The numbers say ${scored}. Its mood was changed to ${t.mood} by hand, and the scores stay as calculated.`;
   const first = energy === "middling" && stress === "middling" ? `Energy and stress are both near the middle, leaning toward ${scored}.` : energy === stress ? `${both}, which points to ${scored}.` : `${both} point to ${scored}.`;
   const from = movedFrom(t);
-  if (t.stress_lift) return `It sounds cheerful, but its key is dark. Its stress moved halfway toward the key's mood, from ${(t.stress_axis - t.stress_lift).toFixed(2)} to ${t.stress_axis.toFixed(2)}, which makes it ${scored}.`;
+  if (t.stress_lift) return `It sounds cheerful, but its key is dark. Its stress moved ${liftShare(t) === .75 ? "three quarters of the way" : "halfway"} toward the key's mood, from ${(t.stress_axis - t.stress_lift).toFixed(2)} to ${t.stress_axis.toFixed(2)}, which makes it ${scored}.`;
   if (from) {
     const leads = energy === "middling" && stress === "middling" ? `Energy and stress are both near the middle, leaning toward ${from}` : `${both}, which points to ${from}`;
     return from === "Happy" ? `${leads}, but at only ${Math.round(t.intensity * 100)}% strength. A Happy this faint counts as Calm.`
       : `Its energy and stress lean toward Exuberance, but a stress of ${t.stress_axis.toFixed(2)} is high for that mood, so it counts as Energetic.`;
   }
   if (t.genre_flag) {
-    const without = wheelMood(wheelPoint(t.energy_axis, .75 * (1 - t.valence) + .25 * t.key_severity).angle);
+    const without = wheelMood(wheelPoint(t.energy_axis, .75 * (1 - t.valence) + .25 * t.key_severity + ENERGY_SHARE * (t.energy_axis - WHEEL_SCALE.middle)).angle);
     return without === scored ? first : `${first} Its genre tags made the difference: without them it would be ${without}.`;
   }
   return t.intensity < FAINT && !first.includes("leaning") ? `${first} It sits close to the middle, so the mood is faint.` : first;

@@ -10,18 +10,18 @@ KEY_NAMES = {0:"C",1:"C#/Db",2:"D",3:"D#/Eb",4:"E",5:"F",6:"F#/Gb",7:"G",8:"G#/A
 # Schubart called Ab and B major very dark (0.80 and 0.75 until 2026-12-23), but the playlist's songs in them
 # sound no sadder than the rest, so both now count like Db major.
 KEY_SEVERITY = {
-    (0,0):0.55, (0,1):0.05,
-    (1,0):0.65, (1,1):0.35,
-    (2,0):0.55, (2,1):0.35,
-    (3,0):0.95, (3,1):0.10,
-    (4,0):0.30, (4,1):0.05,
-    (5,0):0.95, (5,1):0.15,
-    (6,0):0.60, (6,1):0.10,
-    (7,0):0.55, (7,1):0.05,
-    (8,0):0.75, (8,1):0.35,
-    (9,0):0.25, (9,1):0.05,
-    (10,0):0.90,(10,1):0.10,
-    (11,0):0.35,(11,1):0.35,
+    (0,0):0.61, (0,1):0.07,
+    (1,0):0.72, (1,1):0.46,
+    (2,0):0.59, (2,1):0.43,
+    (3,0):0.95, (3,1):0.19,
+    (4,0):0.35, (4,1):0.11,
+    (5,0):0.93, (5,1):0.23,
+    (6,0):0.68, (6,1):0.15,
+    (7,0):0.64, (7,1):0.09,
+    (8,0):0.79, (8,1):0.41,
+    (9,0):0.30, (9,1):0.05,
+    (10,0):0.89, (10,1):0.17,
+    (11,0):0.40, (11,1):0.47,
 }
 
 GENRE_STRONG = ['glam metal','heavy metal','thrash metal','speed metal','black metal','doom metal',
@@ -43,9 +43,11 @@ def genre_flag(genres_raw):
 
 # Keys the page colors as Frantic, Anxious/Sad or Depression (KEY_MOODS in src/app.js). A song in one of them
 # that sounds cheerful gets a middle ground: its stress moves halfway to 0.70, the usual stress of those moods.
-# Josie chose this on 2026-12-23. "stress_lift" is how much was added.
+# In a minor key a milder cheer is enough, and a song that would still come out Calm or Contentment moves three
+# quarters of the way. Josie chose this on 2026-12-23. "stress_lift" is how much was added.
 DARK_KEYS = {(0,0), (1,0), (1,1), (2,0), (3,0), (5,0), (6,0), (7,0), (8,0), (8,1), (10,0), (11,1)}
-CHEERFUL, DARK_STRESS = 0.75, 0.70
+CHEERFUL, CHEERFUL_MINOR, DARK_STRESS = 0.75, 0.60, 0.70
+ENERGY_SHARE = 0.10  # how much of a song's energy above or below the middle is added to its stress
 
 def research_valence(angle_deg):
     sector = int(angle_deg // 45) % 8
@@ -89,18 +91,6 @@ def run_pipeline(csv_files):
     full["genre_flag"] = full["Genres"].apply(genre_flag)
     full["genre_has_data"] = full["Genres"].apply(lambda g: isinstance(g,str) and len(g)>0)
 
-    stress_raw = 0.75*(1-full["Valence"]) + 0.25*full["key_severity"] + full["genre_flag"].map({True:0.30, False:0.0})
-    full["stress_axis"] = stress_raw.clip(upper=1.0).round(3)
-    std_energy = full["energy_axis"].std()
-    std_stress = full["stress_axis"].std()  # before the middle ground, so it doesn't shift the other songs
-
-    in_dark_key = pd.Series([(k, m) in DARK_KEYS for k, m in zip(full["Key"], full["Mode"])], index=full.index)
-    middle_ground = in_dark_key & (full["Valence"] >= CHEERFUL) & (full["stress_axis"] < DARK_STRESS)
-    base = full["stress_axis"].copy()
-    full.loc[middle_ground, "stress_axis"] = ((base + DARK_STRESS) / 2).round(3)
-    full["stress_lift"] = (full["stress_axis"] - base).round(3)
-    full["happiness_score"] = (1 - full["stress_axis"]).round(3)
-
     # Energy-axis mean-centering correction (committed 2026-12-15): energy_axis's true
     # dataset mean runs well above the arbitrary 0.5 fixed point used for stress_axis
     # (whose own mean sits close to 0.5), so a fixed 0.5 center on energy systematically
@@ -114,20 +104,43 @@ def run_pipeline(csv_files):
     mean_energy = full["energy_axis"].mean()
     energy_center = 0.5 + 0.5 * (mean_energy - 0.5)
 
-    ez = (full["energy_axis"] - energy_center) / std_energy
-    hz = (0.5 - full["stress_axis"]) / std_stress
-    ang = np.degrees(np.arctan2(ez, hz)) % 360
-    r = np.sqrt(ez**2 + hz**2)
+    stress_raw = 0.75*(1-full["Valence"]) + 0.25*full["key_severity"] + full["genre_flag"].map({True:0.30, False:0.0})
+    stress_raw += ENERGY_SHARE * (full["energy_axis"] - energy_center)
+    full["stress_axis"] = stress_raw.clip(0.0, 1.0).round(3)
+    std_energy = full["energy_axis"].std()
+    std_stress = full["stress_axis"].std()  # before the middle ground, so it doesn't shift the other songs
+
+    base = full["stress_axis"].copy()
+    minor = full["Mode"] == 0
+    in_dark_key = pd.Series([(k, m) in DARK_KEYS for k, m in zip(full["Key"], full["Mode"])], index=full.index)
+    cheerful = full["Valence"] >= minor.map({True: CHEERFUL_MINOR, False: CHEERFUL})
+    middle_ground = in_dark_key & cheerful & (base < DARK_STRESS)
+
+    def on_wheel(stress):
+        ez = (full["energy_axis"] - energy_center) / std_energy
+        hz = (0.5 - stress) / std_stress
+        ang = np.degrees(np.arctan2(ez, hz)) % 360
+        r = np.sqrt(ez**2 + hz**2)
+        mood = ang.apply(lambda a: MOODS[int((a+22.5)//45) % 8])
+        # A faint Happy is a weak guess: those songs sit near the middle and sound closer to Calm.
+        # Josie asked for this on 2026-12-22. Keep the limit in step with rescore.py and src/weighed.js.
+        mood = mood.mask((mood == "Happy") & (np.minimum(r/2.6, 1.0).round(3) < 0.25), "Calm")
+        # A stressed Exuberance song counts as Energetic. Josie chose this on 2026-12-23. Same places to keep in step.
+        mood = mood.mask((mood == "Exuberance") & (stress.round(3) >= 0.39), "Energetic")
+        return ang, r, mood
+
+    stress = base.where(~middle_ground, ((base + DARK_STRESS) / 2).round(3))
+    _, _, mood = on_wheel(stress)
+    still_peaceful = middle_ground & minor & mood.isin(["Calm", "Contentment"])
+    stress = stress.where(~still_peaceful, (base + 0.75 * (DARK_STRESS - base)).round(3))
+    ang, r, mood = on_wheel(stress)
+    full["stress_axis"] = stress
+    full["stress_lift"] = (stress - base).round(3)
+    full["happiness_score"] = (1 - stress).round(3)
 
     full["angle"] = ang
-    full["mood"] = ang.apply(lambda a: MOODS[int((a+22.5)//45) % 8])
+    full["mood"] = mood
     full["intensity"] = np.minimum(r/2.6, 1.0).round(3)
-    # A faint Happy is a weak guess: those songs sit near the middle and sound closer to Calm.
-    # Josie asked for this on 2026-12-22. Keep the limit in step with rescore.py and src/weighed.js.
-    full.loc[(full["mood"] == "Happy") & (full["intensity"] < 0.25), "mood"] = "Calm"
-    # Exuberance averages 0.27 stress and Energetic 0.49, so a stressed Exuberance song counts as Energetic.
-    # Josie chose this on 2026-12-23. Same places to keep in step.
-    full.loc[(full["mood"] == "Exuberance") & (full["stress_axis"].round(3) >= 0.405), "mood"] = "Energetic"
     # The weaker the mood, the closer research valence sits to the middle.
     full["research_valence"] = (0.5 + (ang.apply(research_valence) - 0.5) * np.minimum(r/2.6, 1.0)).round(3)
     full["energy_axis"] = full["energy_axis"].round(3)

@@ -20,6 +20,8 @@ for s in songs:
     s["artist"] = artist_text(s["artist"])
 for o in json.loads(rd("data/song_keys.json")):  # keys filled in by hand, for songs whose data came without one
     rescore.set_key(d, o)
+for o in json.loads(rd("data/song_tempos.json")):  # tempos the data had at half or double speed
+    rescore.set_tempo(d, o)
 for o in json.loads(rd("data/mood_overrides.json")):
     hits = [s for s in songs if s["id"] == o["id"]]
     if not hits or o["mood"] not in MOODS:
