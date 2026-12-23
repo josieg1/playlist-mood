@@ -39,6 +39,7 @@ const wheelMood = angle => WHEEL_MOODS[(Math.round(angle / 45) + 8) % 8];
 //   gentle    a peaceful song that only its dark key made Depression, with under 25% strength, stays as it sounds
 //   stressed  Exuberance with stress of 0.39 or more counts as Energetic
 //   sounds    a song that sounds happy in a dark key, without an energy of 0.80, gets a dark mood
+//   gloomy    Contentment with under 25% strength in a minor key counts as Depression, unless its tempo is 125 or more
 //   restless  Happy in a minor key with a tempo of 125 or more counts as Frantic
 //   driving   Exuberance counts as Energetic if it is fast, has a loudness of 0.80 or more and a stress of 0.30 or more, unless its key is one of Exuberance
 //   content   Exuberance in a Contentment key counts as Contentment if it is slow (as below) or has an energy under 0.65
@@ -70,6 +71,7 @@ function movedBy(t) {
   if (scored === mood) return { from, rule: mood === "Calm" ? "faint" : "stressed" };
   if (mood === "Depression" && scored === sounds && t.intensity < FAINT) return { from, rule: "gentle" };
   if (inDarkKey(t) && ["Happy", "Exuberance"].includes(sounds) && t.energy < LIVELY && DARK_MOODS.includes(scored)) return { from, rule: "sounds" };
+  if (mood === "Contentment" && scored === "Depression" && hasKey(t) && !t.mode && t.intensity < FAINT && beatsPerMinute(t) < FAST) return { from, rule: "gloomy" };
   if (mood === "Happy" && scored === "Frantic" && hasKey(t) && !t.mode && beatsPerMinute(t) >= FAST) return { from, rule: "restless" };
   const driving = beatsPerMinute(t) >= FAST && t.norm_loudness >= LOUD && t.stress_axis >= TENSE;
   if (mood === "Exuberance" && scored === "Energetic" && driving && hasKey(t) && keyMood(t.key, t.mode) !== "Exuberance") return { from, rule: "driving" };
@@ -153,6 +155,7 @@ function weighedReason(t) {
       gentle: `That leans toward Depression, but at only ${strength}. That's too weak to outweigh how it sounds, so it counts as ${scored}.`,
       stressed: `It leans toward Exuberance, but a stress of ${t.stress_axis.toFixed(2)} is high for that mood, so it counts as Energetic.`,
       sounds: `It sounds happy, but ${key} is a dark key and an energy of ${t.energy.toFixed(2)} isn't lively enough to outweigh it. ${scored === own ? `The key decides, so it counts as ${scored}.` : `The key's mood is ${own}, but its energy is too ${own === "Depression" ? "high" : "low"} for that, so it counts as Anxious/Sad.`}`,
+      gloomy: `It leans toward Contentment, but at only ${strength}, and ${key} is a minor key. With its energy below the middle, it counts as Depression.`,
       restless: `It leans toward Happy, but ${key} is a minor key and about ${Math.round(beatsPerMinute(t))} beats per minute is fast. That mix is more restless than happy, so it counts as Frantic.`,
       driving: `It leans toward Exuberance, but it's fast (about ${Math.round(beatsPerMinute(t))} beats per minute) and loud (${t.norm_loudness.toFixed(2)}), with a stress of ${t.stress_axis.toFixed(2)}. Together those make it Energetic.`,
       content: `It leans toward Exuberance, but ${key} is a key of Contentment, and ${isSlow(t) ? `at about ${Math.round(beatsPerMinute(t))} beats per minute and an energy of ${t.energy.toFixed(2)} it's neither fast nor lively enough` : `its energy is only ${t.energy.toFixed(2)}`}. The key decides, so it counts as Contentment.`,
