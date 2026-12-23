@@ -347,7 +347,7 @@ function songHeadHTML(t, when) {
   return `<div class="song-head" style="--mood:${moodColor(t.mood)};--on-mood:${onMood(t.mood)}">
     <div class="head-main">${cover}<div class="head-text"><div class="head-mood">${moodFaceHTML(t.mood, 21)}<strong>${t.mood}</strong></div>
       ${title}<p class="panel-artist">${esc(t.artist)}</p>${album ? `<p class="album-name">${esc(album)}</p>` : ""}</div></div>
-    ${when ? `<div class="head-foot">${dateHTML(when)}</div>` : ""}</div>`;
+    ${when ? `<div class="head-foot"><span class="date-label">${icon("calendar")}Added</span><span class="date">${when}</span></div>` : ""}</div>`;
 }
 panelHead.addEventListener("dragstart", e => {
   if (e.target.id !== "heroCover") return;

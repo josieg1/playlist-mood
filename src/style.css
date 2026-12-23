@@ -194,19 +194,22 @@ input[type="checkbox"]:checked { background: linear-gradient(45deg, transparent 
 .panel-close { font-size: 18px; padding: 0; flex-shrink: 0; }
 .panel-meta { color: var(--muted-ink); margin: 8px 0 16px; }
 .panel-artist { font-family: var(--font-sans); font-size: 16px; font-weight: 500; line-height: 1.3; overflow-wrap: anywhere; }
-.song-head { margin-bottom: 24px; border: 1px solid var(--mood); }
+.song-head { --cover: 144px; margin-bottom: 24px; border: 1px solid var(--mood); }
 .song-head img { cursor: grab; }
 .song-head img:active { cursor: grabbing; }
 .head-main { display: flex; gap: 14px; padding: 14px; background: var(--mood); color: var(--on-mood); }
-.song-head .cover { --cs: 144px; box-shadow: 0 0 0 1px #000; }
+.song-head .cover { --cs: var(--cover); box-shadow: 0 0 0 1px #000; }
 .head-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
 .head-mood { display: flex; align-items: center; gap: 8px; font-family: var(--font-mono); font-size: 14px; }
 .song-head .panel-title { margin-top: auto; font-size: 28px; }
 .song-head .panel-title.long { font-size: 21px; line-height: 1.15; }
-.head-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 14px; padding: 10px 14px; }
-.head-foot .date { gap: 12px; font-size: 16px; color: var(--ink); }
-@media (max-width: 480px) { .head-foot { gap: 10px 8px; } .head-foot .date { gap: 10px; font-size: 14px; } }
-@media (max-width: 380px) { .song-head .cover { --cs: 112px; } .song-head .panel-title { font-size: 24px; } }
+/* Same two columns as the header above: the icon starts at the cover's edge, the date at the title's. */
+.head-foot { display: grid; grid-template-columns: var(--cover) minmax(0, 1fr); align-items: center; gap: 14px; padding: 10px 14px; }
+.head-foot .date-label { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted-ink); }
+.head-foot .icon { margin-left: -1.5px; color: var(--ink); } /* half a pixel of empty edge in the drawing, plus the cover's 1px outline */
+.head-foot .date { font-size: 16px; color: var(--ink); }
+@media (max-width: 480px) { .head-foot .date { font-size: 14px; } }
+@media (max-width: 380px) { .song-head { --cover: 112px; } .song-head .panel-title { font-size: 24px; } }
 .panel-actions { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 16px 0 12px; }
 .album-name { font-size: 13px; line-height: 1.4; overflow-wrap: anywhere; }
 #sidePanel .groupbox { padding: 20px 14px 12px; margin: 24px 0; }
