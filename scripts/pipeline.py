@@ -156,7 +156,10 @@ def run_pipeline(csv_files):
         between = ((key_mood == "Depression") & high) | ((key_mood == "Frantic") & ~high)
         upbeat = (sounds == "Cheerful") & (mood == "Energetic")  # the pull already made these Energetic, and they stay so
         only_sounds = in_dark_key & sounds.isin(["Cheerful", "Happy", "Exuberance"]) & ~upbeat & (full["Energy"] < LIVELY) & ~mood.isin(DARK_MOODS)
-        mood = mood.mask(only_sounds, key_mood.mask(between, "Anxious/Sad"))
+        # A Calm song in a dark key with more stress than the middle does the same, unless it is faint. Tuned on 2026-12-23 from
+        # Josie's verdict on "Am I Blue". Same places again.
+        somber = in_dark_key & (mood == "Calm") & (stress.round(3) >= 0.5) & (strength >= 0.25)
+        mood = mood.mask(only_sounds | somber, key_mood.mask(between, "Anxious/Sad"))
         # A mild Depression song in a Contentment key counts as Contentment. Tuned on 2026-12-23 from Josie's verdict on "Win".
         # Same places again.
         mood = mood.mask((mood == "Depression") & (key_mood == "Contentment") & (strength < EASED), "Contentment")

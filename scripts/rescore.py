@@ -108,6 +108,10 @@ def place_song(scale, s, stress_axis, key=None, sounds=None):
         placed["mood"] = "Calm"
     if placed["mood"] == "Depression" and sounds in ("Calm", "Contentment") and placed["intensity"] < FAINT:
         placed["mood"] = sounds  # too weak to call it Depression only for its key; Josie found those songs inconsistent on 2026-12-23
+    # Calm is an absence of stress. A Calm song in a dark key with more stress than the middle takes a dark mood, unless
+    # it's faint. Tuned on 2026-12-23 from Josie's verdict on "Am I Blue".
+    if placed["mood"] == "Calm" and key in DARK_KEYS and round(stress_axis, 3) >= 0.5 and placed["intensity"] >= FAINT:
+        placed["mood"] = dark_mood(key, energy(s) > scale[0])
     if placed["mood"] == "Energetic" and sounds == "Cheerful":  # the pull already made it Energetic, and Josie wants upbeat songs to stay so
         return placed
     if key in DARK_KEYS and sounds in ("Cheerful", "Happy", "Exuberance") and s["energy"] < LIVELY and placed["mood"] not in DARK_MOODS:
