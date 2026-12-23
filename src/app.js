@@ -873,7 +873,8 @@ document.getElementById("layoutList").addEventListener("click", () => { songLayo
 // =================================================================
 const VIEWS = { icon: ["btnIconView", "iconView"], calendar: ["btnCalendarView", "calendarView"], songs: ["btnSongsView", "songsView"],
   weighed: ["btnWeighedView", "weighedView"] };
-let currentView = "icon";
+const HOME_VIEW = "songs"; // the view the site opens on
+let currentView = HOME_VIEW;
 const moodCounts = {};
 TRACKS.forEach(t => { moodCounts[t.mood] = (moodCounts[t.mood] || 0) + 1; });
 const plural = (n, w) => `${n.toLocaleString("en-US")} ${w}${n === 1 ? "" : "s"}`;
@@ -902,10 +903,10 @@ function setMood(mood) {
   songPage = 0;
   document.querySelectorAll("#moodFilter button").forEach(b => b.setAttribute("aria-pressed", (b.dataset.mood || null) === mood));
   stale.icon = stale.calendar = stale.songs = true;
-  setView(VIEWS[currentView] && stale[currentView] ? currentView : "icon");
+  setView(VIEWS[currentView] && stale[currentView] ? currentView : HOME_VIEW);
 }
 Object.entries(VIEWS).forEach(([k, [btn]]) => document.getElementById(btn).addEventListener("click", () => { setView(k); scrollTo(0, 0); }));
-document.getElementById("brandLink").addEventListener("click", (e) => { e.preventDefault(); currentView = "icon"; setMood(null); });
+document.getElementById("brandLink").addEventListener("click", (e) => { e.preventDefault(); currentView = HOME_VIEW; setMood(null); });
 
 document.getElementById("moodFilter").innerHTML =
   `<button data-mood="">${icon("notes")}<span class="mf-name">All songs</span><span class="mono">${TRACKS.length}</span></button>` +
@@ -955,4 +956,4 @@ document.getElementById("brandFace").innerHTML = moodFaceHTML(topMood, 21);
 hydrateCovers(document.getElementById("stats"));
 document.querySelectorAll("[data-icon]").forEach(el => el.insertAdjacentHTML("afterbegin", icon(el.dataset.icon)));
 document.querySelector('#moodFilter button[data-mood=""]').setAttribute("aria-pressed", "true");
-setView("icon");
+setView(HOME_VIEW);
