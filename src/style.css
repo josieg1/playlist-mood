@@ -284,11 +284,7 @@ input[type="checkbox"]:checked { background: linear-gradient(45deg, transparent 
 .weighed-key strong { display: block; font-size: 15px; color: var(--ink); }
 .mood-wheel { width: 472px; max-width: 100%; height: auto; margin: 0 auto; }
 .mood-wheel text { fill: var(--muted-ink); font-family: var(--font-mono); font-size: 13px; }
-.mood-wheel .wheel-mood { fill: var(--ink); font-weight: 700; }
-.mood-wheel .wheel-axes text { font-size: 12px; }
-.wheel-dial { fill: var(--rule-strong); }
-.wheel-ring { fill: var(--muted-ink); }
-.wheel-hand, .wheel-dot { fill: var(--ink); }
+.wheel-dot { fill: var(--ink); }
 .weighed-wheel p { max-width: 400px; margin: 0 auto; font-size: 15px; color: var(--muted-ink); text-align: center; }
 
 .weigh-more { margin-top: 48px; border-top: 1px solid var(--ink); }

@@ -294,11 +294,7 @@ input[type="checkbox"]:checked { background: linear-gradient(45deg, transparent 
 .weighed-key strong { display: block; font-size: 15px; color: var(--ink); }
 .mood-wheel { width: 472px; max-width: 100%; height: auto; margin: 0 auto; }
 .mood-wheel text { fill: var(--muted-ink); font-family: var(--font-mono); font-size: 13px; }
-.mood-wheel .wheel-mood { fill: var(--ink); font-weight: 700; }
-.mood-wheel .wheel-axes text { font-size: 12px; }
-.wheel-dial { fill: var(--rule-strong); }
-.wheel-ring { fill: var(--muted-ink); }
-.wheel-hand, .wheel-dot { fill: var(--ink); }
+.wheel-dot { fill: var(--ink); }
 .weighed-wheel p { max-width: 400px; margin: 0 auto; font-size: 15px; color: var(--muted-ink); text-align: center; }
 
 .weigh-more { margin-top: 48px; border-top: 1px solid var(--ink); }
@@ -1734,41 +1730,27 @@ function cellSlice(x, y, count) {
   const toEdge = Math.min(turned - slice * step, (slice + 1) * step - turned);
   return Math.hypot(x, y) * Math.sin(toEdge * Math.PI / 180) < .75 ? -1 : slice;
 }
-const isDither = (x, y) => (x & 1) === 0 && (y & 1) === 0;
 
-const WHEEL_RADIUS = 43, WHEEL_FULL = 19; // in cells: the wheel's edge, and where a strength of 100% is
-const WHEEL_SLICES = WHEEL_MOODS.map((mood, i) => {
-  const inside = (x, y) => Math.hypot(x, y) < WHEEL_RADIUS && cellSlice(x, y, 8) === i;
-  return { mood, solid: pixelPath(WHEEL_RADIUS, inside), dither: pixelPath(WHEEL_RADIUS, (x, y) => isDither(x, y) && inside(x, y)) };
-});
-const WHEEL_DIAL = pixelPath(48, (x, y) => {
-  const dist = Math.hypot(x, y), nearest = Math.round(cellAngle(x, y) / 15) * 15, off = dist * Math.sin(Math.abs(cellAngle(x, y) - nearest) * Math.PI / 180);
-  return dist >= 45 && dist < (nearest % 45 ? 46 : 48) && off < .5;
-});
-const WHEEL_DOTS = new Set(Array.from({ length: 40 }, (_, i) => [Math.cos, Math.sin].map(f => Math.round(WHEEL_FULL * f(i * Math.PI / 20))).join()));
-const WHEEL_RING = pixelPath(WHEEL_FULL, (x, y) => WHEEL_DOTS.has(`${x},${y}`));
+const WHEEL_RADIUS = 43, WHEEL_FULL = 19; // in cells: the wheel's edge, and how far out a strength of 100% sits
+const WHEEL_SLICES = WHEEL_MOODS.map((mood, i) => ({ mood, d: pixelPath(WHEEL_RADIUS, (x, y) => Math.hypot(x, y) < WHEEL_RADIUS && cellSlice(x, y, 8) === i) }));
 
 function moodWheelHTML(t) {
   const c = 236, scored = t.scored_mood || t.mood;
-  const slices = WHEEL_SLICES.map(s => s.mood === t.mood
-    ? `<path d="${s.solid}" fill="${moodColor(s.mood)}"/>`
-    : `<path d="${s.solid}" fill="${moodColor(s.mood)}" fill-opacity=".16"/><path d="${s.dither}" fill="${moodColor(s.mood)}" fill-opacity=".7"/>`).join("");
-  const labels = WHEEL_MOODS.map((m, i) => {
-    const angle = i * Math.PI / 4, x = Math.round(Math.cos(angle) * 31) * CELL, y = Math.round(-Math.sin(angle) * 31) * CELL, w = Math.ceil(m.length * 7.8 / 2) * 2 + 8;
-    return `<g${m === t.mood ? ` class="wheel-on" style="--mood:${moodColor(m)}"` : ""} transform="translate(${x},${y})"><rect x="${-w / 2}" y="13" width="${w}" height="18" fill="#000"/><g transform="translate(-21,-29)">${moodFaceHTML(m, 42)}</g><text class="wheel-mood" y="26" text-anchor="middle">${m}</text></g>`;
+  const slices = WHEEL_SLICES.map(s => `<path d="${s.d}" fill="${moodColor(s.mood)}"${s.mood === t.mood ? "" : ` fill-opacity=".2"`}/>`).join("");
+  // The song's mood is named beside its title, so faces only show their name on hover.
+  const faces = WHEEL_MOODS.map((m, i) => {
+    const angle = i * Math.PI / 4, x = Math.round(Math.cos(angle) * 32) * CELL, y = Math.round(-Math.sin(angle) * 32) * CELL;
+    return `<g${m === t.mood ? ` class="wheel-on" style="--mood:${moodColor(m)}"` : ""} transform="translate(${x - 21},${y - 21})"><title>${m}</title>${moodFaceHTML(m, 42)}</g>`;
   }).join("");
   // The scores are rounded, so a song right on an edge is kept inside the slice it was given.
   const middle = WHEEL_MOODS.indexOf(scored) * 45;
   const off = ((wheelPoint(t.energy_axis, t.stress_axis).angle - middle + 540) % 360) - 180;
   const angle = (middle + Math.max(-22, Math.min(22, off))) * Math.PI / 180, dist = WHEEL_FULL * t.intensity;
-  const dx = Math.cos(angle) * dist, dy = -Math.sin(angle) * dist, steps = Math.max(Math.abs(Math.round(dx)), Math.abs(Math.round(dy)), 1);
-  const hand = new Set(Array.from({ length: steps + 1 }, (_, i) => `${Math.round(dx * i / steps)},${Math.round(dy * i / steps)}`));
-  const hx = Math.round(dx) * CELL, hy = Math.round(dy) * CELL;
-  return `<svg class="mood-wheel" viewBox="0 0 472 440" shape-rendering="crispEdges" role="img" aria-label="Mood wheel. ${esc(t.track)} lands in ${scored}, at ${Math.round(t.intensity * 100)}% strength.">
-    <g transform="translate(${c},220)">${slices}<path class="wheel-dial" d="${WHEEL_DIAL}"/><path class="wheel-ring" d="${WHEEL_RING}"/>${labels}
-    <path class="wheel-hand" d="${pixelPath(WHEEL_FULL + 1, (x, y) => hand.has(`${x},${y}`))}"/>
-    <rect x="${hx - 10}" y="${hy - 10}" width="20" height="20" fill="#000"/><rect class="wheel-dot" x="${hx - 6}" y="${hy - 6}" width="12" height="12"/>
-    <g class="wheel-axes" text-anchor="middle"><text y="-203">High energy</text><text y="213">Low energy</text>
+  const x = Math.round(Math.cos(angle) * dist) * CELL, y = Math.round(-Math.sin(angle) * dist) * CELL;
+  return `<svg class="mood-wheel" viewBox="0 0 472 412" shape-rendering="crispEdges" role="img" aria-label="Mood wheel. ${esc(t.track)} lands in ${scored}, at ${Math.round(t.intensity * 100)}% strength.">
+    <g transform="translate(${c},204)">${slices}${faces}
+    <rect x="${x - 14}" y="${y - 14}" width="28" height="28" fill="#000"/><rect class="wheel-dot" x="${x - 10}" y="${y - 10}" width="20" height="20"/>
+    <g class="wheel-axes" text-anchor="middle"><text y="-184">High energy</text><text y="194">Low energy</text>
     <text x="-214" y="-3">Low</text><text x="-214" y="12">stress</text><text x="214" y="-3">High</text><text x="214" y="12">stress</text></g></g></svg>`;
 }
 
@@ -1792,7 +1774,7 @@ function weighSong(t) {
       <p class="weighed-reason" aria-live="polite">${weighedReason(t)}</p>
       <div class="receipts">${energyReceipt(t)}<div>${stressReceipt(t)}${weighedKeyHTML(t)}</div></div>
     </div>
-    <div class="weighed-wheel">${moodWheelHTML(t)}<p>Direction picks the mood. Distance from the middle is its strength, ${Math.round(t.intensity * 100)}% here. The dotted ring is 100%.</p></div>`;
+    <div class="weighed-wheel">${moodWheelHTML(t)}<p>The white square is this song. Farther from the middle means a stronger mood.</p></div>`;
   hydrateCovers(el);
   document.querySelectorAll("#weighCovers button").forEach((b, i) => b.setAttribute("aria-pressed", WEIGH_FIRST[i] === t));
 }
