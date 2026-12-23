@@ -414,7 +414,7 @@ function buildBreakdownHtml(t) {
       : t.genre_has_data ? `Genres: ${genres} &mdash; not in the aggression-flagged list.` : "No genre data available for this track.") + "</p><p>Stress level compares this song with all the others, and energy adds to it. 0.80 means more stressful than 80% of them. The mood comes from the stress axis.</p>");
   if (t.stress_lift) html += `<p class="set-by-hand">It sounds cheerful in a dark key, so its stress is a middle ground: ${t.stress_axis.toFixed(2)} instead of ${(t.stress_axis - t.stress_lift).toFixed(2)}.</p>`;
   if (t.scored_mood) html += `<p class="set-by-hand">Mood set by hand to ${t.mood}. The scores below give ${t.scored_mood}.</p>`;
-  else if (movedFrom(t)) html += `<p class="set-by-hand">${movedFrom(t) === "Energetic" ? "The scores below are only faintly Energetic and its key is calm, so it counts as Calm." : t.mood === "Calm" ? "The scores below are only faintly Happy, so it counts as Calm." : "The scores below give Exuberance, but its stress is high for that, so it counts as Energetic."}</p>`;
+  else if (movedFrom(t)) html += `<p class="set-by-hand">${movedFrom(t) === "Energetic" ? `The scores below are only mildly Energetic, so its key decides and it counts as ${t.mood}.` : t.mood === "Calm" ? "The scores below are only faintly Happy, so it counts as Calm." : "The scores below give Exuberance, but its stress is high for that, so it counts as Energetic."}</p>`;
   html += '<div class="panel-meter-group">'
     + meterRow("Energy axis", t.energy_axis, energyColor(t.energy_axis, ENERGY_CENTER), { composite: true })
     + part("flash", "Energy", "energy") + part("sound", "Loudness", "norm_loudness")

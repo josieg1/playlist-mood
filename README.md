@@ -34,7 +34,7 @@ Exportify CSVs ──► scripts/pipeline.py ──► scripts/export_data.py �
 - A song that comes out Happy with an intensity under 0.25 counts as Calm.
 - The stress level in a song's details is `stress_axis + 0.75·(energy_axis − middle)`, ranked against every other song. It is for reading only and doesn't pick the mood (`stressLevel` in `src/app.js`).
 - A song that comes out Exuberance with a stress of 0.39 or more counts as Energetic.
-- A song in a key colored Calm (E, A or B minor, or F major) that comes out Energetic with an intensity under 0.25 counts as Calm.
+- A song that comes out Energetic with an intensity under 0.35 counts as its key's mood, or as Calm if its key is colored Happy. Songs that got a middle ground are left out.
 - The *How it's weighed* page inside the app (`src/weighed.js`) shows these sums for any song, and documents every constant and source (Thayer, Schubart's key characteristics, ReccoBeats, MusicBrainz).
 
 ## Correcting a mood
