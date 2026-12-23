@@ -131,12 +131,16 @@ def run_pipeline(csv_files):
         ang = np.degrees(np.arctan2(ez, hz)) % 360
         r = np.sqrt(ez**2 + hz**2)
         mood = ang.apply(lambda a: MOODS[int((a+22.5)//45) % 8])
-        # A faint Happy is a weak guess: those songs sit near the middle and sound closer to Calm.
-        # Josie asked for this on 2026-12-22. Keep the limit in step with rescore.py and src/weighed.js.
         strength = np.minimum(r/2.6, 1.0).round(3)
-        mood = mood.mask((mood == "Happy") & (strength < 0.25), "Calm")
         # A stressed Exuberance song counts as Energetic. Josie chose this on 2026-12-23. Same places to keep in step.
         mood = mood.mask((mood == "Exuberance") & (stress.round(3) >= 0.39), "Energetic")
+        # Exuberance needs a fast tempo or high energy, and in a dark key the energy. Otherwise it counts as Happy.
+        # Josie asked for this on 2026-12-23. Same places again.
+        mild = full["Energy"] < LIVELY
+        mood = mood.mask((mood == "Exuberance") & mild & ((full["Tempo"] < FAST) | (in_dark_key & ~middle_ground)), "Happy")
+        # A faint Happy is a weak guess: those songs sit near the middle and sound closer to Calm.
+        # Josie asked for this on 2026-12-22. Keep the limit in step with rescore.py and src/weighed.js.
+        mood = mood.mask((mood == "Happy") & (strength < 0.25), "Calm")
         # A mildly Energetic song counts as its key's mood, or Calm in a Happy key, unless it got a middle ground.
         # Josie asked for this on 2026-12-23. Same places again.
         key_decides = (mood == "Energetic") & (strength < MILD) & key_mood.notna() & ~middle_ground

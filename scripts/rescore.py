@@ -33,6 +33,8 @@ MILD = 0.35  # the strength an Energetic song needs to keep its mood whatever it
 # An Energetic song needs a fast tempo or high energy. One with neither counts as its key's mood. If that key is Happy,
 # Exuberance or Energetic, it keeps its stress and loses the energy: Calm under 0.5, Depression from there up.
 # Josie asked for this on 2026-12-23, after "Suddenly Last Summer". Also in pipeline.py and src/weighed.js.
+# An Exuberance song needs one of the two as well, and in a dark key it needs the energy. Otherwise it counts as Happy,
+# its calmer neighbor. Josie asked for this the same day, after "Just A Gigolo".
 FAST, LIVELY = 124.5, 0.80  # beats per minute (124.5 rounds up to 125) and Spotify's energy, about the middle of the Energetic songs
 ENERGY_SHARE = 0.10  # how much of a song's energy above or below the middle is added to its stress; also in src/weighed.js
 TEMPO_RANGE = 64.043, 210.495  # the slowest and fastest songs in the raw exports, in beats per minute
@@ -74,15 +76,19 @@ def is_slow(s):
     return low + s["norm_tempo"] * (high - low) < FAST and s["energy"] < LIVELY
 
 
-def place_song(scale, energy_axis, stress_axis, key=None, slow=False):
-    placed = place(scale, energy_axis, stress_axis)
+def place_song(scale, s, stress_axis, key=None):
+    """Like place, with the rules that move a song to a neighboring mood. Leave the key out if it has already changed the stress."""
+    placed = place(scale, energy(s), stress_axis)
+    if placed["mood"] == "Exuberance":
+        if round(stress_axis, 3) >= STRESSED:
+            placed["mood"] = "Energetic"
+        elif is_slow(s) or (key in DARK_KEYS and s["energy"] < LIVELY):
+            placed["mood"] = "Happy"
     if placed["mood"] == "Happy" and placed["intensity"] < FAINT:
         placed["mood"] = "Calm"
-    elif placed["mood"] == "Exuberance" and round(stress_axis, 3) >= STRESSED:
-        placed["mood"] = "Energetic"
     if placed["mood"] == "Energetic" and key in KEY_MOODS and placed["intensity"] < MILD:
         placed["mood"] = "Calm" if KEY_MOODS[key] == "Happy" else KEY_MOODS[key]
-    if placed["mood"] == "Energetic" and key in KEY_MOODS and slow:
+    if placed["mood"] == "Energetic" and key in KEY_MOODS and is_slow(s):
         bright = KEY_MOODS[key] in ("Happy", "Exuberance", "Energetic")
         placed["mood"] = KEY_MOODS[key] if not bright else "Calm" if stress_axis < 0.5 else "Depression"
     return placed
@@ -116,10 +122,10 @@ def score_song(scale, s, base):
     minor = key is not None and key[1] == 0
     middle_ground = key in DARK_KEYS and s["valence"] >= (CHEERFUL_MINOR if minor else CHEERFUL) and base < DARK_STRESS
     stress = round((base + DARK_STRESS) / 2, 3) if middle_ground else base
-    placed = place_song(scale, energy(s), stress, None if middle_ground else key, is_slow(s))
+    placed = place_song(scale, s, stress, None if middle_ground else key)
     if middle_ground and minor and placed["mood"] in ("Calm", "Contentment"):
         stress = round(base + 0.75 * (DARK_STRESS - base), 3)
-        placed = place_song(scale, energy(s), stress)
+        placed = place_song(scale, s, stress)
     set_stress(s, base, stress)
     s.update(placed)
 
