@@ -72,16 +72,16 @@ function keyWheelHTML(keyIdx, mode) {
     ticks += `<rect x="${x}" y="${y}" width="${w}" height="${w}" fill="${current ? moodColor(keyMood(i, mode)) : "#555"}"${current ? ' stroke="#f5f5f5" stroke-width="2"' : ""}/>`;
   }
   return `<svg class="key-wheel" aria-hidden="true" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">
-    ${ticks}<text x="${c}" y="${c + 9}" text-anchor="middle">${KEY_NAMES_WHEEL[keyIdx]}</text></svg>`;
+    ${ticks}<text x="${c}" y="${c + 11}" text-anchor="middle">${KEY_NAMES_WHEEL[keyIdx]}</text></svg>`;
 }
 // Every key of a mode in its mood's color, for How it's weighed.
 function fullKeyWheelHTML(mode) {
-  const size = 240, c = size / 2, r = 100, w = 34, name = mode ? "Major" : "Minor";
+  const size = 280, c = size / 2, r = 118, w = 42, name = mode ? "Major" : "Minor";
   const keys = KEY_NAMES_WHEEL.map((k, i) => {
     const angle = (i * 30 - 90) * Math.PI / 180, x = Math.round(c + r * Math.cos(angle)), y = Math.round(c + r * Math.sin(angle)), mood = keyMood(i, mode);
-    return `<rect x="${x - w / 2}" y="${y - w / 2}" width="${w}" height="${w}" fill="${moodColor(mood)}"/><text class="key-name" x="${x}" y="${y + 5}" text-anchor="middle" style="fill:${onMood(mood)}">${k}</text>`;
+    return `<rect x="${x - w / 2}" y="${y - w / 2}" width="${w}" height="${w}" fill="${moodColor(mood)}"/><text class="key-name" x="${x}" y="${y + 7}" text-anchor="middle" style="fill:${onMood(mood)}">${k}</text>`;
   }).join("");
-  return `<svg class="key-wheel" role="img" aria-label="${name} keys in the color of their mood, listed below" viewBox="0 0 ${size} ${size}">${keys}<text x="${c}" y="${c + 9}" text-anchor="middle">${name}</text></svg>`;
+  return `<svg class="key-wheel" role="img" aria-label="${name} keys in the color of their mood, listed below" viewBox="0 0 ${size} ${size}">${keys}<text x="${c}" y="${c + 12}" text-anchor="middle">${name}</text></svg>`;
 }
 
 function keyDetailHTML(t) {
