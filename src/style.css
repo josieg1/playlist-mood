@@ -406,13 +406,17 @@ button.cal-day:hover .face, .cal-day.current .face { filter: none; }
   .topbar { flex-wrap: wrap; row-gap: 4px; padding: 8px 16px; }
   .topnav { padding: 0; border: 0; }
   .brand .face { width: 21px; height: 21px; }
-  .layout { display: flex; flex-direction: column; padding: 20px 16px 48px; }
+  .layout { display: flex; flex-direction: column; padding: 14px 16px 48px; }
   .rail-stats { order: 3; margin-top: 32px; }
-  .mood-filter { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
-  .mood-filter button { flex-direction: column; justify-content: center; gap: 4px; min-height: 76px; padding: 8px 0; border: 0; font-size: 12px; text-align: center; }
-  .mood-filter .mono { margin: 0; font-size: 12px; line-height: 1; }
-  .mood-filter button[data-mood=""] { grid-column: 1 / -1; flex-direction: row; justify-content: space-between; min-height: 48px; padding: 0 8px; font-size: 14px; border-bottom: 1px dotted var(--rule-strong); }
-  .rail-moods .groupbox { margin-bottom: 16px; }
+  /* The moods are one row that scrolls sideways, so the chart starts on the first screen. */
+  .rail-moods .groupbox { margin: 0; padding: 0; border: 0; }
+  .rail-moods .groupbox-label { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); }
+  .mood-filter { display: flex; margin: 0 -16px 14px; padding: 0 16px; overflow-x: auto; scrollbar-width: none; }
+  .mood-filter::-webkit-scrollbar { display: none; }
+  .mood-filter button { flex: none; gap: 8px; width: auto; min-height: 48px; padding: 0 12px; border: 1px solid var(--rule-strong); border-left-width: 0; white-space: nowrap; }
+  .mood-filter button:first-child { border-left-width: 1px; }
+  .mood-filter button:last-child { border-bottom: 1px solid var(--rule-strong); }
+  .mood-filter button:focus-visible { outline-offset: -5px; }
   .view-head { margin: 0 0 10px; }
   .view-head h1 { font-size: 34px; line-height: 40px; }
   .head-tools { gap: 10px 16px; width: 100%; justify-content: space-between; }
@@ -429,6 +433,10 @@ button.cal-day:hover .face, .cal-day.current .face { filter: none; }
   #viewSwitch button { flex: 1; gap: 6px; padding: 0 8px; text-align: center; }
   .field { width: 100%; }
   .song-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px 16px; }
+  /* A song's mood and date go under its name, not in a column that squeezes it. */
+  .song-row:has(.song-side) { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: 6px 12px; }
+  .song-row:has(.song-side) .cover { grid-row: 1 / 3; }
+  .song-side { flex-direction: row; align-items: center; justify-content: space-between; gap: 12px; }
   .search { width: 100%; }
   #sidePanel { width: 100vw; border-left: 0; box-shadow: none; padding: 16px 16px 40px; }
   #lyricsPanel { width: 100vw; }

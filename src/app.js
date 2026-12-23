@@ -900,7 +900,11 @@ function setView(name) {
 function setMood(mood) {
   moodFilter = mood;
   songPage = 0;
-  document.querySelectorAll("#moodFilter button").forEach(b => b.setAttribute("aria-pressed", (b.dataset.mood || null) === mood));
+  document.querySelectorAll("#moodFilter button").forEach(b => {
+    const chosen = (b.dataset.mood || null) === mood, row = b.parentNode;
+    b.setAttribute("aria-pressed", chosen);
+    if (chosen) row.scrollLeft = b.offsetLeft - row.offsetLeft - (row.clientWidth - b.offsetWidth) / 2; // on phones the moods are a row that scrolls
+  });
   stale.icon = stale.calendar = stale.songs = true;
   setView(VIEWS[currentView] && stale[currentView] ? currentView : "icon");
 }
