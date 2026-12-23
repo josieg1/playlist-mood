@@ -1,7 +1,7 @@
 """Redo scores in data/mood_data.json with the pipeline's rules, without the raw exports.
 
 set_key gives one song a key and rescores it; every other song's scores stay as they are. build_site.py calls it.
-Run this file on its own to place every song, day and month on the mood wheel again, after a change to KEY_SEVERITY, MIDDLE, FAINT or STRESSED."""
+Run this file on its own to place every song, day and month on the mood wheel again, after a change to any of the constants here."""
 import json, math, os, statistics, sys
 
 # Same tables as pipeline.py, which needs pandas and the raw exports to run.
@@ -14,6 +14,11 @@ KEY_SEVERITY = {  # (key, mode): severity; mode 1 is major, 0 is minor
 }
 MOODS = ["Happy", "Exuberance", "Energetic", "Frantic", "Anxious/Sad", "Depression", "Calm", "Contentment"]
 RV_ANCHORS = [1.0, 0.592, 0.328, 0.165, 0.0, 0.134, 0.329, 0.758]
+# Keys the page colors as Frantic, Anxious/Sad or Depression (KEY_MOODS in src/app.js). A song in one of them
+# that sounds cheerful gets a middle ground: its stress moves halfway to 0.70, the usual stress of those moods.
+# Josie chose this on 2026-12-23. "stress_lift" is how much was added.
+DARK_KEYS = {(0,0), (1,0), (1,1), (2,0), (3,0), (5,0), (6,0), (7,0), (8,0), (8,1), (10,0), (11,1)}
+CHEERFUL, DARK_STRESS = 0.75, 0.70
 mean = statistics.mean
 FAINT = 0.25  # a song that comes out Happy with less strength than this counts as Calm; pipeline.py and src/weighed.js use the same limit
 STRESSED = 0.405  # a song that comes out Exuberance with this much stress or more counts as Energetic; same places
@@ -25,9 +30,9 @@ def energy(s):
 
 
 def wheel(tracks):
-    """The middle of energy, and how widely energy and stress spread across the playlist."""
+    """The middle of energy, and how widely energy and stress spread across the playlist, before any middle ground."""
     energies = [energy(t) for t in tracks]
-    return 0.5 + MIDDLE * (mean(energies) - 0.5), statistics.stdev(energies), statistics.stdev(t["stress_axis"] for t in tracks)
+    return 0.5 + MIDDLE * (mean(energies) - 0.5), statistics.stdev(energies), statistics.stdev(t["stress_axis"] - t.get("stress_lift", 0) for t in tracks)
 
 
 def place(scale, energy_axis, stress_axis):
@@ -63,19 +68,28 @@ def place_month(tracks, month):
     month["avg_research_valence"] = round(mean(s["research_valence"] for s in tracks if s["date"][:7] == month["month"]), 3)
 
 
-def stress_and_happiness(s, severity):
-    stress = round(min(1.0, 0.75 * (1 - s["valence"]) + 0.25 * severity + (0.30 if s["genre_flag"] else 0)), 3)
-    return {"key_severity": severity, "stress_axis": stress, "happiness_score": round(1 - stress, 3)}
+def stress_and_happiness(s, key, severity):
+    if abs(severity - s["key_severity"]) > 1e-9:
+        base = round(min(1.0, 0.75 * (1 - s["valence"]) + 0.25 * severity + (0.30 if s["genre_flag"] else 0)), 3)
+    else:
+        base = round(s["stress_axis"] - s.get("stress_lift", 0), 3)
+    middle_ground = key in DARK_KEYS and s["valence"] >= CHEERFUL and base < DARK_STRESS
+    stress = round((base + DARK_STRESS) / 2, 3) if middle_ground else base
+    return {"key_severity": severity, "stress_axis": stress, "happiness_score": round(1 - stress, 3), "stress_lift": round(stress - base, 3)}
+
+
+def update_song(s, new):
+    s.update(new)
+    if not s["stress_lift"]:
+        del s["stress_lift"]
 
 
 def apply_key_table(data):
     """Give every song the severity its key has now, after a change to KEY_SEVERITY. Songs with no key get the average."""
-    known = {t["id"]: KEY_SEVERITY[t["key"], t["mode"]] for t in data["tracks"] if t["key_has_data"]}
     average = mean(KEY_SEVERITY[t["key"], t["mode"]] for t in data["tracks"] if t["key_has_data"])
     for s in data["tracks"] + [s for day in data["daily"].values() for s in day["songs"]]:
-        severity = known.get(s["id"], average)
-        if abs(severity - s["key_severity"]) > 1e-9:
-            s.update(stress_and_happiness(s, severity))
+        key = (s["key"], s["mode"]) if s["key_has_data"] else None
+        update_song(s, stress_and_happiness(s, key, KEY_SEVERITY[key] if key else average))
     for day in data["daily"].values():
         day["avg_happiness_score"] = round(mean(s["happiness_score"] for s in day["songs"]), 3)
     for month in data["monthly"]:
@@ -100,12 +114,13 @@ def set_key(data, o):
     if not hits or not named or (o["key"], o["mode"]) not in KEY_SEVERITY:
         sys.exit(f"song_keys.json: bad song id, key or mode for {o['track']!r}")
     for t in hits:
-        scores = stress_and_happiness(t, KEY_SEVERITY[o["key"], o["mode"]])
+        key = (o["key"], o["mode"])
+        scores = stress_and_happiness(t, key, KEY_SEVERITY[key])
         new = {"key": o["key"], "mode": o["mode"], "key_name": named[0], "key_has_data": True,
                **scores, **place_song(wheel(tracks), energy(t), scores["stress_axis"])}
         day = data["daily"][t["date"]]
         for s in [t] + [s for s in day["songs"] if s["id"] == o["id"]]:
-            s.update(new)
+            update_song(s, new)
         place_day(wheel(tracks), day)
         day["avg_happiness_score"] = round(mean(s["happiness_score"] for s in day["songs"]), 3)
         month = next(m for m in data["monthly"] if m["month"] == t["date"][:7])

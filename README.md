@@ -30,6 +30,7 @@ Exportify CSVs ──► scripts/pipeline.py ──► scripts/export_data.py �
 - `energy_axis = 0.45·Energy + 0.25·loudness + 0.20·tempo + 0.10·Danceability` (loudness and tempo normalized), with its middle at ≈0.546, halfway from 0.5 to the playlist's average.
 - `stress_axis = 0.75·(1 − Valence) + 0.25·key_severity (+ 0.30 if the artist's genres are aggression-flagged)`, capped at 1.
 - Both axes are z-scored, the angle picks one of eight 45° sectors, and the distance from center is the intensity. The angle also gives the research valence, which is pulled toward 0.5 as the intensity drops.
+- A song with a valence of 0.75 or more in a key colored Frantic, Anxious/Sad or Depression gets a middle ground: its stress moves halfway to 0.70 (`stress_lift` is the amount added).
 - A song that comes out Happy with an intensity under 0.25 counts as Calm.
 - A song that comes out Exuberance with a stress of 0.405 or more counts as Energetic.
 - The *How it's weighed* page inside the app (`src/weighed.js`) shows these sums for any song, and documents every constant and source (Thayer, Schubart's key characteristics, ReccoBeats, MusicBrainz).

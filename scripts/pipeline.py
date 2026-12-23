@@ -41,6 +41,12 @@ def genre_flag(genres_raw):
     w = sum(1 for k in GENRE_WEAK if k in low)
     return s >= 1 or (s + w) >= 2
 
+# Keys the page colors as Frantic, Anxious/Sad or Depression (KEY_MOODS in src/app.js). A song in one of them
+# that sounds cheerful gets a middle ground: its stress moves halfway to 0.70, the usual stress of those moods.
+# Josie chose this on 2026-12-23. "stress_lift" is how much was added.
+DARK_KEYS = {(0,0), (1,0), (1,1), (2,0), (3,0), (5,0), (6,0), (7,0), (8,0), (8,1), (10,0), (11,1)}
+CHEERFUL, DARK_STRESS = 0.75, 0.70
+
 def research_valence(angle_deg):
     sector = int(angle_deg // 45) % 8
     nxt = (sector + 1) % 8
@@ -85,10 +91,15 @@ def run_pipeline(csv_files):
 
     stress_raw = 0.75*(1-full["Valence"]) + 0.25*full["key_severity"] + full["genre_flag"].map({True:0.30, False:0.0})
     full["stress_axis"] = stress_raw.clip(upper=1.0).round(3)
-    full["happiness_score"] = (1 - full["stress_axis"]).round(3)
-
     std_energy = full["energy_axis"].std()
-    std_stress = full["stress_axis"].std()
+    std_stress = full["stress_axis"].std()  # before the middle ground, so it doesn't shift the other songs
+
+    in_dark_key = pd.Series([(k, m) in DARK_KEYS for k, m in zip(full["Key"], full["Mode"])], index=full.index)
+    middle_ground = in_dark_key & (full["Valence"] >= CHEERFUL) & (full["stress_axis"] < DARK_STRESS)
+    base = full["stress_axis"].copy()
+    full.loc[middle_ground, "stress_axis"] = ((base + DARK_STRESS) / 2).round(3)
+    full["stress_lift"] = (full["stress_axis"] - base).round(3)
+    full["happiness_score"] = (1 - full["stress_axis"]).round(3)
 
     # Energy-axis mean-centering correction (committed 2026-12-15): energy_axis's true
     # dataset mean runs well above the arbitrary 0.5 fixed point used for stress_axis
