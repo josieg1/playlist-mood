@@ -57,6 +57,7 @@ GENTLE = 0.65  # an Exuberance song in a Contentment key needs this much energy 
 TENSE = 0.30  # an Exuberance song in the Energetic key needs this much stress to count as Energetic; same as in rescore.py
 LOUD = 0.80  # an Exuberance song this loud, fast and at least TENSE counts as Energetic; same as in rescore.py
 UNEASY = 0.465  # with a valence under 0.5, enough stress to make a slow or barely Energetic song in a bright key Anxious/Sad; same as in rescore.py
+EASED = 0.30  # a song that comes out Depression in a Contentment key needs this much strength to stay there; same as in rescore.py
 MILD = 0.35  # an Energetic song with less strength than this counts as its key's mood; same as in rescore.py
 CHEERFUL, CHEERFUL_MINOR, DARK_STRESS = 0.75, 0.60, 0.70
 DARK_PULL = 0.25  # how far every other song in a dark key moves; same as in rescore.py
@@ -155,9 +156,12 @@ def run_pipeline(csv_files):
         upbeat = (sounds == "Cheerful") & (mood == "Energetic")  # the pull already made these Energetic, and they stay so
         only_sounds = in_dark_key & sounds.isin(["Cheerful", "Happy", "Exuberance"]) & ~upbeat & (full["Energy"] < LIVELY) & ~mood.isin(DARK_MOODS)
         mood = mood.mask(only_sounds, key_mood.mask(between, "Anxious/Sad"))
-        # A faint Contentment song that is in a minor key or stressed counts as Depression, unless it is fast or its key supports
-        # Contentment. Tuned on 2026-12-23 from Josie's verdicts on "A Punch Up at a Wedding" and "A Man Without Love". Same places again.
-        light = key_mood.notna() & ~in_dark_key & (key_mood != "Contentment")
+        # A mild Depression song in a Contentment key counts as Contentment. Tuned on 2026-12-23 from Josie's verdict on "Win".
+        # Same places again.
+        mood = mood.mask((mood == "Depression") & (key_mood == "Contentment") & (strength < EASED), "Contentment")
+        # A faint Contentment song that is in a minor key or stressed counts as Depression, unless it is fast or in a
+        # Contentment or Happy key. Tuned on 2026-12-23 from Josie's verdicts on "A Punch Up at a Wedding", "A Man Without Love" and "Pravda". Same places again.
+        light = key_mood.notna() & ~in_dark_key & ~key_mood.isin(["Contentment", "Happy"])
         gloomy = light & (strength < 0.25) & (full["Tempo"] < FAST) & ((full["Mode"] == 0) | (stress.round(3) >= UNEASY))
         mood = mood.mask((mood == "Contentment") & gloomy, "Depression")
         # A Happy song in a minor key with a fast tempo counts as Frantic. Tuned on 2026-12-23 from Josie's verdict on

@@ -47,6 +47,7 @@ GENTLE = 0.65  # about the playlist's average energy; also in pipeline.py and sr
 TENSE = 0.30  # an Exuberance song in the Energetic key needs this much stress to count as Energetic; also in pipeline.py and src/weighed.js
 LOUD = 0.80  # an Exuberance song this loud, fast and at least TENSE counts as Energetic; also in pipeline.py and src/weighed.js
 UNEASY = 0.465  # with a valence under 0.5, enough stress to make a slow or barely Energetic song in a bright key Anxious/Sad instead of Calm; also in pipeline.py and src/weighed.js
+EASED = 0.30  # a song that comes out Depression in a Contentment key needs this much strength to stay there; also in pipeline.py and src/weighed.js
 ENERGY_SHARE = 0.10  # how much of a song's energy above or below the middle is added to its stress; also in src/weighed.js
 TEMPO_RANGE = 64.043, 210.495  # the slowest and fastest songs in the raw exports, in beats per minute
 mean = statistics.mean
@@ -110,9 +111,11 @@ def place_song(scale, s, stress_axis, key=None, sounds=None):
         return placed
     if key in DARK_KEYS and sounds in ("Cheerful", "Happy", "Exuberance") and s["energy"] < LIVELY and placed["mood"] not in DARK_MOODS:
         placed["mood"] = dark_mood(key, energy(s) > scale[0])
-    # A faint Contentment song that is in a minor key or stressed is Depression, unless it's fast or its key supports Contentment.
-    # Tuned on 2026-12-23 from Josie's verdicts on "A Punch Up at a Wedding" and "A Man Without Love".
-    light = key in KEY_MOODS and key not in DARK_KEYS and KEY_MOODS[key] != "Contentment"
+    if placed["mood"] == "Depression" and KEY_MOODS.get(key) == "Contentment" and placed["intensity"] < EASED:
+        placed["mood"] = "Contentment"  # too weak to outweigh its key; tuned on 2026-12-23 from Josie's verdict on "Win"
+    # A faint Contentment song that is in a minor key or stressed is Depression, unless it's fast or in a Contentment
+    # or Happy key. Tuned on 2026-12-23 from Josie's verdicts on "A Punch Up at a Wedding", "A Man Without Love" and "Pravda".
+    light = key in KEY_MOODS and key not in DARK_KEYS and KEY_MOODS[key] not in ("Contentment", "Happy")
     gloomy = light and placed["intensity"] < FAINT and not is_fast(s) and (key[1] == 0 or round(stress_axis, 3) >= UNEASY)
     if placed["mood"] == "Contentment" and gloomy:
         placed["mood"] = "Depression"
