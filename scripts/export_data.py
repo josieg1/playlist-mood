@@ -71,6 +71,8 @@ def build_exports(full, std_e, std_s, energy_center=0.5):
         avg_energy = float(g["energy_axis"].mean())
         avg_stress = float(g["stress_axis"].mean())
         mood, intensity, rv = angle_mood_intensity_rv(avg_energy, avg_stress, std_e, std_s, energy_center)
+        if len(g) == 1:
+            mood = g["mood"].iloc[0]  # a lone song's day has the song's mood
         songs = []
         for _, r in g.iterrows():
             songs.append({
