@@ -951,7 +951,7 @@ document.getElementById("stats").innerHTML = `
   ${glanceSong("Lowest valence", saddest, "glanceLow")}${glanceSong("Highest valence", happiest, "glanceHigh")}`;
 document.getElementById("glanceLow").addEventListener("click", () => openTrack(saddest));
 document.getElementById("glanceHigh").addEventListener("click", () => openTrack(happiest));
-document.getElementById("brandFace").innerHTML = moodFaceHTML(topMood, 42);
+document.getElementById("brandFace").innerHTML = moodFaceHTML(topMood, 21);
 hydrateCovers(document.getElementById("stats"));
 document.querySelectorAll("[data-icon]").forEach(el => el.insertAdjacentHTML("afterbegin", icon(el.dataset.icon)));
 document.querySelector('#moodFilter button[data-mood=""]').setAttribute("aria-pressed", "true");
