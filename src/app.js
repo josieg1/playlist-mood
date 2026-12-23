@@ -74,16 +74,6 @@ function keyWheelHTML(keyIdx, mode) {
   return `<svg class="key-wheel" aria-hidden="true" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">
     ${ticks}<text x="${c}" y="${c + 11}" text-anchor="middle">${KEY_NAMES_WHEEL[keyIdx]}</text></svg>`;
 }
-// Every key of a mode in its mood's color, for How it's weighed.
-function fullKeyWheelHTML(mode) {
-  const size = 280, c = size / 2, r = 118, w = 42, name = mode ? "Major" : "Minor";
-  const keys = KEY_NAMES_WHEEL.map((k, i) => {
-    const angle = (i * 30 - 90) * Math.PI / 180, x = Math.round(c + r * Math.cos(angle)), y = Math.round(c + r * Math.sin(angle)), mood = keyMood(i, mode);
-    return `<rect x="${x - w / 2}" y="${y - w / 2}" width="${w}" height="${w}" fill="${moodColor(mood)}"/><text class="key-name" x="${x}" y="${y + 7}" text-anchor="middle" style="fill:${onMood(mood)}">${k}</text>`;
-  }).join("");
-  return `<svg class="key-wheel" role="img" aria-label="${name} keys in the color of their mood, listed below" viewBox="0 0 ${size} ${size}">${keys}<text x="${c}" y="${c + 12}" text-anchor="middle">${name}</text></svg>`;
-}
-
 function keyDetailHTML(t) {
   if (t.key === null || t.key === undefined || t.mode === null || t.mode === undefined) {
     return `<div class="key-detail-title">Key unknown</div>
@@ -878,16 +868,16 @@ document.getElementById("layoutList").addEventListener("click", () => { songLayo
 // VIEW SWITCHING + MOOD FILTER
 // =================================================================
 const VIEWS = { icon: ["btnIconView", "iconView"], calendar: ["btnCalendarView", "calendarView"], songs: ["btnSongsView", "songsView"],
-  docs: ["btnDocsView", "docsView"], weights: ["btnWeightsView", "weightsView"] };
-let currentView = "icon";
+  weighed: ["btnWeighedView", "weighedView"] };
+let currentView = "icon", playlistView = "icon"; // the view to go back to from How it's weighed
 const moodCounts = {};
 TRACKS.forEach(t => { moodCounts[t.mood] = (moodCounts[t.mood] || 0) + 1; });
 const plural = (n, w) => `${n.toLocaleString("en-US")} ${w}${n === 1 ? "" : "s"}`;
 
 function updateHead(songCount) {
   const title = document.getElementById("viewTitle"), sub = document.getElementById("viewSub");
-  if (currentView === "docs" || currentView === "weights") {
-    title.textContent = currentView === "docs" ? "Sources & methodology" : "How it's weighed";
+  if (currentView === "weighed") {
+    title.textContent = "How it's weighed";
     sub.textContent = "";
     return;
   }
@@ -903,6 +893,9 @@ function updateHead(songCount) {
 const stale = { icon: true, calendar: true, songs: true }; // which views need drawing before they are shown
 function setView(name) {
   currentView = name;
+  if (name === "weighed") { if (!document.getElementById("weighed").firstChild) weighSong(WEIGH_FIRST[3]); hydrateCovers(weighCovers); }
+  else playlistView = name;
+  document.body.classList.toggle("weighing", name === "weighed");
   Object.entries(VIEWS).forEach(([k, [btn, view]]) => {
     document.getElementById(btn).setAttribute("aria-pressed", k === name);
     document.getElementById(view).style.display = k === name ? "block" : "none";
@@ -919,6 +912,8 @@ function setMood(mood) {
   setView(VIEWS[currentView] && stale[currentView] ? currentView : "icon");
 }
 Object.entries(VIEWS).forEach(([k, [btn]]) => document.getElementById(btn).addEventListener("click", () => setView(k)));
+document.getElementById("btnBack").addEventListener("click", () => { setView(playlistView); document.getElementById("btnWeighedView").focus(); });
+document.getElementById("btnWeighedView").addEventListener("click", () => { scrollTo(0, 0); document.getElementById("btnBack").focus({ preventScroll: true }); });
 document.getElementById("brandLink").addEventListener("click", (e) => { e.preventDefault(); currentView = "icon"; setMood(null); });
 
 document.getElementById("moodFilter").innerHTML =
@@ -928,102 +923,6 @@ document.querySelectorAll("#moodFilter button").forEach(b => b.addEventListener(
   const m = b.dataset.mood || null;
   setMood(m === moodFilter ? null : m); // pressing the chosen mood again clears it
 }));
-
-// =================================================================
-// HOW IT'S WEIGHED — pipeline diagram, weight bars, mood wheel
-// =================================================================
-function renderPipelineDiagram() {
-  const stages = [
-    { title: "Raw Spotify features", sub: "Energy, Loudness, Tempo, Danceability, Valence, Mode, Key" },
-    { title: "Normalize to 0\u20131", sub: "min\u2013max scaling / severity lookup" },
-    { title: "Energy axis (0\u20131)", sub: "calm to energetic", mood: "Energetic" },
-    { title: "Stress axis (0\u20131)", sub: "happy to anxious/sad", mood: "Anxious/Sad" },
-    { title: "Z-score equalize", sub: "corrects for Stress's wider natural spread" },
-    { title: "Angle + magnitude", sub: "point re-centered on (0.5, 0.5)" },
-    { title: "Mood + Intensity + Research Valence", sub: "all bounded 0\u20131" },
-  ];
-  const el = document.getElementById("pipelineDiagram");
-  let html = "";
-  stages.forEach((s, i) => {
-    html += `<div class="pipeline-box"${s.mood ? ` style="border-color:${moodColor(s.mood)}"` : ""}><div class="pb-title">${s.title}</div><div class="pb-sub">${s.sub}</div></div>`;
-    if (i < stages.length - 1) html += `<div class="pipeline-arrow">&rarr;</div>`;
-  });
-  el.innerHTML = html;
-}
-
-function renderWeightBar(containerId, segments) {
-  const el = document.getElementById(containerId);
-  el.className = "weight-bar";
-  el.innerHTML = segments.map(s =>
-    `<div class="weight-bar-seg" style="width:${s.pct}%;background:${s.color}">${s.pct}% ${s.label}</div>`
-  ).join("");
-}
-
-function renderKeyRangeBar() {
-  const el = document.getElementById("keyRangeBar");
-  el.style.background = `linear-gradient(to right, ${moodColor("Happy")}, ${moodColor("Anxious/Sad")})`;
-  el.innerHTML = `<span class="krb-label left">0.05 (A major)<span> \u2192 1.3% of axis</span></span><span class="krb-label right">0.95 (F / D#/Eb minor)<span> \u2192 23.75% of axis</span></span>`;
-}
-
-// The 24 keys, sorted into the mood each one is colored as.
-function renderKeyMoods() {
-  document.getElementById("keyWheels").innerHTML = fullKeyWheelHTML(1) + fullKeyWheelHTML(0);
-  document.getElementById("keyMoods").innerHTML = MOOD_ORDER.map(m => {
-    const keys = [1, 0].flatMap(mode => KEY_NAMES_WHEEL.flatMap((k, i) => keyMood(i, mode) === m ? [`${k} ${mode ? "major" : "minor"}`] : []));
-    return `<dt>${moodPill(m)}</dt><dd>${keys.join(", ")}</dd>`;
-  }).join("");
-}
-
-function renderMoodWheelDiagram() {
-  const size = 380, cx = size / 2, cy = size / 2, r = 140;
-  let html = `<svg width="460" viewBox="-40 0 ${size + 80} ${size}" role="img" aria-label="Mood wheel: energy runs bottom to top, stress left to right">`;
-  // each slice in its mood's color
-  const sectorMoods = ["Anxious/Sad","Frantic","Energetic","Exuberance","Happy","Contentment","Calm","Depression"];
-  const rim = deg => `${cx + r * Math.cos(deg * Math.PI / 180)} ${cy - r * Math.sin(deg * Math.PI / 180)}`;
-  sectorMoods.forEach((mood, i) => {
-    html += `<path d="M${cx} ${cy}L${rim(i * 45 - 22.5)}A${r} ${r} 0 0 0 ${rim(i * 45 + 22.5)}Z" fill="${moodColor(mood)}" fill-opacity=".28"/>`;
-  });
-  // axis lines
-  html += `<line x1="${cx-r-15}" y1="${cy}" x2="${cx+r+15}" y2="${cy}" stroke="#555555" stroke-width="1"/>`;
-  html += `<line x1="${cx}" y1="${cy-r-15}" x2="${cx}" y2="${cy+r+15}" stroke="#555555" stroke-width="1"/>`;
-  html += `<text x="${cx+r+18}" y="${cy+4}" font-size="11" fill="#bdbdbd">High stress</text>`;
-  html += `<text x="${cx-r-18}" y="${cy+4}" font-size="11" fill="#bdbdbd" text-anchor="end">Low stress</text>`;
-  html += `<text x="${cx}" y="${cy-r-20}" font-size="11" fill="#bdbdbd" text-anchor="middle">High energy</text>`;
-  html += `<text x="${cx}" y="${cy+r+28}" font-size="11" fill="#bdbdbd" text-anchor="middle">Low energy</text>`;
-  // 8 sector divider lines at 22.5, 67.5, ... degrees
-  for (let i = 0; i < 8; i++) {
-    const angle = (22.5 + i * 45 - 90) * Math.PI / 180;
-    const x2 = cx + r * Math.cos(angle), y2 = cy + r * Math.sin(angle);
-    html += `<line x1="${cx}" y1="${cy}" x2="${x2}" y2="${y2}" stroke="#555555" stroke-width="1" stroke-dasharray="2,3"/>`;
-  }
-  // mood labels at sector centers (0,45,90...315 degrees, matching MOODS_BY_SECTOR order)
-  sectorMoods.forEach((mood, i) => {
-    const angle = -(i * 45) * Math.PI / 180; // starts at Stress (right), runs counter-clockwise
-    const lx = cx + (r * 0.72) * Math.cos(angle);
-    const ly = cy + (r * 0.72) * Math.sin(angle);
-    html += `<g transform="translate(${Math.round(lx - 10.5)},${Math.round(ly - 18)})">${moodFaceHTML(mood, 21)}</g><text x="${lx}" y="${ly + 13}" font-size="11" font-weight="700" fill="#f5f5f5" text-anchor="middle">${mood}</text>`;
-  });
-  // outer circle
-  html += `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="#555555" stroke-width="1.5"/>`;
-  html += `<circle cx="${cx}" cy="${cy}" r="2.5" fill="#f5f5f5"/>`;
-  html += `</svg>`;
-  document.getElementById("moodWheelDiagram").innerHTML = html;
-}
-
-renderPipelineDiagram();
-renderWeightBar("energyWeightBar", [
-  { label: "Energy", pct: 45, color: "#FF5E5E" },
-  { label: "Loudness", pct: 25, color: "#FF7E7E" },
-  { label: "Tempo", pct: 20, color: "#FF9E9E" },
-  { label: "Dance", pct: 10, color: "#FFBEBE" },
-]);
-renderWeightBar("stressWeightBar", [
-  { label: "Valence (inv.)", pct: 75, color: "#A98BCF" },
-  { label: "Key severity", pct: 25, color: "#C5B1DF" },
-]);
-renderKeyRangeBar();
-renderKeyMoods();
-renderMoodWheelDiagram();
 
 // =================================================================
 // AT A GLANCE
