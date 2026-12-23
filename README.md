@@ -54,11 +54,34 @@ python3 scripts/fetch_spotify_meta.py
 
 Credentials are read from the environment (or a local, git-ignored `spotify_creds.json`) and are never written into the page or the repo.
 
+## Lyrics
+
+**Show lyrics** in a song's details slides in a panel with the words. The browser asks [LRCLIB](https://lrclib.net) for them at that moment, first by exact title, artist, album and length, then by a search that ignores tags such as "Remastered 2010". No key or server is needed, and lyrics are never saved in the page or this repo.
+
+`data/track_lengths.json` holds the song lengths used for matching. After adding a month, update it from the CSVs and rebuild:
+
+```
+python3 scripts/track_lengths.py path/to/csv-folder
+python3 scripts/build_site.py
+```
+
+## Listening
+
+Clicking the album cover in a song's details opens a window of streaming services. Spotify, Apple Music and Deezer open the song itself when its link is known; everything else opens a search for the title and artist. The list is at the top of `src/listen.js`.
+
+`scripts/fetch_streaming_links.py` finds the Apple Music and Deezer links by title, artist and length. It needs no key, and only asks for songs it hasn't looked up yet. The page itself looks up any Apple Music link that isn't saved when the window opens, so the Apple step can be skipped:
+
+```
+python3 scripts/fetch_streaming_links.py deezer
+python3 scripts/fetch_streaming_links.py apple     # slow: Apple allows about 20 requests a minute
+python3 scripts/build_site.py
+```
+
 ## Layout
 
 | Path | What |
 | --- | --- |
-| `src/` | `style.css`, `body.html`, `app.js` — the interface |
+| `src/` | `style.css`, `body.html`, `app.js`, `lyrics.js`, `listen.js` — the interface |
 | `data/` | exported mood data, Spotify cover metadata, MusicBrainz genres |
 | `scripts/` | pipeline, export, id attach, cover fetch, site build |
 | `scripts/enrichment/` | one-off provenance scripts (ReccoBeats audio features, audio-file analysis, MusicBrainz genres) |
@@ -67,5 +90,5 @@ Credentials are read from the environment (or a local, git-ignored `spotify_cred
 ## Notes
 
 - Spotify's audio-features and artist-genre endpoints are closed to new apps, so missing features came from ReccoBeats and genres from MusicBrainz.
-- Pixel icons in `src/icons.js` are Streamline Pixel (CC BY 4.0), the set the ccatalog.fun design system uses. The dancer is the exception, drawn for this page because the set has none.
+- Pixel icons in `src/icons.js` are Streamline Pixel (CC BY 4.0), the set the ccatalog.fun design system uses. The dancer and the streaming service marks other than Spotify's are the exceptions, drawn for this page because the set has none.
 - Redaction 20, Redaction 50 (key letters), and Red Hat Display, Text and Mono load from Google Fonts. Offline, the headlines fall back to Georgia.

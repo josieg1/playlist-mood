@@ -313,19 +313,20 @@ function openPanel(headHtml, bodyHtml, nav) {
   hideTooltip();
 }
 function closePanel() {
+  closeLyrics();
   sidePanel.classList.remove("open");
   panelOverlay.classList.remove("open");
   if (panelReturnFocus && panelReturnFocus.isConnected) panelReturnFocus.focus({ preventScroll: true });
 }
 document.getElementById("panelClose").addEventListener("click", closePanel);
 panelOverlay.addEventListener("click", closePanel);
-document.addEventListener("keydown", (e) => { if (e.key === "Escape" && sidePanel.classList.contains("open")) closePanel(); });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && sidePanel.classList.contains("open")) lyricsOpen() ? closeLyrics() : closePanel(); });
 sidePanel.addEventListener("keydown", (e) => { 
   const arrow = { ArrowLeft: "prev", ArrowRight: "next" }[e.key];
   if (arrow && panelNav[arrow]) { e.preventDefault(); panelNav[arrow].go(); return; }
   // keep Tab inside the open panel
   if (e.key !== "Tab") return;
-  const f = [...sidePanel.querySelectorAll("button:not(:disabled), a[href], summary")], first = f[0], last = f[f.length - 1];
+  const f = [...sidePanel.querySelectorAll("button:not(:disabled), a[href], summary, [role='button']")].filter(el => !el.closest("[inert]") && el.offsetParent), first = f[0], last = f[f.length - 1];
   if (e.shiftKey && (document.activeElement === first || document.activeElement === sidePanel)) { e.preventDefault(); last.focus(); }
   else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
 });
@@ -349,12 +350,12 @@ const coverFileName = t => `${t.artist} - ${t.track}`.replace(/[\\/:*?"<>|]+/g, 
 // The top of a song's details: a record sleeve in the color of the song's mood.
 function songHeadHTML(t, when) {
   const c = (typeof COVERS !== "undefined" && COVERS[t.id]) || null, big = fullCover(t.id), album = c && c.a;
-  const cover = `<span class="cover">${big ? `<img id="heroCover" src="${esc(big)}" alt="Album cover" title="Drag to your desktop or another app" draggable="true" data-name="${esc(coverFileName(t))}" onerror="this.remove()">` : ""}</span>`;
+  const cover = listenCoverHTML(t, big ? `<img id="heroCover" src="${esc(big)}" alt="Album cover" title="Click to listen, or drag to save the cover" draggable="true" data-name="${esc(coverFileName(t))}" onerror="this.remove()">` : "");
   const title = `<h2 class="panel-title${t.track.length > 34 ? " long" : ""}" id="panelTitle">${esc(t.track)}</h2>`;
   return `<div class="song-head" style="--mood:${moodColor(t.mood)};--on-mood:${onMood(t.mood)}">
     <div class="head-main">${cover}<div class="head-text"><div class="head-mood">${moodFaceHTML(t.mood, 21)}<strong>${t.mood}</strong></div>
       ${title}<p class="panel-artist">${esc(t.artist)}</p>${album ? `<p class="album-name">${esc(album)}</p>` : ""}</div></div>
-    <div class="head-foot">${when ? dateHTML(when) : ""}<a class="btn" href="${esc(spotifyTrackUrl(t.id))}" target="_blank" rel="noopener">Open in Spotify &nearr;</a></div></div>`;
+    ${when ? `<div class="head-foot">${dateHTML(when)}</div>` : ""}</div>`;
 }
 panelHead.addEventListener("dragstart", e => {
   if (e.target.id !== "heroCover") return;
@@ -432,7 +433,8 @@ function buildBreakdownHtml(t) {
 
 function openSongDetailPanel(t, contextLabel, extra, nav) {
   const meta = contextLabel || t.time || "";
-  openPanel(songHeadHTML(t, meta), buildBreakdownHtml(t) + (extra || ""), nav);
+  openPanel(songHeadHTML(t, meta), lyricsButtonHTML() + buildBreakdownHtml(t) + (extra || ""), nav);
+  lyricsFollow(t);
 }
 const niceDay = key => new Date(key + "T00:00:00Z").toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
 // A song plus everything else added the same day. With a list, Previous and Next walk through it.
@@ -799,6 +801,7 @@ function focusDay(cell) {
   cell.tabIndex = 0; cell.focus();
 }
 function openDay(key) {
+  closeLyrics();
   const d = DAILY[key], keys = DAY_KEYS.filter(dayInFilter);
   openPanel(`<h2 class="panel-title" id="panelTitle">${niceDay(key)}</h2><p class="panel-meta">${plural(d.count, "song")}, average valence ${d.avg_valence.toFixed(2)}</p>`,
     `<div class="panel-actions">${moodPill(d.mood)}<span class="mono">Day average</span></div>
