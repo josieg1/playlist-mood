@@ -24,7 +24,7 @@ const GENRE_BOOST = .3;
 const WHEEL_SCALE = (() => {
   const mean = a => a.reduce((x, y) => x + y, 0) / a.length;
   const spread = a => { const m = mean(a); return Math.sqrt(a.reduce((x, y) => x + (y - m) ** 2, 0) / (a.length - 1)); };
-  const energy = TRACKS.map(t => t.energy_axis), stress = TRACKS.map(t => t.stress_axis);
+  const energy = TRACKS.map(t => t.energy_axis), stress = TRACKS.map(t => t.stress_axis - (t.stress_lift || 0));
   return { energy: spread(energy), stress: spread(stress), middle: .5 + .5 * (mean(energy) - .5) };
 })();
 const wheelPoint = (energy, stress) => {
@@ -73,12 +73,14 @@ function energyReceipt(t) {
 function stressReceipt(t) {
   const values = [.75 * (1 - t.valence), .25 * t.key_severity, t.genre_flag ? GENRE_BOOST : 0];
   const full = values.reduce((a, b) => a + b, 0), over = Math.round(full * 100) / 100 - 1;
-  const amounts = roundedParts(values.slice(0, 2), (over > 0 ? full : t.stress_axis) - values[2]);
+  const lift = t.stress_lift || 0; // the middle ground for a cheerful song in a dark key
+  const amounts = roundedParts(values.slice(0, 2), (over > 0 ? full : t.stress_axis) - values[2] - Math.round(lift * 100) / 100);
   const parts = [
     { name: "Valence, reversed", color: "#A98BCF", sum: `${(1 - t.valence).toFixed(2)} &times; 75%`, amount: amounts[0] },
     { name: hasKey(t) ? "Key" : "Key, average", color: "#C5B1DF", sum: `${t.key_severity.toFixed(2)} &times; 25%`, amount: amounts[1] },
     { name: "Metal or similar", color: "#F0E8FA", sum: t.genre_flag ? "Tagged" : t.genre_has_data ? "Not tagged" : "No tags", amount: values[2] },
   ];
+  if (lift) parts.push({ name: "Middle ground", color: "#7E5FA8", sum: "Dark key, cheerful sound", amount: Math.round(lift * 100) / 100 });
   if (over > 0) parts.push({ name: "Over the limit", color: "", sum: "Up to 1.00", amount: -over });
   return receiptHTML("Stress", "heartbeat", t.stress_axis, parts);
 }
@@ -99,6 +101,7 @@ function weighedReason(t) {
   if (t.scored_mood && t.scored_mood !== t.mood) return `The numbers say ${scored}. Its mood was changed to ${t.mood} by hand, and the scores stay as calculated.`;
   const first = energy === "middling" && stress === "middling" ? `Energy and stress are both near the middle, leaning toward ${scored}.` : energy === stress ? `${both}, which points to ${scored}.` : `${both} point to ${scored}.`;
   const from = movedFrom(t);
+  if (t.stress_lift) return `It sounds cheerful, but its key is dark. Its stress moved halfway toward the key's mood, from ${(t.stress_axis - t.stress_lift).toFixed(2)} to ${t.stress_axis.toFixed(2)}, which makes it ${scored}.`;
   if (from) {
     const leads = energy === "middling" && stress === "middling" ? `Energy and stress are both near the middle, leaning toward ${from}` : `${both}, which points to ${from}`;
     return from === "Happy" ? `${leads}, but at only ${Math.round(t.intensity * 100)}% strength. A Happy this faint counts as Calm.`

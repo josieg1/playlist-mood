@@ -403,6 +403,7 @@ function buildBreakdownHtml(t) {
   let html = `<div class="groupbox"><h3 class="groupbox-label">${icon("heartbeat")}Mood breakdown</h3>`
     + infoNote("Color key and genre", colorKey + "<p>" + (t.genre_flag ? `Genre flagged aggressive (${genres}) &mdash; +0.30 nudge applied to Stress axis.`
       : t.genre_has_data ? `Genres: ${genres} &mdash; not in the aggression-flagged list.` : "No genre data available for this track.") + "</p>");
+  if (t.stress_lift) html += `<p class="set-by-hand">It sounds cheerful in a dark key, so its stress is a middle ground: ${t.stress_axis.toFixed(2)} instead of ${(t.stress_axis - t.stress_lift).toFixed(2)}.</p>`;
   if (t.scored_mood) html += `<p class="set-by-hand">Mood set by hand to ${t.mood}. The scores below give ${t.scored_mood}.</p>`;
   else if (movedFrom(t)) html += `<p class="set-by-hand">${t.mood === "Calm" ? "The scores below are only faintly Happy, so it counts as Calm." : "The scores below give Exuberance, but its stress is high for that, so it counts as Energetic."}</p>`;
   html += '<div class="panel-meter-group">'
