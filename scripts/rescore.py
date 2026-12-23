@@ -34,9 +34,10 @@ def place(scale, energy_axis, stress_axis):
     angle = math.degrees(math.atan2(ez, hz)) % 360
     i = int(angle // 45) % 8
     frac = (angle - i * 45) / 45
-    return {"mood": MOODS[int((angle + 22.5) // 45) % 8],
-            "intensity": round(min(math.hypot(ez, hz) / 2.6, 1.0), 3),
-            "research_valence": round(RV_ANCHORS[i] * (1 - frac) + RV_ANCHORS[(i + 1) % 8] * frac, 3)}
+    intensity = min(math.hypot(ez, hz) / 2.6, 1.0)
+    full_strength = RV_ANCHORS[i] * (1 - frac) + RV_ANCHORS[(i + 1) % 8] * frac
+    return {"mood": MOODS[int((angle + 22.5) // 45) % 8], "intensity": round(intensity, 3),
+            "research_valence": round(0.5 + (full_strength - 0.5) * intensity, 3)}  # the weaker the mood, the closer to the middle
 
 
 def place_day(scale, day):
