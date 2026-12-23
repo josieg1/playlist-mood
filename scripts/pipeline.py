@@ -12,14 +12,14 @@ KEY_NAMES = {0:"C",1:"C#/Db",2:"D",3:"D#/Eb",4:"E",5:"F",6:"F#/Gb",7:"G",8:"G#/A
 KEY_SEVERITY = {
     (0,0):0.55, (0,1):0.05,
     (1,0):0.65, (1,1):0.35,
-    (2,0):0.05, (2,1):0.05,
-    (3,0):0.13, (3,1):0.10,
+    (2,0):0.55, (2,1):0.05,
+    (3,0):0.95, (3,1):0.10,
     (4,0):0.30, (4,1):0.05,
     (5,0):0.95, (5,1):0.15,
     (6,0):0.60, (6,1):0.10,
     (7,0):0.55, (7,1):0.05,
     (8,0):0.75, (8,1):0.35,
-    (9,0):0.05, (9,1):0.05,
+    (9,0):0.25, (9,1):0.05,
     (10,0):0.90,(10,1):0.10,
     (11,0):0.35,(11,1):0.35,
 }
@@ -44,7 +44,7 @@ def genre_flag(genres_raw):
 # Keys the page colors as Frantic, Anxious/Sad or Depression (KEY_MOODS in src/app.js). A song in one of them
 # that sounds cheerful gets a middle ground: its stress moves halfway to 0.70, the usual stress of those moods.
 # Josie chose this on 2026-12-23. "stress_lift" is how much was added.
-DARK_KEYS = {(0,0), (1,0), (2,0), (3,0), (5,0), (6,0), (7,0), (8,0), (8,1), (10,0), (11,1)}
+DARK_KEYS = {(0,0), (1,0), (1,1), (2,0), (3,0), (5,0), (6,0), (7,0), (8,0), (8,1), (10,0), (11,1)}
 CHEERFUL, DARK_STRESS = 0.75, 0.70
 
 def research_valence(angle_deg):
