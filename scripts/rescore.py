@@ -44,6 +44,7 @@ FAST, LIVELY = 124.5, 0.80  # beats per minute (124.5 rounds up to 125) and Spot
 # An Exuberance song in a Contentment key counts as Contentment if it is slow by the same test, or has less energy than
 # this at any tempo. Josie asked for this on 2026-12-23.
 GENTLE = 0.65  # about the playlist's average energy; also in pipeline.py and src/weighed.js
+TENSE = 0.30  # an Exuberance song in the Energetic key needs this much stress to count as Energetic; also in pipeline.py and src/weighed.js
 ENERGY_SHARE = 0.10  # how much of a song's energy above or below the middle is added to its stress; also in src/weighed.js
 TEMPO_RANGE = 64.043, 210.495  # the slowest and fastest songs in the raw exports, in beats per minute
 mean = statistics.mean
@@ -105,8 +106,8 @@ def place_song(scale, s, stress_axis, key=None, sounds=None):
         placed["mood"] = dark_mood(key, energy(s) > scale[0])
     if placed["mood"] == "Exuberance" and KEY_MOODS.get(key) == "Contentment" and (is_slow(s) or s["energy"] < GENTLE):
         placed["mood"] = "Contentment"
-    if placed["mood"] == "Exuberance" and KEY_MOODS.get(key) == "Energetic" and not is_slow(s):
-        placed["mood"] = "Energetic"  # fast or lively enough for its key's mood; Josie asked for this on 2026-12-23
+    if placed["mood"] == "Exuberance" and KEY_MOODS.get(key) == "Energetic" and not is_slow(s) and round(stress_axis, 3) >= TENSE:
+        placed["mood"] = "Energetic"  # lively and stressed enough for its key's mood; Josie chose to keep the happiest Exuberant on 2026-12-23
     energetic = placed["mood"] == "Energetic" or (placed["mood"] == "Frantic" and sounds == "Energetic")
     if energetic and key in KEY_MOODS and placed["intensity"] < MILD:
         placed["mood"] = "Calm" if KEY_MOODS[key] == "Happy" else KEY_MOODS[key]
