@@ -28,12 +28,12 @@ Exportify CSVs ──► scripts/pipeline.py ──► scripts/export_data.py �
 ```
 
 - `energy_axis = 0.45·Energy + 0.25·loudness + 0.20·tempo + 0.10·Danceability` (loudness and tempo normalized), with its middle at ≈0.546, halfway from 0.5 to the playlist's average.
-- `stress_axis = 0.75·(1 − Valence) + 0.25·key_severity (+ 0.30 if the artist's genres are aggression-flagged)`, capped at 1.
+- `stress_axis = 0.75·(1 − Valence) + 0.25·key_severity + 0.10·(energy_axis − its middle) (+ 0.30 if the artist's genres are aggression-flagged)`, kept between 0 and 1.
 - Both axes are z-scored, the angle picks one of eight 45° sectors, and the distance from center is the intensity. The angle also gives the research valence, which is pulled toward 0.5 as the intensity drops.
-- A song with a valence of 0.75 or more in a key colored Frantic, Anxious/Sad or Depression gets a middle ground: its stress moves halfway to 0.70 (`stress_lift` is the amount added).
+- A song in a key colored Frantic, Anxious/Sad or Depression with a valence of 0.75 or more (0.60 in a minor key) gets a middle ground: its stress moves halfway to 0.70, or three quarters of the way if it is in a minor key and would still come out Calm or Contentment (`stress_lift` is the amount added).
 - A song that comes out Happy with an intensity under 0.25 counts as Calm.
 - The stress level in a song's details is `stress_axis + 0.75·(energy_axis − middle)`, ranked against every other song. It is for reading only and doesn't pick the mood (`stressLevel` in `src/app.js`).
-- A song that comes out Exuberance with a stress of 0.405 or more counts as Energetic.
+- A song that comes out Exuberance with a stress of 0.39 or more counts as Energetic.
 - The *How it's weighed* page inside the app (`src/weighed.js`) shows these sums for any song, and documents every constant and source (Thayer, Schubart's key characteristics, ReccoBeats, MusicBrainz).
 
 ## Correcting a mood
@@ -41,6 +41,8 @@ Exportify CSVs ──► scripts/pipeline.py ──► scripts/export_data.py �
 When the scores get a song wrong, its mood is set by hand, one song at a time, in `data/mood_overrides.json`. The scoring rules and the song's scores don't change, and the page says when a mood was set by hand. Rebuild with `scripts/build_site.py` afterwards.
 
 A song whose data came without a key can be given one in `data/song_keys.json` (`key` counts up from C = 0, `mode` is 1 for major and 0 for minor). The build then redoes that song's scores and mood, and its day's and month's averages, with the pipeline's rules (`scripts/rescore.py`). Run `scripts/rescore.py` on its own to place every song again after changing where the middle of energy sits.
+
+When Spotify measured a song at half or double its real speed, put the real tempo in `data/song_tempos.json` (`id`, `track`, `artist`, `bpm`). The build scores the song again.
 
 ## Album covers
 
