@@ -24,6 +24,7 @@
   --font-display: "Redaction 20", Georgia, "Times New Roman", serif;
   --font-pixel: "Redaction 50", "Redaction 20", Georgia, serif; /* key letters: a coarser, visibly pixelated grade */
   --target: 32px;
+  --score-label: 140px; /* the column of labels before the score bars */
 }
 @media (pointer: coarse) { :root { --target: 48px; } }
 
@@ -259,7 +260,7 @@ input[type="checkbox"]:checked { background: linear-gradient(45deg, transparent 
 .panel-meter-group + .panel-meter-group { margin-top: 16px; }
 .panel-meter-row { display: flex; align-items: center; gap: 8px; margin-bottom: 7px; font-size: 13px; }
 .panel-meter-row.composite { font-weight: 700; }
-.panel-meter-label { display: flex; align-items: center; gap: 8px; width: 140px; color: var(--muted-ink); flex-shrink: 0; line-height: 1.3; }
+.panel-meter-label { display: flex; align-items: center; gap: 8px; width: var(--score-label); color: var(--muted-ink); flex-shrink: 0; line-height: 1.3; }
 .panel-meter-row.composite .panel-meter-label { color: var(--ink); }
 .color-key { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 16px; margin-bottom: 10px; font-family: var(--font-mono); font-size: 12px; }
 .color-key span { display: flex; align-items: center; gap: 8px; }
@@ -276,8 +277,8 @@ input[type="checkbox"]:checked { background: linear-gradient(45deg, transparent 
 .info summary:hover, .info[open] summary { background: var(--ink); color: var(--paper); }
 .info-text { margin-bottom: 14px; padding: 8px 10px; background: var(--secondary); font-size: 13px; line-height: 1.5; }
 .key-note-text { font-size: 13px; color: var(--muted-ink); line-height: 1.5; margin-top: 6px; }
-.key-detail-row { display: flex; align-items: center; gap: 14px; margin-bottom: 10px; }
-.key-detail-text { min-width: 0; }
+/* The text starts where the score bars do. */
+.key-detail-row { display: grid; grid-template-columns: var(--score-label) minmax(0, 1fr); align-items: center; gap: 8px; margin-bottom: 10px; }
 .key-wheel { flex: 0 0 auto; }
 .key-wheel text { fill: var(--ink); font-family: var(--font-pixel); font-size: 32px; font-weight: 700; }
 .key-wheels { display: flex; flex-wrap: wrap; gap: 24px 48px; margin: 20px 0; }
