@@ -140,13 +140,13 @@ function moodWheelHTML(t) {
     <text x="-214" y="-3">Low</text><text x="-214" y="12">stress</text><text x="214" y="-3">High</text><text x="214" y="12">stress</text></g></g></svg>`;
 }
 
-// Every key of a mode in its mood's color, as a ring of twelve slices with C at the top.
+// Every key of a mode in its mood's color, as a ring of twelve squares with C at the top.
 function keyRingHTML(mode) {
-  const outer = 34, inner = 23, name = mode ? "Major" : "Minor";
+  const name = mode ? "Major" : "Minor", w = 38; // squares in a ring, like the key in a song's details
   const keys = KEY_NAMES_WHEEL.map((k, i) => {
-    const mood = keyMood(i, mode), slice = (3 - i + 12) % 12, angle = slice * Math.PI / 6;
-    const cells = pixelPath(outer, (x, y) => { const d = Math.hypot(x, y); return d >= inner && d < outer && cellSlice(x, y, 12) === slice; });
-    return `<path d="${cells}" fill="${moodColor(mood)}"/><text class="key-name" x="${Math.round(Math.cos(angle) * 114)}" y="${Math.round(-Math.sin(angle) * 114) + 7}" text-anchor="middle" style="fill:${onMood(mood)}">${k}</text>`;
+    const mood = keyMood(i, mode), angle = (i * 30 - 90) * Math.PI / 180;
+    const x = Math.round(118 * Math.cos(angle)), y = Math.round(118 * Math.sin(angle));
+    return `<rect x="${x - w / 2}" y="${y - w / 2}" width="${w}" height="${w}" fill="${moodColor(mood)}"/><text class="key-name" x="${x}" y="${y + 7}" text-anchor="middle" style="fill:${onMood(mood)}">${k}</text>`;
   }).join("");
   return `<svg class="key-wheel" role="img" aria-label="${name} keys in the color of their mood, listed below" viewBox="-140 -140 280 280" shape-rendering="crispEdges">${keys}<text y="12" text-anchor="middle">${name}</text></svg>`;
 }
