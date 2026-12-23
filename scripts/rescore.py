@@ -21,10 +21,13 @@ RV_ANCHORS = [1.0, 0.592, 0.328, 0.165, 0.0, 0.134, 0.329, 0.758]
 # quarters of the way. Josie chose this on 2026-12-23. "stress_lift" is how much was added.
 DARK_KEYS = {(0,0), (1,0), (1,1), (2,0), (3,0), (5,0), (6,0), (7,0), (8,0), (8,1), (10,0), (11,1)}
 CHEERFUL, CHEERFUL_MINOR, DARK_STRESS = 0.75, 0.60, 0.70
+# Keys the page colors as Calm. A song in one of them that comes out only faintly Energetic counts as Calm.
+# Josie asked for this on 2026-12-23. If KEY_MOODS in src/app.js changes, change this too.
+CALM_KEYS = {(4,0), (5,1), (9,0), (11,0)}
 ENERGY_SHARE = 0.10  # how much of a song's energy above or below the middle is added to its stress; also in src/weighed.js
 TEMPO_RANGE = 64.043, 210.495  # the slowest and fastest songs in the raw exports, in beats per minute
 mean = statistics.mean
-FAINT = 0.25  # a song that comes out Happy with less strength than this counts as Calm; pipeline.py and src/weighed.js use the same limit
+FAINT = 0.25  # a song that comes out Happy, or Energetic in a calm key, with less strength than this counts as Calm; pipeline.py and src/weighed.js use the same limit
 STRESSED = 0.39  # a song that comes out Exuberance with this much stress or more counts as Energetic; same places
 MIDDLE = 0.5  # how far the middle of energy moves from 0.5 toward the playlist's average; pipeline.py uses the same share
 
@@ -56,12 +59,14 @@ def place(scale, energy_axis, stress_axis):
             "research_valence": round(0.5 + (full_strength - 0.5) * intensity, 3)}  # the weaker the mood, the closer to the middle
 
 
-def place_song(scale, energy_axis, stress_axis):
+def place_song(scale, energy_axis, stress_axis, key=None):
     placed = place(scale, energy_axis, stress_axis)
     if placed["mood"] == "Happy" and placed["intensity"] < FAINT:
         placed["mood"] = "Calm"
     elif placed["mood"] == "Exuberance" and round(stress_axis, 3) >= STRESSED:
         placed["mood"] = "Energetic"
+    if placed["mood"] == "Energetic" and key in CALM_KEYS and placed["intensity"] < FAINT:
+        placed["mood"] = "Calm"
     return placed
 
 
@@ -93,10 +98,10 @@ def score_song(scale, s, base):
     minor = key is not None and key[1] == 0
     middle_ground = key in DARK_KEYS and s["valence"] >= (CHEERFUL_MINOR if minor else CHEERFUL) and base < DARK_STRESS
     stress = round((base + DARK_STRESS) / 2, 3) if middle_ground else base
-    placed = place_song(scale, energy(s), stress)
+    placed = place_song(scale, energy(s), stress, key)
     if middle_ground and minor and placed["mood"] in ("Calm", "Contentment"):
         stress = round(base + 0.75 * (DARK_STRESS - base), 3)
-        placed = place_song(scale, energy(s), stress)
+        placed = place_song(scale, energy(s), stress, key)
     set_stress(s, base, stress)
     s.update(placed)
 

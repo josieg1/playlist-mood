@@ -34,13 +34,14 @@ const wheelPoint = (energy, stress) => {
 };
 const wheelMood = angle => WHEEL_MOODS[(Math.round(angle / 45) + 8) % 8];
 
-// Two rules move songs to a neighboring mood, as in scripts/pipeline.py: Happy with under 25% strength
-// counts as Calm, and Exuberance with stress of 0.39 or more counts as Energetic.
+// Three rules change where a song lands, as in scripts/pipeline.py: Happy with under 25% strength counts as Calm,
+// Exuberance with stress of 0.39 or more counts as Energetic, and Energetic with under 25% strength in a calm key counts as Calm.
 const FAINT = .25, STRESSED = .39;
 // The slice a song landed in before one of those rules moved it, or null.
 function movedFrom(t) {
   const scored = t.scored_mood || t.mood, landed = wheelMood(wheelPoint(t.energy_axis, t.stress_axis).angle);
   if (scored === "Calm" && landed === "Happy" && t.intensity < FAINT) return landed;
+  if (scored === "Calm" && (landed === "Energetic" || landed === "Exuberance")) return "Energetic";
   if (scored === "Energetic" && landed === "Exuberance" && t.stress_axis >= STRESSED) return landed;
   return null;
 }
@@ -111,6 +112,7 @@ function weighedReason(t) {
   if (from) {
     const leads = energy === "middling" && stress === "middling" ? `Energy and stress are both near the middle, leaning toward ${from}` : `${both}, which points to ${from}`;
     return from === "Happy" ? `${leads}, but at only ${Math.round(t.intensity * 100)}% strength. A Happy this faint counts as Calm.`
+      : from === "Energetic" ? `Its energy and stress lean toward Energetic, but at only ${Math.round(t.intensity * 100)}% strength. ${KEY_NAMES_WHEEL[t.key]} ${t.mode === 1 ? "major" : "minor"} is a calm key, so it counts as Calm.`
       : `Its energy and stress lean toward Exuberance, but a stress of ${t.stress_axis.toFixed(2)} is high for that mood, so it counts as Energetic.`;
   }
   if (t.genre_flag) {

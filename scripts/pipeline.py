@@ -46,6 +46,7 @@ def genre_flag(genres_raw):
 # In a minor key a milder cheer is enough, and a song that would still come out Calm or Contentment moves three
 # quarters of the way. Josie chose this on 2026-12-23. "stress_lift" is how much was added.
 DARK_KEYS = {(0,0), (1,0), (1,1), (2,0), (3,0), (5,0), (6,0), (7,0), (8,0), (8,1), (10,0), (11,1)}
+CALM_KEYS = {(4,0), (5,1), (9,0), (11,0)}  # the keys the page colors as Calm; same as in rescore.py
 CHEERFUL, CHEERFUL_MINOR, DARK_STRESS = 0.75, 0.60, 0.70
 ENERGY_SHARE = 0.10  # how much of a song's energy above or below the middle is added to its stress
 
@@ -114,6 +115,7 @@ def run_pipeline(csv_files):
     minor = full["Mode"] == 0
     in_dark_key = pd.Series([(k, m) in DARK_KEYS for k, m in zip(full["Key"], full["Mode"])], index=full.index)
     cheerful = full["Valence"] >= minor.map({True: CHEERFUL_MINOR, False: CHEERFUL})
+    in_calm_key = pd.Series([(k, m) in CALM_KEYS for k, m in zip(full["Key"], full["Mode"])], index=full.index)
     middle_ground = in_dark_key & cheerful & (base < DARK_STRESS)
 
     def on_wheel(stress):
@@ -124,9 +126,12 @@ def run_pipeline(csv_files):
         mood = ang.apply(lambda a: MOODS[int((a+22.5)//45) % 8])
         # A faint Happy is a weak guess: those songs sit near the middle and sound closer to Calm.
         # Josie asked for this on 2026-12-22. Keep the limit in step with rescore.py and src/weighed.js.
-        mood = mood.mask((mood == "Happy") & (np.minimum(r/2.6, 1.0).round(3) < 0.25), "Calm")
+        faint = np.minimum(r/2.6, 1.0).round(3) < 0.25
+        mood = mood.mask((mood == "Happy") & faint, "Calm")
         # A stressed Exuberance song counts as Energetic. Josie chose this on 2026-12-23. Same places to keep in step.
         mood = mood.mask((mood == "Exuberance") & (stress.round(3) >= 0.39), "Energetic")
+        # A faint Energetic song in a calm key counts as Calm. Josie asked for this on 2026-12-23. Same places again.
+        mood = mood.mask((mood == "Energetic") & in_calm_key & faint, "Calm")
         return ang, r, mood
 
     stress = base.where(~middle_ground, ((base + DARK_STRESS) / 2).round(3))
