@@ -46,6 +46,7 @@ FAST, LIVELY = 124.5, 0.80  # beats per minute (124.5 rounds up to 125) and Spot
 GENTLE = 0.65  # about the playlist's average energy; also in pipeline.py and src/weighed.js
 TENSE = 0.30  # an Exuberance song in the Energetic key needs this much stress to count as Energetic; also in pipeline.py and src/weighed.js
 LOUD = 0.80  # an Exuberance song this loud, fast and at least TENSE counts as Energetic; also in pipeline.py and src/weighed.js
+UNEASY = 0.465  # with a valence under 0.5, enough stress to make a slow or barely Energetic song in a bright key Anxious/Sad instead of Calm; also in pipeline.py and src/weighed.js
 ENERGY_SHARE = 0.10  # how much of a song's energy above or below the middle is added to its stress; also in src/weighed.js
 TEMPO_RANGE = 64.043, 210.495  # the slowest and fastest songs in the raw exports, in beats per minute
 mean = statistics.mean
@@ -120,15 +121,17 @@ def place_song(scale, s, stress_axis, key=None, sounds=None):
         placed["mood"] = "Contentment"
     if placed["mood"] == "Exuberance" and KEY_MOODS.get(key) == "Energetic" and not is_slow(s) and round(stress_axis, 3) >= TENSE:
         placed["mood"] = "Energetic"  # lively and stressed enough for its key's mood; Josie chose to keep the happiest Exuberant on 2026-12-23
+    # Tuned on 2026-12-23 from Josie's verdict on "what's wrong with me".
+    unsure = "Anxious/Sad" if round(stress_axis, 3) >= UNEASY and s["valence"] < 0.5 else "Calm"
     energetic = placed["mood"] == "Energetic" or (placed["mood"] == "Frantic" and sounds == "Energetic")
     if energetic and key in KEY_MOODS and placed["intensity"] < MILD:
-        placed["mood"] = "Calm" if KEY_MOODS[key] == "Happy" else KEY_MOODS[key]
+        placed["mood"] = unsure if KEY_MOODS[key] == "Happy" else KEY_MOODS[key]
     # In the Energetic key the key can't settle a mild song, so only a fast one stays. With stress, a slow song in a bright
     # key is Anxious/Sad, because its energy is above the middle. Tuned on 2026-12-23 from Josie's verdict on "It Will Rain".
     faint = KEY_MOODS.get(key) == "Energetic" and placed["intensity"] < MILD and not is_fast(s)
     if placed["mood"] == "Energetic" and key in KEY_MOODS and (is_slow(s) or faint):
         bright = KEY_MOODS[key] in ("Happy", "Exuberance", "Energetic")
-        placed["mood"] = KEY_MOODS[key] if not bright else "Calm" if stress_axis < 0.5 else "Anxious/Sad"
+        placed["mood"] = KEY_MOODS[key] if not bright else unsure
     return placed
 
 
