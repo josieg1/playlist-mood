@@ -417,6 +417,7 @@ function buildBreakdownHtml(t) {
   if (t.scored_mood) html += `<p class="set-by-hand">Mood set by hand to ${t.mood}. The scores below give ${t.scored_mood}.</p>`;
   else if (moved) html += `<p class="set-by-hand">${{
     faint: "The scores below are only faintly Happy, so it counts as Calm.",
+    gentle: `The scores below are only faintly Depression, so it stays ${t.mood}.`,
     stressed: "The scores below give Exuberance, but its stress is high for that, so it counts as Energetic.",
     sounds: `It only sounds happy, so it counts as ${t.mood}.`,
     mild: `The scores below are only mildly Energetic, so its key decides and it counts as ${t.mood}.`,

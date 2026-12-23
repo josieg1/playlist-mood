@@ -36,6 +36,7 @@ const wheelMood = angle => WHEEL_MOODS[(Math.round(angle / 45) + 8) % 8];
 
 // These rules change where a song lands, as in scripts/rescore.py, which has the reasons for each one:
 //   faint     Happy with under 25% strength counts as Calm
+//   gentle    a peaceful song that only its dark key made Depression, with under 25% strength, stays as it sounds
 //   stressed  Exuberance with stress of 0.39 or more counts as Energetic
 //   sounds    a song that sounds happy in a dark key, without an energy of 0.80, gets a dark mood
 //   mild      Energetic with under 35% strength counts as its key's mood (Calm in a Happy key)
@@ -61,6 +62,7 @@ function movedBy(t) {
   if (scored === from) return null;
   const mood = landedMood(t, t.stress_axis), sounds = soundsLike(t);
   if (scored === mood) return { from, rule: mood === "Calm" ? "faint" : "stressed" };
+  if (mood === "Depression" && scored === sounds && t.intensity < FAINT) return { from, rule: "gentle" };
   if (inDarkKey(t) && ["Happy", "Exuberance"].includes(sounds) && t.energy < LIVELY && DARK_MOODS.includes(scored)) return { from, rule: "sounds" };
   if (!hasKey(t) || (mood !== "Energetic" && !(mood === "Frantic" && sounds === "Energetic"))) return null;
   const own = keyMood(t.key, t.mode);
@@ -135,6 +137,7 @@ function weighedReason(t) {
   if (moved) {
     const why = {
       faint: `It leans toward Happy, but at only ${strength}. A Happy this faint counts as Calm.`,
+      gentle: `That leans toward Depression, but at only ${strength}. That's too weak to outweigh how it sounds, so it counts as ${scored}.`,
       stressed: `It leans toward Exuberance, but a stress of ${t.stress_axis.toFixed(2)} is high for that mood, so it counts as Energetic.`,
       sounds: `It sounds happy, but ${key} is a dark key and an energy of ${t.energy.toFixed(2)} isn't lively enough to outweigh it. ${scored === own ? `The key decides, so it counts as ${scored}.` : `The key's mood is ${own}, but its energy is too ${own === "Depression" ? "high" : "low"} for that, so it counts as Anxious/Sad.`}`,
       mild: `It leans toward Energetic, but at only ${strength}. When it's this mild the key decides, and ${key} is ${own === "Happy" ? "Happy, which counts as Calm when faint" : own}.`,
