@@ -161,6 +161,11 @@ def place_song(scale, s, stress_axis, key=None, sounds=None):
     if placed["mood"] == "Energetic" and key in KEY_MOODS and (is_slow(s) or faint):
         bright = KEY_MOODS[key] in ("Happy", "Exuberance", "Energetic")
         placed["mood"] = KEY_MOODS[key] if not bright else unsure
+    # Calm is an absence of agitation. With energy above the middle, a song that is uneasy, or fast with a low valence, isn't
+    # Calm in any key. Tuned on 2026-12-23 from Josie's verdict on "Metal".
+    agitated = energy(s) > scale[0] and (uneasy or (is_fast(s) and s["valence"] < 0.5))
+    if placed["mood"] == "Calm" and key in KEY_MOODS and agitated:
+        placed["mood"] = "Anxious/Sad"
     return placed
 
 

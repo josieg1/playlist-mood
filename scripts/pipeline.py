@@ -197,7 +197,8 @@ def run_pipeline(csv_files):
         # A mildly Energetic song counts as its key's mood, or Calm in a Happy key. One that only a dark key made Frantic is the same.
         # Josie asked for this on 2026-12-23. Same places again.
         # Josie's verdicts on "what's wrong with me", "maggots for brains" and "Drink You Away" set when such a song is Anxious/Sad instead of Calm.
-        unsure = (((stress.round(3) >= UNEASY) & (full["Valence"] < 0.5)) | ((full["Danceability"] < STIFF) & (full["Valence"] < 0.60))).map({True: "Anxious/Sad", False: "Calm"})
+        uneasy = ((stress.round(3) >= UNEASY) & (full["Valence"] < 0.5)) | ((full["Danceability"] < STIFF) & (full["Valence"] < 0.60))
+        unsure = uneasy.map({True: "Anxious/Sad", False: "Calm"})
         energetic = (mood == "Energetic") | ((mood == "Frantic") & (sounds == "Energetic"))
         key_decides = energetic & ~upbeat & (strength < MILD) & key_mood.notna()
         mood = mood.mask(key_decides, key_mood.mask(key_mood == "Happy", unsure))
@@ -208,6 +209,10 @@ def run_pipeline(csv_files):
         slow = (mood == "Energetic") & ~upbeat & (full["Tempo"] < FAST) & ((full["Energy"] < LIVELY) | faint) & key_mood.notna()
         bright = key_mood.isin(["Happy", "Exuberance", "Energetic"])
         mood = mood.mask(slow, key_mood.mask(bright, unsure))
+        # Calm is an absence of agitation. With energy above the middle, a song that is uneasy, or fast with a low valence, isn't
+        # Calm in any key. Tuned on 2026-12-23 from Josie's verdict on "Metal". Same places again.
+        agitated = high & (uneasy | ((full["Tempo"] >= FAST) & (full["Valence"] < 0.5)))
+        mood = mood.mask((mood == "Calm") & key_mood.notna() & agitated, "Anxious/Sad")
         return ang, r, mood
 
     _, _, sounds = on_wheel(base)

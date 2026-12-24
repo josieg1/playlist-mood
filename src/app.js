@@ -434,6 +434,7 @@ function buildBreakdownHtml(t) {
     mild: `The scores below are only mildly Energetic, so its key decides and it counts as ${t.mood}.`,
     unsettled: `The scores below are only mildly Energetic and its tempo is slow, so it counts as ${t.mood}.`,
     uneasy: "The scores below are only mildly Energetic and too uneasy for Calm, so it counts as Anxious/Sad.",
+    agitated: "The scores below give little to go on, and it's too restless for Calm, so it counts as Anxious/Sad.",
     slow: `The scores below give Energetic, but its tempo and energy are too low for that, so it counts as ${t.mood}.`,
   }[moved.rule]}</p>`;
   html += '<div class="panel-meter-group">'
