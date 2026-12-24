@@ -49,7 +49,7 @@ const wheelMood = angle => WHEEL_MOODS[(Math.round(angle / 45) + 8) % 8];
 //   restless  Happy in a minor key with a tempo of 125 or more counts as Frantic
 //   driving   Exuberance counts as Energetic if it is fast, has a loudness of 0.80 or more and a stress of 0.30 or more, unless its key is one of Exuberance
 //   content   Exuberance in a Contentment key counts as Contentment if it is slow (as below) or has an energy under 0.65
-//   hidden    any other Exuberance with a valence under 0.60, or 0.75 in a minor key, counts as Energetic if it isn't slow (as below), unless its key is one of Exuberance
+//   hidden    any other Exuberance with a valence under 0.60, or 0.70 in a minor key, counts as Energetic if it isn't slow (as below), unless its key is one of Exuberance
 //   lively    Exuberance in the Energetic key counts as Energetic if it isn't slow (as below) and has a stress of 0.30 or more
 //   unsettled a mildly Energetic song in the Energetic key goes by its stress unless it is fast
 //   uneasy    a mildly Energetic song in a Happy key counts as Anxious/Sad with a valence under 0.50 and a stress of 0.465 or more,
@@ -93,7 +93,7 @@ function movedBy(t) {
   if (mood === "Exuberance" && scored === "Energetic" && driving && hasKey(t) && keyMood(t.key, t.mode) !== "Exuberance") return { from, rule: "driving" };
   if (mood === "Exuberance" && scored === "Contentment" && hasKey(t) && keyMood(t.key, t.mode) === "Contentment" && (isSlow(t) || t.energy < GENTLE)) return { from, rule: "content" };
   if (mood === "Exuberance" && scored === "Energetic" && hasKey(t) && keyMood(t.key, t.mode) === "Energetic" && !isSlow(t) && t.stress_axis >= TENSE) return { from, rule: "lively" };
-  if (mood === "Exuberance" && scored === "Energetic" && hasKey(t) && keyMood(t.key, t.mode) !== "Exuberance" && !isSlow(t) && t.valence < (t.mode ? .6 : .75)) return { from, rule: "hidden" };
+  if (mood === "Exuberance" && scored === "Energetic" && hasKey(t) && keyMood(t.key, t.mode) !== "Exuberance" && !isSlow(t) && t.valence < (t.mode ? .6 : .7)) return { from, rule: "hidden" };
   if (scored === "Anxious/Sad" && hasKey(t) && !inDarkKey(t) && t.energy_axis > WHEEL_SCALE.middle
     && !(mood === "Energetic" && isUneasy(t) && ["Happy", "Exuberance", "Energetic"].includes(keyMood(t.key, t.mode)))) return { from, rule: "agitated" };
   if (!hasKey(t) || (mood !== "Energetic" && !(mood === "Frantic" && sounds === "Energetic"))) return null;

@@ -48,6 +48,7 @@ TENSE = 0.30  # an Exuberance song in the Energetic key needs this much stress t
 LOUD = 0.80  # an Exuberance song this loud, fast and at least TENSE counts as Energetic; also in pipeline.py and src/weighed.js
 UNEASY = 0.465  # with a valence under 0.5, enough stress to make a slow or barely Energetic song in a bright key Anxious/Sad instead of Calm; also in pipeline.py and src/weighed.js
 STIFF = 0.50  # a song like that with less danceability than this needs no such stress, only a valence under 0.60; also in pipeline.py and src/weighed.js
+BRIGHT = 0.70  # a fast or lively Exuberance song in a minor key with less valence than this counts as Energetic; also in pipeline.py and src/weighed.js
 DOWNCAST, HUSHED = 0.40, 0.10  # a Calm song at least UNEASY with less valence than the first is Depression, unless it has less energy than the second or a Happy or Exuberance key; also in pipeline.py and src/weighed.js
 SOFT = 0.40  # a Calm song in a Contentment key with less energy than this and under 25% strength counts as Contentment; also in pipeline.py and src/weighed.js
 HEAVY, LONG = 0.565, 230  # a sad song like that stays Calm with less stress than the first, if it is no longer than this many seconds; also in pipeline.py and src/weighed.js
@@ -151,8 +152,8 @@ def place_song(scale, s, stress_axis, key=None, sounds=None):
         placed["mood"] = "Contentment"
     # A light key can hide the stress of a song that isn't cheerful. One that is fast or lively counts as Energetic, unless
     # its key is one of Exuberance. Tuned on 2026-12-23 from Josie's verdict on "I Want The World To Stop".
-    # In a minor key it takes a higher valence to be cheerful enough. Tuned the same day from "El Mañana".
-    hidden = key in KEY_MOODS and s["valence"] < (CHEERFUL_MINOR if key[1] else CHEERFUL) and not is_slow(s)
+    # In a minor key it takes a higher valence. Tuned the same day from "El Mañana", which isn't Exuberance, and "Amber", which is.
+    hidden = key in KEY_MOODS and s["valence"] < (CHEERFUL_MINOR if key[1] else BRIGHT) and not is_slow(s)
     if placed["mood"] == "Exuberance" and key in KEY_MOODS and KEY_MOODS[key] != "Exuberance" and hidden:
         placed["mood"] = "Energetic"
     if placed["mood"] == "Exuberance" and KEY_MOODS.get(key) == "Energetic" and not is_slow(s) and round(stress_axis, 3) >= TENSE:

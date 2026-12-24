@@ -194,8 +194,8 @@ def run_pipeline(csv_files):
         mood = mood.mask((mood == "Exuberance") & (key_mood == "Contentment") & gentle, "Contentment")
         # A light key can hide the stress of a song that isn't cheerful. One that is fast or lively counts as Energetic, unless
         # its key is one of Exuberance. Tuned on 2026-12-23 from Josie's verdict on "I Want The World To Stop". Same places again.
-        # In a minor key it takes a higher valence to be cheerful enough. Tuned the same day from "El Mañana".
-        hidden = (full["Valence"] < np.where(full["Mode"] == 0, 0.75, 0.60)) & ((full["Tempo"] >= FAST) | (full["Energy"] >= LIVELY))
+        # In a minor key it takes a higher valence. Tuned the same day from "El Mañana", which isn't Exuberance, and "Amber", which is.
+        hidden = (full["Valence"] < np.where(full["Mode"] == 0, 0.70, 0.60)) & ((full["Tempo"] >= FAST) | (full["Energy"] >= LIVELY))
         mood = mood.mask((mood == "Exuberance") & key_mood.notna() & (key_mood != "Exuberance") & hidden, "Energetic")
         # An Exuberance song in the Energetic key counts as Energetic if it is fast or lively enough for that mood and
         # not among the happiest. Josie chose this on 2026-12-23. Same places again.
