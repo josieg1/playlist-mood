@@ -204,7 +204,8 @@ def run_pipeline(csv_files):
         # A light key can hide the stress of a song that isn't cheerful. One that is fast or lively counts as Energetic, unless
         # its key is one of Exuberance. Tuned on 2026-12-23 from Josie's verdict on "I Want The World To Stop". Same places again.
         # In a minor key it takes a higher valence. Tuned the same day from "El Mañana", which isn't Exuberance, and "Amber", which is.
-        hidden = (full["Valence"] < np.where(full["Mode"] == 0, 0.70, 0.60)) & ((full["Tempo"] >= FAST) | (full["Energy"] >= LIVELY))
+        dim = (full["Valence"] < np.where(full["Mode"] == 0, 0.70, 0.60)) | ((full["Valence"] < 0.63) & (full["Energy"] >= 0.90))
+        hidden = dim & ((full["Tempo"] >= FAST) | (full["Energy"] >= LIVELY))
         mood = mood.mask((mood == "Exuberance") & key_mood.notna() & (key_mood != "Exuberance") & hidden, "Energetic")
         # An Exuberance song in the Energetic key counts as Energetic if it is fast or lively enough for that mood and
         # not among the happiest. Josie chose this on 2026-12-23. Same places again.
@@ -242,6 +243,24 @@ def run_pipeline(csv_files):
     still_peaceful = pulled & cheerful & minor & mood.isin(["Calm", "Contentment"])
     stress = stress.where(~still_peaceful, (base + 0.75 * (DARK_STRESS - base)).round(3))
     ang, r, mood = on_wheel(stress, sounds)
+    # The last rules, tuned on 2026-12-24 from the 93 songs in Josie's two mood checks. Same as settle in rescore.py.
+    landed = pd.Series([MOODS[int((a + 22.5) // 45) % 8] for a in ang], index=full.index)
+    strength, level, fast, seconds = (r/2.6).round(3), stress.round(3), full["Tempo"] >= FAST, (full["Duration (ms)"] / 1000).round()
+    faint, high = strength < 0.25, full["energy_axis"] > energy_center
+    uneasy = ((level >= UNEASY) & (full["Valence"] < 0.5)) | ((full["Danceability"] < STIFF) & (full["Valence"] < 0.60))
+    between = ((key_mood == "Depression") & high) | ((key_mood == "Frantic") & ~high)
+    first = mood
+    mellow = (full["Energy"] < 0.50) & (full["Valence"] < 0.915) & (full["Danceability"] < 0.90)
+    mood = mood.mask((first == "Happy") & (key_mood == "Calm") & mellow, "Contentment")
+    mood = mood.mask((first == "Happy") & (key_mood == "Exuberance") & fast & (full["Energy"] >= 0.60), "Exuberance")
+    weak = (first == "Calm") & (landed == "Happy") & faint & (key_mood == "Contentment")
+    mood = mood.mask(weak, (level >= 0.455).map({True: "Anxious/Sad", False: "Contentment"}))
+    brooding = (first == "Calm") & in_dark_key & faint & uneasy & (level >= 0.5) & (seconds > 180) & full["norm_loudness"].between(0.62, 0.86, inclusive="left")
+    mood = mood.mask(brooding, key_mood.mask(between, "Anxious/Sad"))
+    mood = mood.mask((first == "Calm") & (landed == "Energetic") & (key_mood == "Calm") & fast & ~faint, "Energetic")
+    mood = mood.mask((first == "Energetic") & key_mood.notna() & fast & (level >= 0.605) & (full["Valence"] < 0.75), "Frantic")
+    weary = (landed == "Frantic") & key_mood.notna() & ~in_dark_key & ~fast & (full["Energy"] < LIVELY) & (level >= 0.53) & (level < 0.59) & (seconds > 150)
+    mood = mood.mask((first == "Frantic") & weary, "Anxious/Sad")
     full["stress_axis"] = stress
     full["stress_lift"] = (stress - base).round(3)
     full["happiness_score"] = (1 - stress).round(3)
