@@ -377,6 +377,12 @@ input[type="checkbox"]:checked { background: linear-gradient(45deg, transparent 
 .weigh-notes th { padding: 8px 12px 8px 0; border-bottom: 1px solid var(--ink); font-weight: 500; color: var(--muted-ink); }
 .weigh-notes td { padding: 8px 12px 8px 0; border-bottom: 1px dotted var(--rule-strong); vertical-align: top; }
 .weigh-notes .cite { font-family: var(--font-mono); font-size: 13px; line-height: 20px; color: var(--muted-ink); }
+.weigh-notes ul { margin: 12px 0 0; padding-left: 20px; }
+.weigh-notes li + li { margin-top: 8px; }
+.weigh-notes ul + p { margin-top: 12px; }
+.weigh-terms { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 24px; }
+.weigh-terms dt { font-weight: 700; }
+.weigh-terms dd { margin: 0; }
 .weigh-notes a { display: inline-block; padding: 4px 0; }
 #weighedView a { text-underline-offset: 3px; }
 #weighedView a:hover { background: var(--ink); color: var(--paper); }

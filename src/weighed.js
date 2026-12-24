@@ -5,12 +5,12 @@
 const WEIGH_FIRST = [
   "1kSWrMDt439cT64WpjJigW", // 19-2000, Happy
   "4ccM2xBxicGigjLqt6A0YY", // Accidentally In Love, Exuberance
-  "1IsOKJDayHwNyZKGpMyaql", // Hey Now!, Energetic
+  "0knbMPVHpFbsx38pLoYSRs", // Hysteria, Energetic
   "3ckd4YA4LcD3j50rfIVwUe", // Head Like A Hole, Frantic
   "383QXk8nb2YrARMUwDdjQS", // Psycho, changed by hand
   "2mxPSHEwjJWOQS7lGw6btF", // Lucky Man, Anxious/Sad
   "0uOeAmfdyaekD2RIGwCDwq", // Glass Eyes, Depression
-  "7FO7BolIZsl1o8DDSjeOph", // Twin Peaks Theme, Calm
+  "0VNzEY1G4GLqcNx5qaaTl6", // Vincent, Calm
   "71OzN2JM6BoQD3JO9hiJFi", // Sweet Jane, Contentment
 ].map(id => TRACKS.find(t => t.id === id)).filter(Boolean);
 
