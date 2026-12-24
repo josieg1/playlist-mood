@@ -125,6 +125,8 @@ def place_song(scale, s, stress_axis, key=None, sounds=None):
         placed["mood"] = dark_mood(key, energy(s) > scale[0])
     if placed["mood"] == "Depression" and KEY_MOODS.get(key) == "Contentment" and placed["intensity"] < EASED:
         placed["mood"] = "Contentment"  # too weak to outweigh its key; tuned on 2026-12-23 from Josie's verdict on "Win"
+    if landed == "Anxious/Sad" and KEY_MOODS.get(key) == "Contentment" and placed["intensity"] < FAINT:
+        placed["mood"] = "Contentment"  # the same for a faint Anxious/Sad; tuned the same day from Josie's verdict on "She" by Jeff Lynne
     # A faint Contentment song that is in a minor key or stressed is Depression, unless it's fast or in a Contentment
     # or Happy key. Tuned on 2026-12-23 from Josie's verdicts on "A Punch Up at a Wedding", "A Man Without Love" and "Pravda".
     light = key in KEY_MOODS and key not in DARK_KEYS and KEY_MOODS[key] not in ("Contentment", "Happy")

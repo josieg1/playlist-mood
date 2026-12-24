@@ -167,6 +167,8 @@ def run_pipeline(csv_files):
         # A mild Depression song in a Contentment key counts as Contentment. Tuned on 2026-12-23 from Josie's verdict on "Win".
         # Same places again.
         mood = mood.mask((mood == "Depression") & (key_mood == "Contentment") & (strength < EASED), "Contentment")
+        # The same for a faint Anxious/Sad song. Tuned the same day from Josie's verdict on "She" by Jeff Lynne.
+        mood = mood.mask((landed == "Anxious/Sad") & (key_mood == "Contentment") & (strength < 0.25), "Contentment")
         # A faint Contentment song that is in a minor key or stressed counts as Depression, unless it is fast or in a
         # Contentment or Happy key. Tuned on 2026-12-23 from Josie's verdicts on "A Punch Up at a Wedding", "A Man Without Love" and "Pravda". Same places again.
         light = key_mood.notna() & ~in_dark_key & ~key_mood.isin(["Contentment", "Happy"])
