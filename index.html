@@ -387,6 +387,12 @@ input[type="checkbox"]:checked { background: linear-gradient(45deg, transparent 
 .weigh-notes th { padding: 8px 12px 8px 0; border-bottom: 1px solid var(--ink); font-weight: 500; color: var(--muted-ink); }
 .weigh-notes td { padding: 8px 12px 8px 0; border-bottom: 1px dotted var(--rule-strong); vertical-align: top; }
 .weigh-notes .cite { font-family: var(--font-mono); font-size: 13px; line-height: 20px; color: var(--muted-ink); }
+.weigh-notes ul { margin: 12px 0 0; padding-left: 20px; }
+.weigh-notes li + li { margin-top: 8px; }
+.weigh-notes ul + p { margin-top: 12px; }
+.weigh-terms { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 24px; }
+.weigh-terms dt { font-weight: 700; }
+.weigh-terms dd { margin: 0; }
 .weigh-notes a { display: inline-block; padding: 4px 0; }
 #weighedView a { text-underline-offset: 3px; }
 #weighedView a:hover { background: var(--ink); color: var(--paper); }
@@ -637,64 +643,127 @@ button.cal-day:hover .face, .cal-day.current .face { filter: none; }
           <p>The choice of measurements follows the intensity, rhythm and timbre columns in the Tufts mood table. The exact weights are a design choice made for this chart.</p>
           <h3>Stress</h3>
           <code>0.75 (1 &minus; valence) + 0.25 key severity + 0.10 (energy &minus; its middle), then + 0.30 if flagged, up to 1.0</code>
-          <p>The split started at 85/15 and changed after testing against how songs really feel. A key adds from 0.01 in A major to 0.24 in D# minor.</p>
-          <p>On December 23, 2026 the formula was tuned against 94 songs whose moods Josie had judged. A tenth of the energy above or below the middle now counts toward stress, the 24 keys spread out, and the two rules on the right reach further. That changed the mood of 201 songs.</p>
-          <p>The 0.30 fixes loud, aggressive songs in cheerful keys, which neither a heavier key weight nor acousticness could. It moved "Head Like A Hole", "Wretches and Kings" and "Scumbag Blues" into Frantic, with 6 borderline cases in 1,606 songs. It stays narrow on purpose: a 2020 study of 9 datasets found genre explains only about 16% of the differences in valence. About 65% of the songs have genre tags, and the rest get no boost.</p>
+          <p>A key adds from 0.01 in A major to 0.24 in D# minor. The weights changed several times after testing against how songs really feel, most recently against 94 songs whose moods Josie had judged.</p>
+          <p>The 0.30 is for loud, aggressive songs in cheerful keys, such as "Head Like A Hole". It only looks at a short list of genres, because a 2020 study of 9 datasets found genre explains only about 16% of the differences in valence. About a third of the songs have no genre tags and get no boost.</p>
+          <h3>The pull of a dark key</h3>
+          <p>A key counts as dark when its color is Frantic, Anxious/Sad or Depression. Valence can hide a dark key, so these keys move the stress score toward 0.70, the usual stress of those moods.</p>
+          <ul>
+            <li>Most songs move a quarter of the way.</li>
+            <li>A cheerful song moves halfway. That means a valence of 0.75 or more, or 0.60 in a minor key.</li>
+            <li>A cheerful song in a minor key moves three quarters of the way if it would still be Calm or Contentment.</li>
+          </ul>
         </div>
         <div>
           <h3>The wheel</h3>
-          <p>The direction is rounded to the nearest of eight slices, 45&deg; each, and picks the mood. The distance from the middle becomes the song's strength, also called intensity. The direction also gives the research valence, the height used on the Timeline. The weaker the mood, the closer that sits to 0.5, so a song that is only faintly Happy no longer scores like the happiest ones.</p>
-          <h3>The pull of a dark key</h3>
-          <p>Valence can add up to 0.75 to the stress score and key only up to 0.24, so the sound hides a dark key. When the key is colored Frantic, Anxious/Sad or Depression, the stress score moves a quarter of the way to 0.70, the usual stress of those moods. A cheerful song (valence of 0.75 or more, or 0.60 in a minor key) moves halfway, or three quarters if it is in a minor key and would still land on Calm or Contentment. A song in a dark key that still lands on Calm takes the key's mood if its stress is 0.50 or more and its strength at least 25%, since Calm means little stress. The two spreads below are measured before this step.</p>
-          <p>A quarter is as far as it can go: a third would turn "Rebel Soul" by Michael Kiwanuka Frantic, and Josie hears Depression.</p>
-          <p>When only the pull turns a Calm or Contentment song into Depression, it needs at least 25% strength. A weaker one stays as it sounds.</p>
-          <h3>Faint Happy songs</h3>
-          <p>A song that lands on Happy with less than 25% strength counts as Calm. It sits so close to the middle that Happy is a weak guess. This moved 32 songs on December 22, 2026.</p>
-          <h3>Stressed Exuberance songs</h3>
-          <p>A song that lands on Exuberance with a stress score of 0.39 or more counts as Energetic. Exuberance songs average 0.26 and Energetic songs 0.49, so stress that high fits Energetic better.</p>
-          <h3>Mildly Energetic songs</h3>
-          <p>A song that lands on Energetic with less than 35% strength counts as its key's mood, because its energy is barely above the middle. In a Happy key it counts as Calm, since a faint Happy does too, or as Anxious/Sad if its valence is under 0.50 and its stress about 0.47 or more, or if its valence is under 0.60 and its danceability under 0.50. Bright keys hold the stress down, so stress alone misses some uneasy songs.</p>
-          <h3>Slow Energetic songs</h3>
-          <p>An Energetic song needs a tempo of at least 125 beats per minute or an energy of at least 0.80, about the middle of the Energetic songs. One with neither counts as its key's mood. If the key is Happy, Exuberance or Energetic, it's Anxious/Sad with a valence under 0.50 and a stress of about 0.47 or more, or with a valence under 0.60 and a danceability under 0.50, because its energy is above the middle. Otherwise it's Calm. In D major, the key of Energetic, a song under 35% strength needs the fast tempo even if its energy is high. "Suddenly Last Summer" by The Motels showed the problem: 120 beats per minute, an energy of 0.73, and loudness made up the rest.</p>
-          <h3>Mild Depression in Contentment keys</h3>
-          <p>A song that lands on Depression with less than 30% strength counts as Contentment if its key is C, D# or G major, the keys of Contentment. "Win" by David Bowie showed the problem.</p>
-          <h3>Restless songs that land on Calm</h3>
-          <p>Calm means little agitation, so a Calm song with energy above the middle has to pass a test. It counts as Anxious/Sad if it's fast (at least 125 beats per minute) with a valence under 0.50, if its valence is under 0.50 and its stress about 0.47 or more, or if its valence is under 0.60 and its danceability under 0.50. "Metal" by Gary Numan showed the problem: 128 beats per minute and a valence of 0.46.</p>
-          <h3>Faint Contentment songs</h3>
-          <p>A song that lands on Contentment with less than 25% strength counts as Depression, which shares its low energy, if it's in a minor key or its stress is about 0.47 or more. It stays Contentment if it has at least 125 beats per minute or its key is one of Contentment or Happy. "A Punch Up at a Wedding" by Radiohead and "A Man Without Love" by Engelbert Humperdinck showed the problem.</p>
-          <h3>Sad songs that land on Calm</h3>
-          <p>Low energy pulls a song toward Calm even when it's sad. One with a valence under 0.40 and a stress of about 0.47 or more counts as Depression, which shares its low energy. It stays Calm if its energy is under 0.10, as in many quiet instrumentals, if its key is one of Happy or Exuberance, or if it's short (3:50 or less) with a stress under about 0.57. The limits come from 54 songs sorted by ear: stress and length together match 43 of them, more than any other two measurements.</p>
-          <p>In a Contentment key, a Calm song with less than 25% strength and an energy under 0.40 counts as Contentment, like "She's Always a Woman" by Billy Joel.</p>
-          <h3>Fast Happy songs in minor keys</h3>
-          <p>A song that lands on Happy in a minor key counts as Frantic if it has at least 125 beats per minute. Spotify's valence hears the bounce but not the unease. "Too Much Time On My Hands" by Styx showed the problem.</p>
-          <h3>Fast, loud Exuberance songs</h3>
-          <p>Spotify can give a driving song a low energy. A song that lands on Exuberance counts as Energetic if it has at least 125 beats per minute, a loudness of at least 0.80 and a stress score of at least 0.30, unless it's in E major, the key of Exuberance.</p>
-          <h3>Gentle songs in Contentment keys</h3>
-          <p>Exuberance and Contentment both have low stress, and energy separates them. A song that lands on Exuberance in C, D# or G major, the keys of Contentment, counts as Contentment if it fails the same tempo and energy test, or if its energy is under 0.65, about the playlist's average, at any tempo.</p>
-          <h3>Lively songs in the Energetic key</h3>
-          <p>A song that lands on Exuberance in D major, the key of Energetic, counts as Energetic if it passes the tempo and energy test and has a stress score of at least 0.30. Slower, milder or happier ones stay Exuberance.</p>
-          <h3>Songs that only sound happy</h3>
-          <p>A song can sound happy without being happy. When the key is dark and the song is cheerful, or would land on Happy or Exuberance without the pull, it counts as its key's mood unless its energy is 0.80 or more. Upbeat songs that the pull has already made Energetic stay Energetic. Depression needs low energy and Frantic high energy, so a song that doesn't fit is Anxious/Sad, the mood between them. "Just A Gigolo" by Louis Prima showed this: a cheerful sound over the key of Depression, with too much energy for it.</p>
+          <p>Energy and stress point in a direction on the wheel, and the nearest of its eight slices is the mood. The distance from the middle is the song's strength, also called intensity.</p>
+          <p>The direction also gives the research valence, the height used on the Timeline. The weaker the mood, the closer that sits to 0.5.</p>
+          <h3>Balancing the two scores</h3>
+          <p>Stress varies more than energy across the playlist, so each score is divided by its own spread. Otherwise stress would quietly count for more.</p>
+          <p>The playlist also runs energetic, with an average energy of 0.59. The middle of the energy scale sits halfway between 0.50 and that average, so that fewer songs count as high energy. The middle and both spreads are worked out again whenever a new month is added.</p>
           <h3>Stress level in a song's details</h3>
-          <p>The stress score is spread out for reading. Energy above or below the middle is multiplied by 0.75 and added, and the result is ranked against every other song, from 0 to 1. Frantic comes out highest, then Anxious/Sad and Energetic, about level, then Depression, Calm, Exuberance, Contentment and Happy. Putting Frantic first is Josie's judgment: Thayer's model puts anxious and sad at the top. It doesn't change any song's mood.</p>
-          <h3>Evening out the two scores</h3>
-          <p>Stress naturally varies more than energy across the playlist (a standard deviation of 0.204 against 0.131). Each score is divided by its own spread, so stress doesn't quietly count for more. This corrects the measurements and isn't a matter of taste.</p>
-          <h3>Finding the middle of energy</h3>
-          <p>Stress averages 0.498, almost exactly the middle. Energy averages about 0.59, because the playlist runs energetic. The middle of the energy scale is therefore moved halfway from 0.5 toward that average.</p>
-          <p>The first move, on December 15, 2026, was a quarter of the way. It fixed slower sad songs that came out as Frantic, such as "Rainy Days and Mondays" by Aimee Mann and "Locomotive Breath" by Jethro Tull, but 70% of songs still counted as high energy. The halfway move, on December 22, 2026, brought that down to 64% and changed the mood of 284 songs. It has a cost: some warm songs move from Energetic to Frantic, such as "I Love You, Honeybear" by Father John Misty.</p>
-          <p>The middle and both spreads are worked out again whenever a new month is added.</p>
-          <h3>Tempos measured wrong</h3>
-          <p>Spotify sometimes hears a song at half its speed. "Runaway" by Del Shannon came as 79 beats per minute and is really about 151, so its tempo is corrected and its mood comes from the formula as usual.</p>
-          <h3>Corrected by hand</h3>
-          <p>When the result doesn't fit how a song really feels, its mood is changed by hand, one song at a time. The song's details say so, and its scores stay as calculated.</p>
+          <p>This is the stress score with 0.75 of the energy above or below the middle added, ranked against every other song from 0 to 1. It's only for reading and doesn't change any mood. Frantic comes out highest, which is Josie's judgment: Thayer's model puts anxious and sad at the top.</p>
+          <h3>Corrections</h3>
+          <p>Spotify sometimes hears a song at half its speed. "Runaway" by Del Shannon came as 79 beats per minute and is really about 151, so its tempo is corrected and the formula does the rest.</p>
+          <p>When a mood sounds wrong, the rules are tuned so that similar songs improve too. Only a few moods are set by hand, and the reason above says so when you pick one of those songs.</p>
         </div>
+      </div>
+    </details>
+
+    <details>
+      <summary data-icon="heartbeat">When a song changes mood</summary>
+      <div class="weigh-sources">
+        <div class="weigh-notes">
+          <p>The wheel gives a first mood. About 1 in 6 songs then move to another one, because the scores miss something you can hear. The key, the tempo and the strength of the first mood decide most of these moves. Most rules started with a song Josie judged by ear.</p>
+          <dl class="weigh-terms">
+            <dt>Faint</dt><dd>Less than 25% strength</dd>
+            <dt>Mild</dt><dd>Less than 35% strength</dd>
+            <dt>Fast</dt><dd>125 beats per minute or more</dd>
+            <dt>Lively</dt><dd>An energy of 0.80 or more</dd>
+            <dt>Uneasy</dt><dd>A valence under 0.50 with a stress of 0.47 or more, or a valence under 0.60 with a danceability under 0.50</dd>
+          </dl>
+        </div>
+        <h3>If the wheel says</h3>
+        <details>
+          <summary><b>Happy</b><span>Faint, or fast in a minor key</span></summary>
+          <div class="weigh-notes">
+            <ul>
+              <li><b>Calm</b> if it's faint. It sits so close to the middle that Happy is a weak guess.</li>
+              <li><b>Frantic</b> if it's fast and in a minor key, like "Too Much Time On My Hands" by Styx. Valence hears the bounce but not the unease.</li>
+            </ul>
+          </div>
+        </details>
+        <details>
+          <summary><b>Exuberance</b><span>Too stressed or too gentle</span></summary>
+          <div class="weigh-notes">
+            <ul>
+              <li><b>Energetic</b> if its stress is 0.39 or more.</li>
+              <li><b>Energetic</b> if it's fast and loud (0.80 or more) with a stress of 0.30 or more, like "Gorilla" by Bruno Mars. E major, the key of Exuberance, is left alone.</li>
+              <li><b>Energetic</b> in D major, the key of Energetic, if it's fast or lively with a stress of 0.30 or more.</li>
+              <li><b>Contentment</b> in C, D# or G major, the keys of Contentment, if its energy is under 0.65, or if it's neither fast nor lively.</li>
+            </ul>
+          </div>
+        </details>
+        <details>
+          <summary><b>Energetic</b><span>Too mild or too slow</span></summary>
+          <div class="weigh-notes">
+            <p>An Energetic song has to be fast or lively, and more than mild. If not, its key decides. "Suddenly Last Summer" by The Motels was the first example: 120 beats per minute and an energy of 0.73.</p>
+            <ul>
+              <li><b>Its key's mood</b> in most keys.</li>
+              <li><b>Anxious/Sad</b> in a bright key if it's uneasy, and <b>Calm</b> if it isn't. The bright keys are those of Happy, Exuberance and Energetic. A mild song in E major becomes Exuberance instead.</li>
+              <li><b>Energetic</b> still, if it's mild but fast in D major, or if it's a cheerful song in a dark key.</li>
+            </ul>
+          </div>
+        </details>
+        <details>
+          <summary><b>Depression</b><span>Too weak to be sure</span></summary>
+          <div class="weigh-notes">
+            <ul>
+              <li><b>Contentment</b> in C, D# or G major if its strength is under 30%, like "Win" by David Bowie.</li>
+              <li><b>Calm or Contentment</b>, as it sounds, if only the pull of a dark key made it Depression and it's faint.</li>
+            </ul>
+          </div>
+        </details>
+        <details>
+          <summary><b>Calm</b><span>Too sad, too stressed or too restless</span></summary>
+          <div class="weigh-notes">
+            <p>Calm means little stress or agitation, so low energy alone isn't enough.</p>
+            <ul>
+              <li><b>Depression</b> if its valence is under 0.40 and its stress 0.47 or more, like "All Out of Love" by Air Supply. A song of 3:50 or less also needs a stress of 0.57. Very quiet songs (an energy under 0.10) stay Calm, and so do songs in the keys of Happy and Exuberance.</li>
+              <li><b>Its key's mood</b> in a dark key if its stress is 0.50 or more and it isn't faint, or Anxious/Sad if its energy doesn't fit that mood.</li>
+              <li><b>Anxious/Sad</b> if its energy score is above the middle and it's uneasy, or fast with a valence under 0.50, like "Metal" by Gary Numan. This also goes for songs that another rule made Calm.</li>
+              <li><b>Contentment</b> in C, D# or G major if it's faint and its energy is under 0.40, like "She's Always a Woman" by Billy Joel.</li>
+            </ul>
+            <p>The limits for Depression come from 54 songs Josie sorted by ear. Stress and length together match 43 of them, more than any other two measurements.</p>
+          </div>
+        </details>
+        <details>
+          <summary><b>Contentment</b><span>Faint and gloomy</span></summary>
+          <div class="weigh-notes">
+            <ul>
+              <li><b>Depression</b> if it's faint, not fast, and either in a minor key or with a stress of 0.47 or more, like "A Punch Up at a Wedding" by Radiohead. Songs in the keys of Contentment and Happy stay.</li>
+            </ul>
+          </div>
+        </details>
+        <h3>Whatever the wheel says</h3>
+        <details>
+          <summary><b>Dark key</b><span>Songs that only sound happy</span></summary>
+          <div class="weigh-notes">
+            <p>A song in a dark key can sound happy without being happy, like "Just A Gigolo" by Louis Prima. If it's cheerful, or would be Happy or Exuberance without the key's pull, it gets a dark mood unless it's lively.</p>
+            <ul>
+              <li><b>Its key's mood</b> if its energy fits. Depression needs low energy and Frantic needs high energy.</li>
+              <li><b>Anxious/Sad</b> if it doesn't, because that mood sits between the two.</li>
+              <li><b>Energetic</b> still, if it's cheerful and the pull already made it Energetic.</li>
+            </ul>
+          </div>
+        </details>
+        <p class="weigh-own">Frantic and Anxious/Sad songs stay where they land. The one exception is a mild song that only a dark key made Frantic: it takes its key's mood.</p>
       </div>
     </details>
 
     <details>
       <summary data-icon="clef">The character of all 24 keys</summary>
       <div class="weigh-notes">
-        <p>Each key has the color of the mood its Schubart description fits best. The match is a judgment call made for this page. It sets the color, and it decides which keys count as dark for the middle ground.</p>
+        <p>Each key has the color of the mood its Schubart description fits best. The match is a judgment call made for this page. It sets the color, and it decides which keys count as dark.</p>
         <div class="key-wheels" id="keyWheels"></div>
         <dl class="key-moods" id="keyMoods"></dl>
       </div>
@@ -717,7 +786,7 @@ button.cal-day:hover .face, .cal-day.current .face { filter: none; }
           <summary><b>Schubart on the keys, 1806</b><span>A severity score for each of the 24 keys</span></summary>
           <div class="weigh-notes">
             <p>Schubart gave every key a character. F minor is deep depression, A minor is tender and mild. Major doesn't always mean happy: Ab major is the "key of the grave", and B major is rage and despair.</p>
-            <p>Those two started at 0.80 and 0.75, far above every other major key. The songs here in Ab and B major have about the same valence as the rest, so on December 23, 2026 both came down to 0.35, the same as Db major. That changed the mood of 64 songs. The same day D major went up from 0.05 to 0.35, because it is the Energetic key and Energetic sits in the middle of the stress scale. That changed 42 more. Later that day every key moved halfway to an even spread from 0.05 to 0.95, so no two keys count the same.</p>
+            <p>The order follows his descriptions, and the numbers were judged from his words for this page. They are spread from 0.05 to 0.95, so no two keys count the same. Ab and B major sit lower than his words suggest, at 0.41 and 0.47, because the songs here in those keys sound about as cheerful as the rest.</p>
             <p>It is a historical view, not a controlled modern study. It also supplies the one-line key descriptions in each song's details.</p>
             <p class="cite">Christian Friedrich Daniel Schubart, "Ideen zu einer &Auml;sthetik der Tonkunst", 1806, translated by Rita Steblin in "A History of Key Characteristics in the 18th and Early 19th Centuries", UMI Research Press, 1983</p>
             <a href="https://legacy.wmich.edu/mus-theo/courses/keys.html" target="_blank" rel="noopener">See the key descriptions</a>
@@ -1840,12 +1909,12 @@ setView(HOME_VIEW);
 const WEIGH_FIRST = [
   "1kSWrMDt439cT64WpjJigW", // 19-2000, Happy
   "4ccM2xBxicGigjLqt6A0YY", // Accidentally In Love, Exuberance
-  "1IsOKJDayHwNyZKGpMyaql", // Hey Now!, Energetic
+  "0knbMPVHpFbsx38pLoYSRs", // Hysteria, Energetic
   "3ckd4YA4LcD3j50rfIVwUe", // Head Like A Hole, Frantic
   "383QXk8nb2YrARMUwDdjQS", // Psycho, changed by hand
   "2mxPSHEwjJWOQS7lGw6btF", // Lucky Man, Anxious/Sad
   "0uOeAmfdyaekD2RIGwCDwq", // Glass Eyes, Depression
-  "7FO7BolIZsl1o8DDSjeOph", // Twin Peaks Theme, Calm
+  "0VNzEY1G4GLqcNx5qaaTl6", // Vincent, Calm
   "71OzN2JM6BoQD3JO9hiJFi", // Sweet Jane, Contentment
 ].map(id => TRACKS.find(t => t.id === id)).filter(Boolean);
 
