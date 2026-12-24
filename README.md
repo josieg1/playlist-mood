@@ -37,15 +37,18 @@ Exportify CSVs ──► scripts/pipeline.py ──► scripts/export_data.py �
 - A song that comes out Exuberance with a stress of 0.39 or more counts as Energetic.
 - A song that comes out Energetic with an intensity under 0.35 counts as its key's mood, or as Calm if its key is colored Happy (Anxious/Sad if its valence is under 0.5 and its stress at least 0.465, or if its valence is under 0.6 and its danceability under 0.5).
 - A song that comes out Energetic with a tempo under 125 and an energy under 0.80 counts as its key's mood. If the key is colored Happy, Exuberance or Energetic, it counts as Anxious/Sad or Calm by the same test. In the key colored Energetic, a song with an intensity under 0.35 needs the fast tempo even if its energy is high.
+- If either of those two rules would make a song Contentment, it counts as Anxious/Sad instead if it passes the same Anxious/Sad test, its intensity is at least 0.25 and its tempo is under 110.
 - A song that comes out Depression in a key colored Contentment with an intensity under 0.30 counts as Contentment.
+- A song that lands on Anxious/Sad in a key colored Contentment with an intensity of at least 0.06 and under 0.25 counts as Contentment.
 - A song that would count as Calm with an energy axis above the middle counts as Anxious/Sad instead if it passes that same Anxious/Sad test, or if its tempo is at least 125 and its valence under 0.5. This applies in any key.
 - A song that comes out Contentment with an intensity under 0.25 counts as Depression if its key is minor or its stress is at least 0.465, unless its tempo is at least 125, or its key is dark or colored Contentment or Happy.
 - A song that comes out Calm counts as Depression if its valence is under 0.40, its energy at least 0.10 and its stress at least 0.465. It stays Calm if its key is dark or colored Happy or Exuberance, or if it lasts 3:50 or less and its stress is under 0.565.
+- In a key colored Happy or Exuberance, a song that comes out Calm counts as Anxious/Sad if its valence is at least 0.335 and under 0.40, its energy at least 0.10, its stress at least 0.465 and it lasts over four minutes.
 - A song that lands on Calm with an intensity under 0.25 and an energy under 0.40 counts as Contentment in a key colored Contentment, if the rule above didn't make it Depression.
 - A song that comes out Happy in a minor key counts as Frantic if its tempo is at least 125.
 - A song that comes out Exuberance counts as Energetic if its tempo is at least 125, its loudness at least 0.80 and its stress at least 0.30, unless its key is colored Exuberance.
 - Otherwise, a song that comes out Exuberance in a key colored Contentment counts as Contentment if its tempo is under 125 and its energy under 0.80, or if its energy is under 0.65.
-- Any other song that comes out Exuberance with a valence under 0.60 counts as Energetic if its tempo is at least 125 or its energy at least 0.80, unless its key is colored Exuberance.
+- Any other song that comes out Exuberance with a valence under 0.60 (0.70 in a minor key) counts as Energetic if its tempo is at least 125 or its energy at least 0.80, unless its key is colored Exuberance.
 - A song that comes out Exuberance in the key colored Energetic (D major) counts as Energetic if its stress is at least 0.30 and either its tempo is at least 125 or its energy at least 0.80.
 - A song in one of those dark keys that comes out Calm with a stress of 0.50 or more and an intensity of at least 0.25 counts as its key's mood, or as Anxious/Sad if its energy doesn't fit that mood.
 - A song in one of those dark keys that is cheerful, or would come out Happy or Exuberance without the pull, counts as its key's mood unless its energy is 0.80 or more. A cheerful song that comes out Energetic after the pull stays Energetic, whatever its tempo or strength. It is Anxious/Sad instead if its energy is above the middle in a Depression key or below it in a Frantic key.
