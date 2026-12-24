@@ -207,6 +207,8 @@ def run_pipeline(csv_files):
         dim = (full["Valence"] < np.where(full["Mode"] == 0, 0.70, 0.60)) | ((full["Valence"] < 0.63) & ((full["Energy"] >= 0.90) | (full["Danceability"] < 0.62)))
         hidden = dim & ((full["Tempo"] >= FAST) | (full["Energy"] >= LIVELY))
         mood = mood.mask((mood == "Exuberance") & key_mood.notna() & (key_mood != "Exuberance") & hidden, "Energetic")
+        pleased = (full["Valence"] < 0.83) & (full["Energy"] < 0.85) & (full["Tempo"] < FAST)
+        mood = mood.mask((mood == "Exuberance") & (key_mood == "Contentment") & pleased, "Contentment")
         # An Exuberance song in the Energetic key counts as Energetic if it is fast or lively enough for that mood and
         # not among the happiest. Josie chose this on 2026-12-23. Same places again.
         fast = (full["Tempo"] >= FAST) | (full["Energy"] >= LIVELY)

@@ -44,6 +44,7 @@ FAST, LIVELY = 124.5, 0.80  # beats per minute (124.5 rounds up to 125) and Spot
 # An Exuberance song in a Contentment key counts as Contentment if it is slow by the same test, or has less energy than
 # this at any tempo. Josie asked for this on 2026-12-23.
 GENTLE = 0.65  # about the playlist's average energy; also in pipeline.py and src/weighed.js
+PLEASED = 0.83, 0.85  # a song like that with less valence than the first, no fast tempo and less energy than the second counts as Contentment too; also in pipeline.py and src/weighed.js
 TENSE = 0.30  # an Exuberance song in the Energetic key needs this much stress to count as Energetic; also in pipeline.py and src/weighed.js
 LOUD = 0.80  # an Exuberance song this loud, fast and at least TENSE counts as Energetic; also in pipeline.py and src/weighed.js
 UNEASY = 0.465  # with a valence under 0.5, enough stress to make a slow or barely Energetic song in a bright key Anxious/Sad instead of Calm; also in pipeline.py and src/weighed.js
@@ -174,6 +175,11 @@ def place_song(scale, s, stress_axis, key=None, sounds=None):
     hidden = (s["valence"] < dim or (s["valence"] < DRIVEN[0] and (s["energy"] >= DRIVEN[1] or s["danceability"] < UNDANCEABLE))) and not is_slow(s)
     if placed["mood"] == "Exuberance" and key in KEY_MOODS and KEY_MOODS[key] != "Exuberance" and hidden:
         placed["mood"] = "Energetic"
+    # In a Contentment key, only the most cheerful of the songs left stay Exuberance if they aren't fast. Tuned on 2026-12-24
+    # from Josie's verdicts on "Home Life", which is Contentment, and "Fashion", which isn't.
+    pleased = s["valence"] < PLEASED[0] and s["energy"] < PLEASED[1] and not is_fast(s)
+    if placed["mood"] == "Exuberance" and KEY_MOODS.get(key) == "Contentment" and pleased:
+        placed["mood"] = "Contentment"
     if placed["mood"] == "Exuberance" and KEY_MOODS.get(key) == "Energetic" and not is_slow(s) and round(stress_axis, 3) >= TENSE:
         placed["mood"] = "Energetic"  # lively and stressed enough for its key's mood; Josie chose to keep the happiest Exuberant on 2026-12-23
     # Tuned on 2026-12-23 from Josie's verdicts on "what's wrong with me", "maggots for brains" and "Drink You Away". A bright
