@@ -153,7 +153,7 @@
       <summary data-icon="heartbeat">When a song changes mood</summary>
       <div class="weigh-sources">
         <div class="weigh-notes">
-          <p>The wheel gives a first mood. About 1 in 6 songs then move to another one, because the scores miss something you can hear. The key, the tempo and the strength of the first mood decide most of these moves. Most rules started with a song Josie judged by ear.</p>
+          <p>The wheel gives a first mood. About 1 in 5 songs then move to another one, because the scores miss something you can hear. The key, the tempo and the strength of the first mood decide most of these moves. Most rules started with a song Josie judged by ear.</p>
           <dl class="weigh-terms">
             <dt>Faint</dt><dd>Less than 25% strength</dd>
             <dt>Mild</dt><dd>Less than 35% strength</dd>
@@ -164,10 +164,13 @@
         </div>
         <h3>If the wheel says</h3>
         <details>
-          <summary><b>Happy</b><span>Faint, or fast in a minor key</span></summary>
+          <summary><b>Happy</b><span>Faint, mellow, or fast in a minor key</span></summary>
           <div class="weigh-notes">
             <ul>
               <li><b>Calm</b> if it's faint. It sits so close to the middle that Happy is a weak guess.</li>
+              <li><b>Contentment</b> if it's faint and in C, D# or G major, like "Sugar for the Pill" by Slowdive, or <b>Anxious/Sad</b> there with a stress of 0.46 or more.</li>
+              <li><b>Contentment</b> if it's mellow and in a key of Calm, like "Hungry Eyes" by Eric Carmen. Mellow means an energy under 0.50, without being among the most cheerful or danceable songs.</li>
+              <li><b>Exuberance</b> if it's fast with an energy of 0.60 or more and in E major, like "Dry the Rain" by The Beta Band.</li>
               <li><b>Frantic</b> if it's fast and in a minor key, like "Too Much Time On My Hands" by Styx. Valence hears the bounce but not the unease.</li>
             </ul>
           </div>
@@ -179,20 +182,30 @@
               <li><b>Energetic</b> if its stress is 0.39 or more.</li>
               <li><b>Energetic</b> if it's fast and loud (0.80 or more) with a stress of 0.30 or more, like "Gorilla" by Bruno Mars. E major, the key of Exuberance, is left alone.</li>
               <li><b>Energetic</b> in D major, the key of Energetic, if it's fast or lively with a stress of 0.30 or more.</li>
-              <li><b>Energetic</b> if its valence is under 0.60 and it's fast or lively, like "I Want The World To Stop" by Belle and Sebastian. A light key hides the stress in a song like that. In a minor key the valence has to be 0.70, as "El Ma&ntilde;ana" by Gorillaz showed. E major is left alone here too.</li>
+              <li><b>Energetic</b> if its valence is under 0.60 and it's fast or lively, like "I Want The World To Stop" by Belle and Sebastian. A light key hides the stress in a song like that. With an energy of 0.90 or more the valence has to be 0.63, and in a minor key 0.70, as "El Ma&ntilde;ana" by Gorillaz showed. E major is left alone here too.</li>
               <li><b>Contentment</b> in C, D# or G major, the keys of Contentment, if its energy is under 0.65, or if it's neither fast nor lively. This comes before the rule above it.</li>
             </ul>
           </div>
         </details>
         <details>
-          <summary><b>Energetic</b><span>Too mild or too slow</span></summary>
+          <summary><b>Energetic</b><span>Too mild, too slow or too stressed</span></summary>
           <div class="weigh-notes">
             <p>An Energetic song has to be fast or lively, and more than mild. If not, its key decides. "Suddenly Last Summer" by The Motels was the first example: 120 beats per minute and an energy of 0.73.</p>
             <ul>
               <li><b>Its key's mood</b> in most keys.</li>
               <li><b>Anxious/Sad</b> in C, D# or G major, the keys of Contentment, if it's uneasy, more than faint and slower than 110 beats per minute, like "Falling Down" by Tears For Fears.</li>
               <li><b>Anxious/Sad</b> in a bright key if it's uneasy, and <b>Calm</b> if it isn't. The bright keys are those of Happy, Exuberance and Energetic. A mild song in E major becomes Exuberance instead.</li>
-              <li><b>Energetic</b> still, if it's mild but fast in D major, or if it's a cheerful song in a dark key.</li>
+              <li><b>Frantic</b> if it's fast with a stress of 0.61 or more and a valence under 0.75, like "Love Removal Machine" by The Cult.</li>
+              <li><b>Energetic</b> still, if it's mild but fast in D major or a key of Calm, or if it's a cheerful song in a dark key.</li>
+            </ul>
+          </div>
+        </details>
+        <details>
+          <summary><b>Frantic</b><span>Not restless enough</span></summary>
+          <div class="weigh-notes">
+            <ul>
+              <li><b>Anxious/Sad</b> if it's neither fast nor lively, over 2:30, and its stress is between 0.53 and 0.59, like "Hamptons" by The Marías. Dark keys are left alone.</li>
+              <li><b>Its key's mood</b> if it's mild and only the pull of a dark key made it Frantic.</li>
             </ul>
           </div>
         </details>
@@ -220,7 +233,7 @@
             <ul>
               <li><b>Depression</b> if its valence is under 0.40 and its stress 0.47 or more, like "All Out of Love" by Air Supply. A song of 3:50 or less also needs a stress of 0.57. Very quiet songs (an energy under 0.10) stay Calm.</li>
               <li><b>Anxious/Sad</b> in the keys of Happy and Exuberance, if its valence is 0.34 to 0.40, its stress 0.47 or more and it lasts over 4 minutes, like "Wicked Game" by Chris Isaak.</li>
-              <li><b>Its key's mood</b> in a dark key if its stress is 0.50 or more and it isn't faint, or Anxious/Sad if its energy doesn't fit that mood.</li>
+              <li><b>Its key's mood</b> in a dark key if its stress is 0.50 or more and it isn't faint, or Anxious/Sad if its energy doesn't fit that mood. A faint one does the same if it's uneasy, over 3 minutes and neither quiet nor very loud, like "Wuthering Heights" by Kate Bush.</li>
               <li><b>Anxious/Sad</b> if its energy score is above the middle and it's uneasy, or fast with a valence under 0.50, like "Metal" by Gary Numan. This also goes for songs that another rule made Calm.</li>
               <li><b>Contentment</b> in C, D# or G major if it's faint and its energy is under 0.40, like "She's Always a Woman" by Billy Joel.</li>
             </ul>
@@ -247,7 +260,6 @@
             </ul>
           </div>
         </details>
-        <p class="weigh-own">Frantic songs stay where they land. The one exception is a mild song that only a dark key made Frantic: it takes its key's mood.</p>
       </div>
     </details>
 

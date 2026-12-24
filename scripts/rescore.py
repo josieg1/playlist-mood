@@ -54,6 +54,7 @@ SOFT = 0.40  # a Calm song in a Contentment key with less energy than this and u
 HEAVY, LONG = 0.565, 230  # a sad song like that stays Calm with less stress than the first, if it is no longer than this many seconds; also in pipeline.py and src/weighed.js
 WISTFUL, LONGER = 0.335, 240  # the lowest valence and the length in seconds for a Calm song in a Happy or Exuberance key to be Anxious/Sad; also in pipeline.py and src/weighed.js
 PLODDING = 110  # beats per minute; an uneasy Energetic song slower than this isn't Contentment in a Contentment key; also in pipeline.py and src/weighed.js
+DRIVEN = 0.63, 0.90  # with at least the second energy, an Exuberance song needs the first valence to stay there; also in pipeline.py and src/weighed.js
 BARELY = 0.06  # with less strength than this, an Anxious/Sad song in a Contentment key stays; also in pipeline.py and src/weighed.js
 EASED = 0.30  # a song that comes out Depression in a Contentment key needs this much strength to stay there; also in pipeline.py and src/weighed.js
 ENERGY_SHARE = 0.10  # how much of a song's energy above or below the middle is added to its stress; also in src/weighed.js
@@ -168,7 +169,8 @@ def place_song(scale, s, stress_axis, key=None, sounds=None):
     # A light key can hide the stress of a song that isn't cheerful. One that is fast or lively counts as Energetic, unless
     # its key is one of Exuberance. Tuned on 2026-12-23 from Josie's verdict on "I Want The World To Stop".
     # In a minor key it takes a higher valence. Tuned the same day from "El Mañana", which isn't Exuberance, and "Amber", which is.
-    hidden = key in KEY_MOODS and s["valence"] < (CHEERFUL_MINOR if key[1] else BRIGHT) and not is_slow(s)
+    dim = CHEERFUL_MINOR if key is None or key[1] else BRIGHT
+    hidden = (s["valence"] < dim or (s["valence"] < DRIVEN[0] and s["energy"] >= DRIVEN[1])) and not is_slow(s)
     if placed["mood"] == "Exuberance" and key in KEY_MOODS and KEY_MOODS[key] != "Exuberance" and hidden:
         placed["mood"] = "Energetic"
     if placed["mood"] == "Exuberance" and KEY_MOODS.get(key) == "Energetic" and not is_slow(s) and round(stress_axis, 3) >= TENSE:
@@ -195,6 +197,31 @@ def place_song(scale, s, stress_axis, key=None, sounds=None):
     agitated = energy(s) > scale[0] and (uneasy or (is_fast(s) and s["valence"] < 0.5))
     if placed["mood"] == "Calm" and key in KEY_MOODS and agitated:
         placed["mood"] = "Anxious/Sad"
+    return placed
+
+
+def settle(scale, s, stress_axis, key, placed):
+    """The last rules, tuned on 2026-12-24 from the 93 songs in Josie's two mood checks. Also in pipeline.py and src/weighed.js."""
+    mood, own, stress = placed["mood"], KEY_MOODS.get(key), round(stress_axis, 3)
+    landed = place(scale, energy(s), stress_axis)["mood"]
+    faint = placed["intensity"] < FAINT
+    if own is None:
+        return placed
+    uneasy = (stress >= UNEASY and s["valence"] < 0.5) or (s["danceability"] < STIFF and s["valence"] < CHEERFUL_MINOR)
+    if mood == "Happy" and own == "Calm" and s["energy"] < 0.50 and s["valence"] < 0.915 and s["danceability"] < 0.90:
+        placed["mood"] = "Contentment"  # mellow, not among the most cheerful or danceable: "Hungry Eyes"
+    elif mood == "Happy" and own == "Exuberance" and is_fast(s) and s["energy"] >= 0.60:
+        placed["mood"] = "Exuberance"  # "Dry the Rain"
+    elif mood == "Calm" and landed == "Happy" and faint and own == "Contentment":
+        placed["mood"] = "Anxious/Sad" if stress >= 0.455 else "Contentment"  # "As You Lie There" and "Sugar for the Pill"
+    elif mood == "Calm" and key in DARK_KEYS and faint and uneasy and stress >= 0.5 and LENGTHS[s["id"]] > 180 and 0.62 <= s["norm_loudness"] < 0.86:
+        placed["mood"] = dark_mood(key, energy(s) > scale[0])  # "Wuthering Heights"
+    elif mood == "Calm" and landed == "Energetic" and own == "Calm" and is_fast(s) and not faint:
+        placed["mood"] = "Energetic"  # "Live With Me"
+    elif mood == "Energetic" and is_fast(s) and stress >= 0.605 and s["valence"] < CHEERFUL:
+        placed["mood"] = "Frantic"  # "Love Removal Machine"
+    elif mood == "Frantic" and landed == "Frantic" and key not in DARK_KEYS and is_slow(s) and 0.53 <= stress < 0.59 and LENGTHS[s["id"]] > 150:
+        placed["mood"] = "Anxious/Sad"  # "Hamptons"
     return placed
 
 
@@ -232,7 +259,7 @@ def score_song(scale, s, base):
     if pulled and cheerful and minor and place_song(scale, s, stress)["mood"] in ("Calm", "Contentment"):
         stress = round(base + 0.75 * (DARK_STRESS - base), 3)
     set_stress(s, base, stress)
-    s.update(place_song(scale, s, stress, key, sounds))
+    s.update(settle(scale, s, stress, key, place_song(scale, s, stress, key, sounds)))
 
 
 def average_happiness(data, day=None, month=None):
