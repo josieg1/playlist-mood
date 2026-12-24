@@ -414,29 +414,6 @@ function buildBreakdownHtml(t) {
   let html = `<div class="groupbox"><h3 class="groupbox-label">${icon("heartbeat")}Mood breakdown</h3>`
     + infoNote("Color key, genre and stress level", colorKey + "<p>" + (t.genre_flag ? `Genre flagged aggressive (${genres}) &mdash; +0.30 nudge applied to Stress axis.`
       : t.genre_has_data ? `Genres: ${genres} &mdash; not in the aggression-flagged list.` : "No genre data available for this track.") + "</p><p>Stress level compares this song with all the others, and energy adds to it. 0.80 means more stressful than 80% of them. The mood comes from the stress axis.</p>");
-  const moved = movedBy(t);
-  if (t.stress_lift) html += `<p class="set-by-hand">Its key is dark, which raised its stress from ${(t.stress_axis - t.stress_lift).toFixed(2)} to ${t.stress_axis.toFixed(2)}.</p>`;
-  if (t.scored_mood) html += `<p class="set-by-hand">Mood set by hand to ${t.mood}. The scores below give ${t.scored_mood}.</p>`;
-  else if (moved) html += `<p class="set-by-hand">${{
-    faint: "The scores below are only faintly Happy, so it counts as Calm.",
-    gentle: `The scores below are only faintly Depression, so it stays ${t.mood}.`,
-    stressed: "The scores below give Exuberance, but its stress is high for that, so it counts as Energetic.",
-    sounds: `It only sounds happy, so it counts as ${t.mood}.`,
-    somber: `The scores below give Calm, but its key is dark and its stress is above the middle, so it counts as ${t.mood}.`,
-    eased: "The scores below are only mildly Depression, so its key decides and it counts as Contentment.",
-    gloomy: `The scores below are only faintly Contentment and ${t.mode ? "its stress is high for that" : "it's in a minor key"}, so it counts as Depression.`,
-    downcast: "The scores below give Calm, but it's too sad for that, so it counts as Depression.",
-    settled: "The scores below are only faintly Calm, so its key decides and it counts as Contentment.",
-    restless: "The scores below give Happy, but it's fast and in a minor key, so it counts as Frantic.",
-    driving: "The scores below give Exuberance, but it's fast, loud and a little stressed, so it counts as Energetic.",
-    content: "The scores below give Exuberance, but it's too gentle for that and its key is Contentment, so it counts as Contentment.",
-    lively: "The scores below give Exuberance, but its key is Energetic and it's lively and stressed enough for that, so it counts as Energetic.",
-    mild: `The scores below are only mildly Energetic, so its key decides and it counts as ${t.mood}.`,
-    unsettled: `The scores below are only mildly Energetic and its tempo is slow, so it counts as ${t.mood}.`,
-    uneasy: "The scores below are only mildly Energetic and too uneasy for Calm, so it counts as Anxious/Sad.",
-    agitated: "The scores below give little to go on, and it's too restless for Calm, so it counts as Anxious/Sad.",
-    slow: `The scores below give Energetic, but its tempo and energy are too low for that, so it counts as ${t.mood}.`,
-  }[moved.rule]}</p>`;
   html += '<div class="panel-meter-group">'
     + meterRow("Energy axis", t.energy_axis, energyColor(t.energy_axis, ENERGY_CENTER), { composite: true })
     + part("flash", "Energy", "energy") + part("sound", "Loudness", "norm_loudness")

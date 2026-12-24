@@ -239,7 +239,6 @@ input[type="checkbox"]:checked { background: linear-gradient(45deg, transparent 
 #sidePanel .groupbox { padding: 24px 16px 16px; margin: 40px 0; }
 .groupbox > .song-row { padding-left: 4px; padding-right: 4px; }
 
-.set-by-hand { font-size: 13px; margin-bottom: 12px; }
 
 /* ---------- lyrics: slides in beside the details, or over them when there is no room ---------- */
 .lyrics-open { display: flex; gap: 8px; width: 100%; min-height: 48px; font-size: 15px; font-weight: 700; }
