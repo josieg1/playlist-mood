@@ -181,8 +181,10 @@ def run_pipeline(csv_files):
         downcast = (full["Valence"] < DOWNCAST) & (full["Energy"] >= HUSHED) & (stress.round(3) >= UNEASY)
         short = (full["Duration (ms)"] / 1000).round() <= LONG  # short and without much stress stays Calm
         downcast = downcast & ((stress.round(3) >= HEAVY) | ~short)
-        muted = key_mood.notna() & ~in_dark_key & ~key_mood.isin(["Happy", "Exuberance"])
-        mood = mood.mask((mood == "Calm") & muted & downcast, "Depression")
+        # In the brightest keys it's Anxious/Sad instead. Tuned the same day from Josie's verdict on "Wicked Game".
+        brightest = key_mood.isin(["Happy", "Exuberance"])
+        sad = (mood == "Calm") & key_mood.notna() & ~in_dark_key & downcast
+        mood = mood.mask(sad, brightest.map({True: "Anxious/Sad", False: "Depression"}))
         mood = mood.mask((mood == "Calm") & (landed == "Calm") & (key_mood == "Contentment") & (strength < 0.25) & (full["Energy"] < SOFT), "Contentment")
         # A Happy song in a minor key with a fast tempo counts as Frantic. Tuned on 2026-12-23 from Josie's verdict on
         # "Too Much Time On My Hands". Same places again.

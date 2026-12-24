@@ -49,7 +49,7 @@ LOUD = 0.80  # an Exuberance song this loud, fast and at least TENSE counts as E
 UNEASY = 0.465  # with a valence under 0.5, enough stress to make a slow or barely Energetic song in a bright key Anxious/Sad instead of Calm; also in pipeline.py and src/weighed.js
 STIFF = 0.50  # a song like that with less danceability than this needs no such stress, only a valence under 0.60; also in pipeline.py and src/weighed.js
 BRIGHT = 0.70  # a fast or lively Exuberance song in a minor key with less valence than this counts as Energetic; also in pipeline.py and src/weighed.js
-DOWNCAST, HUSHED = 0.40, 0.10  # a Calm song at least UNEASY with less valence than the first is Depression, unless it has less energy than the second or a Happy or Exuberance key; also in pipeline.py and src/weighed.js
+DOWNCAST, HUSHED = 0.40, 0.10  # a Calm song at least UNEASY with less valence than the first is Depression, or Anxious/Sad in a Happy or Exuberance key, unless it has less energy than the second; also in pipeline.py and src/weighed.js
 SOFT = 0.40  # a Calm song in a Contentment key with less energy than this and under 25% strength counts as Contentment; also in pipeline.py and src/weighed.js
 HEAVY, LONG = 0.565, 230  # a sad song like that stays Calm with less stress than the first, if it is no longer than this many seconds; also in pipeline.py and src/weighed.js
 EASED = 0.30  # a song that comes out Depression in a Contentment key needs this much strength to stay there; also in pipeline.py and src/weighed.js
@@ -136,13 +136,14 @@ def place_song(scale, s, stress_axis, key=None, sounds=None):
     gloomy = light and placed["intensity"] < FAINT and not is_fast(s) and (key[1] == 0 or round(stress_axis, 3) >= UNEASY)
     if placed["mood"] == "Contentment" and gloomy:
         placed["mood"] = "Depression"
-    # Low energy alone doesn't make a sad song Calm. Very quiet ones, mostly instrumental, stay, and so do those in the
-    # brightest keys and short ones without much stress. Tuned on 2026-12-23 from Josie's verdicts on 54 songs, among them
+    # Low energy alone doesn't make a sad song Calm. Very quiet ones, mostly instrumental, stay, and so do
+    # short ones without much stress. Tuned on 2026-12-23 from Josie's verdicts on 54 songs, among them
     # "All Out of Love" and "Living on a Thin Line". Stress and length together match 43 of them, more than any other pair.
     stress = round(stress_axis, 3)
     downcast = s["valence"] < DOWNCAST and s["energy"] >= HUSHED and stress >= UNEASY and (stress >= HEAVY or LENGTHS[s["id"]] > LONG)
-    if placed["mood"] == "Calm" and key in KEY_MOODS and key not in DARK_KEYS and KEY_MOODS[key] not in ("Happy", "Exuberance") and downcast:
-        placed["mood"] = "Depression"
+    if placed["mood"] == "Calm" and key in KEY_MOODS and key not in DARK_KEYS and downcast:
+        # In the brightest keys it's Anxious/Sad instead. Tuned the same day from Josie's verdict on "Wicked Game".
+        placed["mood"] = "Anxious/Sad" if KEY_MOODS[key] in ("Happy", "Exuberance") else "Depression"
     # In a Contentment key a soft and faint Calm is Contentment. Tuned the same day from Josie's question about "She's Always a Woman".
     if placed["mood"] == landed == "Calm" and KEY_MOODS.get(key) == "Contentment" and placed["intensity"] < FAINT and s["energy"] < SOFT:
         placed["mood"] = "Contentment"
