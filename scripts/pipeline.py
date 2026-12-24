@@ -167,8 +167,10 @@ def run_pipeline(csv_files):
         # A mild Depression song in a Contentment key counts as Contentment. Tuned on 2026-12-23 from Josie's verdict on "Win".
         # Same places again.
         mood = mood.mask((mood == "Depression") & (key_mood == "Contentment") & (strength < EASED), "Contentment")
-        # The same in a Happy key, which weighs a little more. Tuned the same day from Josie's verdict on "Fade Into You".
-        mood = mood.mask((mood == "Depression") & (key_mood == "Happy") & (strength < 0.36), "Contentment")
+        # The same for a soft song in A major, the lightest key. Tuned the same day from Josie's verdicts on "Fade Into You",
+        # and on "In the Flesh?" and "Snail", which stay Depression.
+        a_major = (full["Key"] == 9) & (full["Mode"] == 1)
+        mood = mood.mask((mood == "Depression") & a_major & (strength < 0.36) & (full["Energy"] < SOFT), "Contentment")
         # The same for a faint Anxious/Sad song. Tuned the same day from Josie's verdict on "She" by Jeff Lynne.
         mood = mood.mask((landed == "Anxious/Sad") & (key_mood == "Contentment") & (strength < 0.25), "Contentment")
         # A faint Contentment song that is in a minor key or stressed counts as Depression, unless it is fast or in a

@@ -53,7 +53,8 @@ DOWNCAST, HUSHED = 0.40, 0.10  # a Calm song at least UNEASY with less valence t
 SOFT = 0.40  # a Calm song in a Contentment key with less energy than this and under 25% strength counts as Contentment; also in pipeline.py and src/weighed.js
 HEAVY, LONG = 0.565, 230  # a sad song like that stays Calm with less stress than the first, if it is no longer than this many seconds; also in pipeline.py and src/weighed.js
 EASED = 0.30  # a song that comes out Depression in a Contentment key needs this much strength to stay there; also in pipeline.py and src/weighed.js
-BRIGHTENED = 0.36  # the same in a Happy key; also in pipeline.py and src/weighed.js
+A_MAJOR = 9, 1
+BRIGHTENED = 0.36  # the same for a soft song in A major; also in pipeline.py and src/weighed.js
 ENERGY_SHARE = 0.10  # how much of a song's energy above or below the middle is added to its stress; also in src/weighed.js
 TEMPO_RANGE = 64.043, 210.495  # the slowest and fastest songs in the raw exports, in beats per minute
 mean = statistics.mean
@@ -126,8 +127,10 @@ def place_song(scale, s, stress_axis, key=None, sounds=None):
         placed["mood"] = dark_mood(key, energy(s) > scale[0])
     if placed["mood"] == "Depression" and KEY_MOODS.get(key) == "Contentment" and placed["intensity"] < EASED:
         placed["mood"] = "Contentment"  # too weak to outweigh its key; tuned on 2026-12-23 from Josie's verdict on "Win"
-    if placed["mood"] == "Depression" and KEY_MOODS.get(key) == "Happy" and placed["intensity"] < BRIGHTENED:
-        placed["mood"] = "Contentment"  # a Happy key weighs a little more; tuned the same day from Josie's verdict on "Fade Into You"
+    # A major is the lightest key, and Schubart hears "contentment with one's state" in it, so it does the same for a soft song.
+    # Tuned the same day from Josie's verdicts on "Fade Into You", and on "In the Flesh?" and "Snail", which stay Depression.
+    if placed["mood"] == "Depression" and key == A_MAJOR and placed["intensity"] < BRIGHTENED and s["energy"] < SOFT:
+        placed["mood"] = "Contentment"
     if landed == "Anxious/Sad" and KEY_MOODS.get(key) == "Contentment" and placed["intensity"] < FAINT:
         placed["mood"] = "Contentment"  # the same for a faint Anxious/Sad; tuned the same day from Josie's verdict on "She" by Jeff Lynne
     # A faint Contentment song that is in a minor key or stressed is Depression, unless it's fast or in a Contentment
