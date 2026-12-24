@@ -59,7 +59,7 @@ LOUD = 0.80  # an Exuberance song this loud, fast and at least TENSE counts as E
 UNEASY = 0.465  # with a valence under 0.5, enough stress to make a slow or barely Energetic song in a bright key Anxious/Sad; same as in rescore.py
 STIFF = 0.50  # a song like that with less danceability than this needs no such stress, only a valence under 0.60; same as in rescore.py
 DOWNCAST, HUSHED = 0.40, 0.10  # a Calm song at least UNEASY with less valence than the first is Depression, unless it has less energy than the second or a Happy or Exuberance key; same as in rescore.py
-SOFT = 0.40  # with under 25% strength and less energy than this, a song like that stays Calm; same as in rescore.py
+SOFT = 0.40  # with under 25% strength and less energy than this, a song like that isn't Depression; same as in rescore.py
 EASED = 0.30  # a song that comes out Depression in a Contentment key needs this much strength to stay there; same as in rescore.py
 MILD = 0.35  # an Energetic song with less strength than this counts as its key's mood; same as in rescore.py
 CHEERFUL, CHEERFUL_MINOR, DARK_STRESS = 0.75, 0.60, 0.70
@@ -142,6 +142,7 @@ def run_pipeline(csv_files):
         ang = np.degrees(np.arctan2(ez, hz)) % 360
         r = np.sqrt(ez**2 + hz**2)
         mood = ang.apply(lambda a: MOODS[int((a+22.5)//45) % 8])
+        landed = mood
         strength = np.minimum(r/2.6, 1.0).round(3)
         # A stressed Exuberance song counts as Energetic. Josie chose this on 2026-12-23. Same places to keep in step.
         mood = mood.mask((mood == "Exuberance") & (stress.round(3) >= 0.39), "Energetic")
@@ -176,6 +177,7 @@ def run_pipeline(csv_files):
         downcast = downcast & ~((full["Energy"] < SOFT) & (strength < 0.25))  # like "She's Always a Woman"
         muted = key_mood.notna() & ~in_dark_key & ~key_mood.isin(["Happy", "Exuberance"])
         mood = mood.mask((mood == "Calm") & muted & downcast, "Depression")
+        mood = mood.mask((mood == "Calm") & (landed == "Calm") & (key_mood == "Contentment") & (strength < 0.25), "Contentment")
         # A Happy song in a minor key with a fast tempo counts as Frantic. Tuned on 2026-12-23 from Josie's verdict on
         # "Too Much Time On My Hands". Same places again.
         restless = key_mood.notna() & (full["Mode"] == 0) & (full["Tempo"] >= FAST)

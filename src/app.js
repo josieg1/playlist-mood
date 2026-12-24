@@ -426,6 +426,7 @@ function buildBreakdownHtml(t) {
     eased: "The scores below are only mildly Depression, so its key decides and it counts as Contentment.",
     gloomy: `The scores below are only faintly Contentment and ${t.mode ? "its stress is high for that" : "it's in a minor key"}, so it counts as Depression.`,
     downcast: "The scores below give Calm, but its valence is low and its stress is high for that, so it counts as Depression.",
+    settled: "The scores below are only faintly Calm, so its key decides and it counts as Contentment.",
     restless: "The scores below give Happy, but it's fast and in a minor key, so it counts as Frantic.",
     driving: "The scores below give Exuberance, but it's fast, loud and a little stressed, so it counts as Energetic.",
     content: "The scores below give Exuberance, but it's too gentle for that and its key is Contentment, so it counts as Contentment.",

@@ -49,7 +49,7 @@ LOUD = 0.80  # an Exuberance song this loud, fast and at least TENSE counts as E
 UNEASY = 0.465  # with a valence under 0.5, enough stress to make a slow or barely Energetic song in a bright key Anxious/Sad instead of Calm; also in pipeline.py and src/weighed.js
 STIFF = 0.50  # a song like that with less danceability than this needs no such stress, only a valence under 0.60; also in pipeline.py and src/weighed.js
 DOWNCAST, HUSHED = 0.40, 0.10  # a Calm song at least UNEASY with less valence than the first is Depression, unless it has less energy than the second or a Happy or Exuberance key; also in pipeline.py and src/weighed.js
-SOFT = 0.40  # with under 25% strength and less energy than this, a song like that stays Calm; also in pipeline.py and src/weighed.js
+SOFT = 0.40  # with under 25% strength and less energy than this, a song like that isn't Depression; also in pipeline.py and src/weighed.js
 EASED = 0.30  # a song that comes out Depression in a Contentment key needs this much strength to stay there; also in pipeline.py and src/weighed.js
 ENERGY_SHARE = 0.10  # how much of a song's energy above or below the middle is added to its stress; also in src/weighed.js
 TEMPO_RANGE = 64.043, 210.495  # the slowest and fastest songs in the raw exports, in beats per minute
@@ -104,6 +104,7 @@ def dark_mood(key, energetic):
 def place_song(scale, s, stress_axis, key=None, sounds=None):
     """Like place, with the rules that move a song to a neighboring mood. "sounds" is its mood without the pull of a dark key, or Cheerful."""
     placed = place(scale, energy(s), stress_axis)
+    landed = placed["mood"]
     if placed["mood"] == "Exuberance" and round(stress_axis, 3) >= STRESSED:
         placed["mood"] = "Energetic"
     if placed["mood"] == "Happy" and placed["intensity"] < FAINT:
@@ -128,11 +129,14 @@ def place_song(scale, s, stress_axis, key=None, sounds=None):
         placed["mood"] = "Depression"
     # Low energy alone doesn't make a sad song Calm. Very quiet ones, mostly instrumental, stay, and so do
     # those in the brightest keys. Tuned on 2026-12-23 from
-    # Josie's verdicts on "All Out of Love" and "Living on a Thin Line". Soft and faint ones like "She's Always a Woman" stay too.
+    # Josie's verdicts on "All Out of Love" and "Living on a Thin Line". Soft and faint ones like "She's Always a Woman" aren't
+    # Depression either, and in a Contentment key a Calm that faint is Contentment, which Josie asked about the same day.
     downcast = s["valence"] < DOWNCAST and s["energy"] >= HUSHED and round(stress_axis, 3) >= UNEASY
     downcast = downcast and not (s["energy"] < SOFT and placed["intensity"] < FAINT)
     if placed["mood"] == "Calm" and key in KEY_MOODS and key not in DARK_KEYS and KEY_MOODS[key] not in ("Happy", "Exuberance") and downcast:
         placed["mood"] = "Depression"
+    if placed["mood"] == landed == "Calm" and KEY_MOODS.get(key) == "Contentment" and placed["intensity"] < FAINT:
+        placed["mood"] = "Contentment"
     if placed["mood"] == "Happy" and key in KEY_MOODS and key[1] == 0 and is_fast(s):
         placed["mood"] = "Frantic"  # a fast tempo in a minor key is restless; tuned on 2026-12-23 from Josie's verdict on "Too Much Time On My Hands"
     # Fast, loud and a little stressed makes an Exuberance song Energetic even when Spotify's energy is low, unless its key

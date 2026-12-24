@@ -45,6 +45,7 @@ const wheelMood = angle => WHEEL_MOODS[(Math.round(angle / 45) + 8) % 8];
 //             tempo is 125 or more or its key is a dark one, or one of Contentment or Happy
 //   downcast  Calm with a valence under 0.40, an energy of 0.10 or more and a stress of 0.465 or more counts as Depression,
 //             unless its key is a dark one, or one of Happy or Exuberance, or it has an energy under 0.40 and under 25% strength
+//   settled   Calm with under 25% strength in a Contentment key counts as Contentment
 //   restless  Happy in a minor key with a tempo of 125 or more counts as Frantic
 //   driving   Exuberance counts as Energetic if it is fast, has a loudness of 0.80 or more and a stress of 0.30 or more, unless its key is one of Exuberance
 //   content   Exuberance in a Contentment key counts as Contentment if it is slow (as below) or has an energy under 0.65
@@ -74,6 +75,7 @@ function movedBy(t) {
   const scored = t.scored_mood || t.mood, from = wheelMood(wheelPoint(t.energy_axis, t.stress_axis).angle);
   if (scored === from) return null;
   const mood = landedMood(t, t.stress_axis), sounds = soundsLike(t);
+  if (from === "Calm" && scored === "Contentment" && hasKey(t) && keyMood(t.key, t.mode) === "Contentment" && t.intensity < FAINT) return { from, rule: "settled" };
   if (mood === "Calm" && scored === "Depression" && hasKey(t) && !inDarkKey(t) && t.valence < DOWNCAST && t.energy >= HUSHED && t.stress_axis >= UNEASY) return { from, rule: "downcast" };
   if (scored === mood) return { from, rule: mood === "Calm" ? "faint" : "stressed" };
   if (mood === "Depression" && scored === sounds && t.intensity < FAINT) return { from, rule: "gentle" };
@@ -168,6 +170,7 @@ function weighedReason(t) {
       eased: `It leans toward Depression, but at only ${strength}. When it's this mild the key decides, and ${key} is Contentment.`,
       gloomy: `It leans toward Contentment, but at only ${strength}, and ${t.mode ? `a stress of ${t.stress_axis.toFixed(2)} is high for that mood` : `${key} is a minor key`}. With its energy below the middle, it counts as Depression.`,
       downcast: `It leans toward Calm because its energy is low, but a valence of ${t.valence.toFixed(2)} is sad and a stress of ${t.stress_axis.toFixed(2)} is high for that mood, so it counts as Depression.`,
+      settled: `It leans toward Calm, but at only ${strength}. When it's this faint the key decides, and ${key} is Contentment.`,
       restless: `It leans toward Happy, but ${key} is a minor key and about ${Math.round(beatsPerMinute(t))} beats per minute is fast. That mix is more restless than happy, so it counts as Frantic.`,
       driving: `It leans toward Exuberance, but it's fast (about ${Math.round(beatsPerMinute(t))} beats per minute) and loud (${t.norm_loudness.toFixed(2)}), with a stress of ${t.stress_axis.toFixed(2)}. Together those make it Energetic.`,
       content: `It leans toward Exuberance, but ${key} is a key of Contentment, and ${isSlow(t) ? `at about ${Math.round(beatsPerMinute(t))} beats per minute and an energy of ${t.energy.toFixed(2)} it's neither fast nor lively enough` : `its energy is only ${t.energy.toFixed(2)}`}. The key decides, so it counts as Contentment.`,

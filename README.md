@@ -40,6 +40,7 @@ Exportify CSVs ──► scripts/pipeline.py ──► scripts/export_data.py �
 - A song that comes out Depression in a key colored Contentment with an intensity under 0.30 counts as Contentment.
 - A song that comes out Contentment with an intensity under 0.25 counts as Depression if its key is minor or its stress is at least 0.465, unless its tempo is at least 125, or its key is dark or colored Contentment or Happy.
 - A song that comes out Calm counts as Depression if its valence is under 0.40, its energy at least 0.10 and its stress at least 0.465, unless its key is dark or colored Happy or Exuberance, or its energy is under 0.40 and its intensity under 0.25.
+- A song that lands on Calm with an intensity under 0.25 counts as Contentment in a key colored Contentment, if the rule above didn't make it Depression.
 - A song that comes out Happy in a minor key counts as Frantic if its tempo is at least 125.
 - A song that comes out Exuberance counts as Energetic if its tempo is at least 125, its loudness at least 0.80 and its stress at least 0.30, unless its key is colored Exuberance.
 - Otherwise, a song that comes out Exuberance in a key colored Contentment counts as Contentment if its tempo is under 125 and its energy under 0.80, or if its energy is under 0.65.
