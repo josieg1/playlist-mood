@@ -49,11 +49,14 @@ LOUD = 0.80  # an Exuberance song this loud, fast and at least TENSE counts as E
 UNEASY = 0.465  # with a valence under 0.5, enough stress to make a slow or barely Energetic song in a bright key Anxious/Sad instead of Calm; also in pipeline.py and src/weighed.js
 STIFF = 0.50  # a song like that with less danceability than this needs no such stress, only a valence under 0.60; also in pipeline.py and src/weighed.js
 DOWNCAST, HUSHED = 0.40, 0.10  # a Calm song at least UNEASY with less valence than the first is Depression, unless it has less energy than the second or a Happy or Exuberance key; also in pipeline.py and src/weighed.js
-SOFT = 0.40  # with under 25% strength and less energy than this, a song like that isn't Depression; also in pipeline.py and src/weighed.js
+SOFT = 0.40  # a Calm song in a Contentment key with less energy than this and under 25% strength counts as Contentment; also in pipeline.py and src/weighed.js
+HEAVY, LONG = 0.565, 230  # a sad song like that stays Calm with less stress than the first, if it is no longer than this many seconds; also in pipeline.py and src/weighed.js
 EASED = 0.30  # a song that comes out Depression in a Contentment key needs this much strength to stay there; also in pipeline.py and src/weighed.js
 ENERGY_SHARE = 0.10  # how much of a song's energy above or below the middle is added to its stress; also in src/weighed.js
 TEMPO_RANGE = 64.043, 210.495  # the slowest and fastest songs in the raw exports, in beats per minute
 mean = statistics.mean
+with open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "track_lengths.json")) as f:
+    LENGTHS = json.load(f)  # seconds, by Spotify id
 FAINT = 0.25  # a song that comes out Happy with less strength than this counts as Calm, and a peaceful song needs it before a dark key makes it Depression; pipeline.py and src/weighed.js use the same limit
 STRESSED = 0.39  # a song that comes out Exuberance with this much stress or more counts as Energetic; same places
 MIDDLE = 0.5  # how far the middle of energy moves from 0.5 toward the playlist's average; pipeline.py uses the same share
@@ -127,15 +130,15 @@ def place_song(scale, s, stress_axis, key=None, sounds=None):
     gloomy = light and placed["intensity"] < FAINT and not is_fast(s) and (key[1] == 0 or round(stress_axis, 3) >= UNEASY)
     if placed["mood"] == "Contentment" and gloomy:
         placed["mood"] = "Depression"
-    # Low energy alone doesn't make a sad song Calm. Very quiet ones, mostly instrumental, stay, and so do
-    # those in the brightest keys. Tuned on 2026-12-23 from
-    # Josie's verdicts on "All Out of Love" and "Living on a Thin Line". Soft and faint ones like "She's Always a Woman" aren't
-    # Depression either, and in a Contentment key a Calm that faint is Contentment, which Josie asked about the same day.
-    downcast = s["valence"] < DOWNCAST and s["energy"] >= HUSHED and round(stress_axis, 3) >= UNEASY
-    downcast = downcast and not (s["energy"] < SOFT and placed["intensity"] < FAINT)
+    # Low energy alone doesn't make a sad song Calm. Very quiet ones, mostly instrumental, stay, and so do those in the
+    # brightest keys and short ones without much stress. Tuned on 2026-12-23 from Josie's verdicts on 54 songs, among them
+    # "All Out of Love" and "Living on a Thin Line". Stress and length together match 43 of them, more than any other pair.
+    stress = round(stress_axis, 3)
+    downcast = s["valence"] < DOWNCAST and s["energy"] >= HUSHED and stress >= UNEASY and (stress >= HEAVY or LENGTHS[s["id"]] > LONG)
     if placed["mood"] == "Calm" and key in KEY_MOODS and key not in DARK_KEYS and KEY_MOODS[key] not in ("Happy", "Exuberance") and downcast:
         placed["mood"] = "Depression"
-    if placed["mood"] == landed == "Calm" and KEY_MOODS.get(key) == "Contentment" and placed["intensity"] < FAINT:
+    # In a Contentment key a soft and faint Calm is Contentment. Tuned the same day from Josie's question about "She's Always a Woman".
+    if placed["mood"] == landed == "Calm" and KEY_MOODS.get(key) == "Contentment" and placed["intensity"] < FAINT and s["energy"] < SOFT:
         placed["mood"] = "Contentment"
     if placed["mood"] == "Happy" and key in KEY_MOODS and key[1] == 0 and is_fast(s):
         placed["mood"] = "Frantic"  # a fast tempo in a minor key is restless; tuned on 2026-12-23 from Josie's verdict on "Too Much Time On My Hands"
