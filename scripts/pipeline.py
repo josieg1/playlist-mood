@@ -218,6 +218,10 @@ def run_pipeline(csv_files):
         slow = (mood == "Energetic") & ~upbeat & (full["Tempo"] < FAST) & ((full["Energy"] < LIVELY) | faint) & key_mood.notna()
         bright = key_mood.isin(["Happy", "Exuberance", "Energetic"])
         mood = mood.mask(slow, key_mood.mask(bright, unsure))
+        # A Contentment key doesn't settle a song like that if it's uneasy, unless it's faint. Tuned on 2026-12-23 from Josie's
+        # verdict on "Falling Down" by Tears For Fears. Same places again.
+        troubled = energetic & ~upbeat & (key_mood == "Contentment") & uneasy & (strength >= 0.25)
+        mood = mood.mask((mood == "Contentment") & troubled, "Anxious/Sad")
         # Calm is an absence of agitation. With energy above the middle, a song that is uneasy, or fast with a low valence, isn't
         # Calm in any key. Tuned on 2026-12-23 from Josie's verdict on "Metal". Same places again.
         agitated = high & (uneasy | ((full["Tempo"] >= FAST) & (full["Valence"] < 0.5)))
