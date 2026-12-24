@@ -425,6 +425,8 @@ function buildBreakdownHtml(t) {
     somber: `The scores below give Calm, but its key is dark and its stress is above the middle, so it counts as ${t.mood}.`,
     eased: "The scores below are only mildly Depression, so its key decides and it counts as Contentment.",
     gloomy: `The scores below are only faintly Contentment and ${t.mode ? "its stress is high for that" : "it's in a minor key"}, so it counts as Depression.`,
+    downcast: "The scores below give Calm, but it's too sad for that, so it counts as Depression.",
+    settled: "The scores below are only faintly Calm, so its key decides and it counts as Contentment.",
     restless: "The scores below give Happy, but it's fast and in a minor key, so it counts as Frantic.",
     driving: "The scores below give Exuberance, but it's fast, loud and a little stressed, so it counts as Energetic.",
     content: "The scores below give Exuberance, but it's too gentle for that and its key is Contentment, so it counts as Contentment.",
@@ -432,6 +434,7 @@ function buildBreakdownHtml(t) {
     mild: `The scores below are only mildly Energetic, so its key decides and it counts as ${t.mood}.`,
     unsettled: `The scores below are only mildly Energetic and its tempo is slow, so it counts as ${t.mood}.`,
     uneasy: "The scores below are only mildly Energetic and too uneasy for Calm, so it counts as Anxious/Sad.",
+    agitated: "The scores below give little to go on, and it's too restless for Calm, so it counts as Anxious/Sad.",
     slow: `The scores below give Energetic, but its tempo and energy are too low for that, so it counts as ${t.mood}.`,
   }[moved.rule]}</p>`;
   html += '<div class="panel-meter-group">'

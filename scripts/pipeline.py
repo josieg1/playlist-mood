@@ -58,6 +58,9 @@ TENSE = 0.30  # an Exuberance song in the Energetic key needs this much stress t
 LOUD = 0.80  # an Exuberance song this loud, fast and at least TENSE counts as Energetic; same as in rescore.py
 UNEASY = 0.465  # with a valence under 0.5, enough stress to make a slow or barely Energetic song in a bright key Anxious/Sad; same as in rescore.py
 STIFF = 0.50  # a song like that with less danceability than this needs no such stress, only a valence under 0.60; same as in rescore.py
+DOWNCAST, HUSHED = 0.40, 0.10  # a Calm song at least UNEASY with less valence than the first is Depression, unless it has less energy than the second or a Happy or Exuberance key; same as in rescore.py
+SOFT = 0.40  # a Calm song in a Contentment key with less energy than this and under 25% strength counts as Contentment; same as in rescore.py
+HEAVY, LONG = 0.565, 230  # a sad song like that stays Calm with less stress than the first, if it is no longer than this many seconds; same as in rescore.py
 EASED = 0.30  # a song that comes out Depression in a Contentment key needs this much strength to stay there; same as in rescore.py
 MILD = 0.35  # an Energetic song with less strength than this counts as its key's mood; same as in rescore.py
 CHEERFUL, CHEERFUL_MINOR, DARK_STRESS = 0.75, 0.60, 0.70
@@ -140,6 +143,7 @@ def run_pipeline(csv_files):
         ang = np.degrees(np.arctan2(ez, hz)) % 360
         r = np.sqrt(ez**2 + hz**2)
         mood = ang.apply(lambda a: MOODS[int((a+22.5)//45) % 8])
+        landed = mood
         strength = np.minimum(r/2.6, 1.0).round(3)
         # A stressed Exuberance song counts as Energetic. Josie chose this on 2026-12-23. Same places to keep in step.
         mood = mood.mask((mood == "Exuberance") & (stress.round(3) >= 0.39), "Energetic")
@@ -168,6 +172,14 @@ def run_pipeline(csv_files):
         light = key_mood.notna() & ~in_dark_key & ~key_mood.isin(["Contentment", "Happy"])
         gloomy = light & (strength < 0.25) & (full["Tempo"] < FAST) & ((full["Mode"] == 0) | (stress.round(3) >= UNEASY))
         mood = mood.mask((mood == "Contentment") & gloomy, "Depression")
+        # A sad song isn't Calm only because its energy is low. Tuned on 2026-12-23 from Josie's verdicts on 54 songs, among them
+        # "All Out of Love" and "Living on a Thin Line". Same places again.
+        downcast = (full["Valence"] < DOWNCAST) & (full["Energy"] >= HUSHED) & (stress.round(3) >= UNEASY)
+        short = (full["Duration (ms)"] / 1000).round() <= LONG  # short and without much stress stays Calm
+        downcast = downcast & ((stress.round(3) >= HEAVY) | ~short)
+        muted = key_mood.notna() & ~in_dark_key & ~key_mood.isin(["Happy", "Exuberance"])
+        mood = mood.mask((mood == "Calm") & muted & downcast, "Depression")
+        mood = mood.mask((mood == "Calm") & (landed == "Calm") & (key_mood == "Contentment") & (strength < 0.25) & (full["Energy"] < SOFT), "Contentment")
         # A Happy song in a minor key with a fast tempo counts as Frantic. Tuned on 2026-12-23 from Josie's verdict on
         # "Too Much Time On My Hands". Same places again.
         restless = key_mood.notna() & (full["Mode"] == 0) & (full["Tempo"] >= FAST)
@@ -187,7 +199,8 @@ def run_pipeline(csv_files):
         # A mildly Energetic song counts as its key's mood, or Calm in a Happy key. One that only a dark key made Frantic is the same.
         # Josie asked for this on 2026-12-23. Same places again.
         # Josie's verdicts on "what's wrong with me", "maggots for brains" and "Drink You Away" set when such a song is Anxious/Sad instead of Calm.
-        unsure = (((stress.round(3) >= UNEASY) & (full["Valence"] < 0.5)) | ((full["Danceability"] < STIFF) & (full["Valence"] < 0.60))).map({True: "Anxious/Sad", False: "Calm"})
+        uneasy = ((stress.round(3) >= UNEASY) & (full["Valence"] < 0.5)) | ((full["Danceability"] < STIFF) & (full["Valence"] < 0.60))
+        unsure = uneasy.map({True: "Anxious/Sad", False: "Calm"})
         energetic = (mood == "Energetic") | ((mood == "Frantic") & (sounds == "Energetic"))
         key_decides = energetic & ~upbeat & (strength < MILD) & key_mood.notna()
         mood = mood.mask(key_decides, key_mood.mask(key_mood == "Happy", unsure))
@@ -198,6 +211,10 @@ def run_pipeline(csv_files):
         slow = (mood == "Energetic") & ~upbeat & (full["Tempo"] < FAST) & ((full["Energy"] < LIVELY) | faint) & key_mood.notna()
         bright = key_mood.isin(["Happy", "Exuberance", "Energetic"])
         mood = mood.mask(slow, key_mood.mask(bright, unsure))
+        # Calm is an absence of agitation. With energy above the middle, a song that is uneasy, or fast with a low valence, isn't
+        # Calm in any key. Tuned on 2026-12-23 from Josie's verdict on "Metal". Same places again.
+        agitated = high & (uneasy | ((full["Tempo"] >= FAST) & (full["Valence"] < 0.5)))
+        mood = mood.mask((mood == "Calm") & key_mood.notna() & agitated, "Anxious/Sad")
         return ang, r, mood
 
     _, _, sounds = on_wheel(base)
