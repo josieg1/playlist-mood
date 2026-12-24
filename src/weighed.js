@@ -49,6 +49,7 @@ const wheelMood = angle => WHEEL_MOODS[(Math.round(angle / 45) + 8) % 8];
 //   restless  Happy in a minor key with a tempo of 125 or more counts as Frantic
 //   driving   Exuberance counts as Energetic if it is fast, has a loudness of 0.80 or more and a stress of 0.30 or more, unless its key is one of Exuberance
 //   content   Exuberance in a Contentment key counts as Contentment if it is slow (as below) or has an energy under 0.65
+//   hidden    any other Exuberance with a valence under 0.60 counts as Energetic if it isn't slow (as below), unless its key is one of Exuberance
 //   lively    Exuberance in the Energetic key counts as Energetic if it isn't slow (as below) and has a stress of 0.30 or more
 //   unsettled a mildly Energetic song in the Energetic key goes by its stress unless it is fast
 //   uneasy    a mildly Energetic song in a Happy key counts as Anxious/Sad with a valence under 0.50 and a stress of 0.465 or more,
@@ -92,6 +93,7 @@ function movedBy(t) {
   if (mood === "Exuberance" && scored === "Energetic" && driving && hasKey(t) && keyMood(t.key, t.mode) !== "Exuberance") return { from, rule: "driving" };
   if (mood === "Exuberance" && scored === "Contentment" && hasKey(t) && keyMood(t.key, t.mode) === "Contentment" && (isSlow(t) || t.energy < GENTLE)) return { from, rule: "content" };
   if (mood === "Exuberance" && scored === "Energetic" && hasKey(t) && keyMood(t.key, t.mode) === "Energetic" && !isSlow(t) && t.stress_axis >= TENSE) return { from, rule: "lively" };
+  if (mood === "Exuberance" && scored === "Energetic" && hasKey(t) && keyMood(t.key, t.mode) !== "Exuberance" && !isSlow(t) && t.valence < .6) return { from, rule: "hidden" };
   if (scored === "Anxious/Sad" && hasKey(t) && !inDarkKey(t) && t.energy_axis > WHEEL_SCALE.middle
     && !(mood === "Energetic" && isUneasy(t) && ["Happy", "Exuberance", "Energetic"].includes(keyMood(t.key, t.mode)))) return { from, rule: "agitated" };
   if (!hasKey(t) || (mood !== "Energetic" && !(mood === "Frantic" && sounds === "Energetic"))) return null;
@@ -181,6 +183,7 @@ function weighedReason(t) {
       driving: `It leans toward Exuberance, but it's fast (about ${Math.round(beatsPerMinute(t))} beats per minute) and loud (${t.norm_loudness.toFixed(2)}), with a stress of ${t.stress_axis.toFixed(2)}. Together those make it Energetic.`,
       content: `It leans toward Exuberance, but ${key} is a key of Contentment, and ${isSlow(t) ? `at about ${Math.round(beatsPerMinute(t))} beats per minute and an energy of ${t.energy.toFixed(2)} it's neither fast nor lively enough` : `its energy is only ${t.energy.toFixed(2)}`}. The key decides, so it counts as Contentment.`,
       lively: `It leans toward Exuberance, but ${key} is the key of Energetic, and ${beatsPerMinute(t) >= FAST ? `about ${Math.round(beatsPerMinute(t))} beats per minute is fast enough` : `an energy of ${t.energy.toFixed(2)} is lively enough`} for that mood, with a stress of ${t.stress_axis.toFixed(2)}. The key decides, so it counts as Energetic.`,
+      hidden: `It leans toward Exuberance, but a valence of ${t.valence.toFixed(2)} isn't cheerful, and its light key, ${key}, holds the stress score down. With ${beatsPerMinute(t) >= FAST ? `about ${Math.round(beatsPerMinute(t))} beats per minute` : `an energy of ${t.energy.toFixed(2)}`} behind it, it counts as Energetic.`,
       mild: `It leans toward Energetic, but at only ${strength}. When it's this mild the key decides, and ${key} is ${own === "Happy" ? "Happy, which counts as Calm when faint" : own}.`,
       unsettled: `It leans toward Energetic, but at only ${strength}, and about ${Math.round(beatsPerMinute(t))} beats per minute isn't fast. With its stress of ${t.stress_axis.toFixed(2)} it counts as ${scored}.`,
       uneasy: `It leans toward Energetic, but at only ${strength}. ${t.stress_axis >= UNEASY && t.valence < .5 ? `Its valence of ${t.valence.toFixed(2)} and stress of ${t.stress_axis.toFixed(2)} are too uneasy for Calm` : `Its valence of ${t.valence.toFixed(2)} isn't cheerful, and a danceability of ${t.danceability.toFixed(2)} is too uneasy for Calm`}, so it counts as Anxious/Sad.`,

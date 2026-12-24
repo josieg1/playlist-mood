@@ -149,6 +149,11 @@ def place_song(scale, s, stress_axis, key=None, sounds=None):
         placed["mood"] = "Energetic"
     if placed["mood"] == "Exuberance" and KEY_MOODS.get(key) == "Contentment" and (is_slow(s) or s["energy"] < GENTLE):
         placed["mood"] = "Contentment"
+    # A light key can hide the stress of a song that isn't cheerful. One that is fast or lively counts as Energetic, unless
+    # its key is one of Exuberance. Tuned on 2026-12-23 from Josie's verdict on "I Want The World To Stop".
+    hidden = s["valence"] < CHEERFUL_MINOR and not is_slow(s)
+    if placed["mood"] == "Exuberance" and key in KEY_MOODS and KEY_MOODS[key] != "Exuberance" and hidden:
+        placed["mood"] = "Energetic"
     if placed["mood"] == "Exuberance" and KEY_MOODS.get(key) == "Energetic" and not is_slow(s) and round(stress_axis, 3) >= TENSE:
         placed["mood"] = "Energetic"  # lively and stressed enough for its key's mood; Josie chose to keep the happiest Exuberant on 2026-12-23
     # Tuned on 2026-12-23 from Josie's verdicts on "what's wrong with me", "maggots for brains" and "Drink You Away". A bright
