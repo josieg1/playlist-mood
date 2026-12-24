@@ -54,6 +54,7 @@ SOFT = 0.40  # a Calm song in a Contentment key with less energy than this and u
 HEAVY, LONG = 0.565, 230  # a sad song like that stays Calm with less stress than the first, if it is no longer than this many seconds; also in pipeline.py and src/weighed.js
 WISTFUL, LONGER = 0.335, 240  # the lowest valence and the length in seconds for a Calm song in a Happy or Exuberance key to be Anxious/Sad; also in pipeline.py and src/weighed.js
 PLODDING = 110  # beats per minute; an uneasy Energetic song slower than this isn't Contentment in a Contentment key; also in pipeline.py and src/weighed.js
+UNDANCEABLE = 0.62  # a danceability under this also puts an Exuberance song under the first DRIVEN limit; also in pipeline.py and src/weighed.js
 DRIVEN = 0.63, 0.90  # with at least the second energy, an Exuberance song needs the first valence to stay there; also in pipeline.py and src/weighed.js
 BARELY = 0.06  # with less strength than this, an Anxious/Sad song in a Contentment key stays; also in pipeline.py and src/weighed.js
 EASED = 0.30  # a song that comes out Depression in a Contentment key needs this much strength to stay there; also in pipeline.py and src/weighed.js
@@ -170,7 +171,7 @@ def place_song(scale, s, stress_axis, key=None, sounds=None):
     # its key is one of Exuberance. Tuned on 2026-12-23 from Josie's verdict on "I Want The World To Stop".
     # In a minor key it takes a higher valence. Tuned the same day from "El Mañana", which isn't Exuberance, and "Amber", which is.
     dim = CHEERFUL_MINOR if key is None or key[1] else BRIGHT
-    hidden = (s["valence"] < dim or (s["valence"] < DRIVEN[0] and s["energy"] >= DRIVEN[1])) and not is_slow(s)
+    hidden = (s["valence"] < dim or (s["valence"] < DRIVEN[0] and (s["energy"] >= DRIVEN[1] or s["danceability"] < UNDANCEABLE))) and not is_slow(s)
     if placed["mood"] == "Exuberance" and key in KEY_MOODS and KEY_MOODS[key] != "Exuberance" and hidden:
         placed["mood"] = "Energetic"
     if placed["mood"] == "Exuberance" and KEY_MOODS.get(key) == "Energetic" and not is_slow(s) and round(stress_axis, 3) >= TENSE:
