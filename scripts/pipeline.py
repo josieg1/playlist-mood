@@ -192,6 +192,10 @@ def run_pipeline(csv_files):
         # tempo. Josie asked for this on 2026-12-23. Same places again.
         gentle = ((full["Tempo"] < FAST) & (full["Energy"] < LIVELY)) | (full["Energy"] < GENTLE)
         mood = mood.mask((mood == "Exuberance") & (key_mood == "Contentment") & gentle, "Contentment")
+        # A light key can hide the stress of a song that isn't cheerful. One that is fast or lively counts as Energetic, unless
+        # its key is one of Exuberance. Tuned on 2026-12-23 from Josie's verdict on "I Want The World To Stop". Same places again.
+        hidden = (full["Valence"] < 0.60) & ((full["Tempo"] >= FAST) | (full["Energy"] >= LIVELY))
+        mood = mood.mask((mood == "Exuberance") & key_mood.notna() & (key_mood != "Exuberance") & hidden, "Energetic")
         # An Exuberance song in the Energetic key counts as Energetic if it is fast or lively enough for that mood and
         # not among the happiest. Josie chose this on 2026-12-23. Same places again.
         fast = (full["Tempo"] >= FAST) | (full["Energy"] >= LIVELY)
