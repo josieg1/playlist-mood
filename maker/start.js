@@ -1,0 +1,362 @@
+// Reads playlist files, gets each song's measurements, scores them, and opens the diary with the result.
+(() => {
+  const $ = id => document.getElementById(id);
+  const API = "https://api.reccobeats.com/v1/audio-features?ids=";
+  const BATCH = 40; // the most songs ReccoBeats takes at once
+  const SAVED = "music-mood-diary-v1", MEASURED = "music-mood-measured-v1";
+  const load = (key, or) => { try { return JSON.parse(localStorage.getItem(key)) || or; } catch (e) { return or; } };
+  const save = (key, value) => { try { localStorage.setItem(key, JSON.stringify(value)); return true; } catch (e) { return false; } };
+  const plural = (n, w) => `${n.toLocaleString("en-US")} ${w}${n === 1 ? "" : "s"}`;
+
+  // playlists: [{ name, songs: [{ id, isrc, track, artist, lead, album, cover, added, ms, genres, m }] }], m being measurements from the file
+  let { playlists, owner } = load(SAVED, { playlists: [], owner: "" });
+  // Spotify id, or an Apple Music song's own id below -> ReccoBeats' measurements
+  const measured = load(MEASURED, {});
+  // The same ids -> what looking a song up by name gave: { id (Spotify's), cover, album }, or 0 if nothing did
+  const NAMED = "music-mood-named-v1", named = load(NAMED, {});
+
+  // ---- reading files ----
+  function parseCsv(text) {
+    const rows = [];
+    let row = [], cell = "", quoted = false;
+    for (let i = text.charCodeAt(0) === 0xFEFF ? 1 : 0; i < text.length; i++) {
+      const c = text[i];
+      if (quoted) {
+        if (c !== '"') cell += c;
+        else if (text[i + 1] === '"') { cell += '"'; i++; }
+        else quoted = false;
+      } else if (c === '"') quoted = true;
+      else if (c === ",") { row.push(cell); cell = ""; }
+      else if (c === "\n") { row.push(cell); rows.push(row); row = []; cell = ""; }
+      else if (c !== "\r") cell += c;
+    }
+    if (cell || row.length) { row.push(cell); rows.push(row); }
+    return rows.filter(r => r.length > 1);
+  }
+
+  const FEATURES = ["Danceability", "Energy", "Key", "Loudness", "Mode", "Valence", "Tempo"];
+  // Both Exportify sites are understood: exportify.app and exportify.net name some columns differently.
+  function readPlaylist(name, text) {
+    const [head = [], ...rows] = parseCsv(text), at = {};
+    head.forEach((h, i) => { at[h.trim().toLowerCase()] = i; });
+    const col = (...names) => names.map(n => at[n.toLowerCase()]).find(i => i !== undefined);
+    const uri = col("Track URI", "Spotify URI"), added = col("Added At"), track = col("Track Name"), artist = col("Artist Name(s)"), artists = col("Artist URI(s)");
+    if ([uri, added, track, artist].includes(undefined)) return null;
+    const isrc = col("ISRC"), album = col("Album Name"), cover = col("Album Image URL"), ms = col("Track Duration (ms)", "Duration (ms)"), genres = col("Genres", "Artist Genres");
+    const features = FEATURES.map(f => col(f)), hasFeatures = !features.includes(undefined);
+    const songs = [];
+    let skipped = 0;
+    rows.forEach(r => {
+      const id = (/^spotify:track:([A-Za-z0-9]{22})$/.exec(r[uri]) || [])[1], when = new Date(r[added]);
+      // Files on your own computer, podcasts, and songs with no real date can't go in a diary. Very old playlists give 1970.
+      if (!id || isNaN(when) || when.getUTCFullYear() < 2006) { skipped++; return; }
+      const s = { id, track: r[track], artist: r[artist].split(/;\s*/).filter(Boolean).join(", "), added: when.toISOString(), ms: Number(r[ms]) || 0 };
+      const one = artists !== undefined && !r[artists].includes(",");
+      s.lead = one ? s.artist : r[artist].includes(";") ? r[artist].split(";")[0].trim() : artists !== undefined ? r[artist].split(",")[0].trim() : s.artist;
+      if (r[isrc]) s.isrc = r[isrc].toUpperCase();
+      if (r[album]) s.album = r[album];
+      if (/^https:\/\/i\.scdn\.co\/image\/[a-z0-9]+$/i.test(r[cover] || "")) s.cover = r[cover];
+      if (r[genres]) s.genres = r[genres];
+      if (hasFeatures && features.every(i => r[i] !== "" && isFinite(r[i]))) s.m = features.map(i => Number(r[i]));
+      songs.push(s);
+    });
+    return { name, songs, skipped };
+  }
+
+  // A playlist or a whole library exported as XML by the Music app on a Mac, or by iTunes.
+  function readApple(name, text) {
+    const doc = new DOMParser().parseFromString(text, "text/xml"), root = doc.querySelector("plist > dict");
+    if (!root) return null;
+    const pairs = dict => { const o = {}; [...dict.children].forEach(el => { if (el.tagName === "key") o[el.textContent] = el.nextElementSibling; }); return o; };
+    const top = pairs(root), songs = [];
+    if (!top.Tracks) return null;
+    let skipped = 0;
+    [...top.Tracks.children].filter(el => el.tagName === "dict").forEach(el => {
+      const t = pairs(el), get = k => t[k] ? t[k].textContent : "", when = new Date(get("Date Added"));
+      if (!get("Name") || !get("Artist") || isNaN(when) || t.Podcast || t["Has Video"] || t.Audiobooks) { skipped++; return; }
+      const s = { track: get("Name"), artist: get("Artist"), added: when.toISOString(), ms: Number(get("Total Time")) || 0, album: get("Album") };
+      // "A & B" can be a band or two artists. The lookup accepts either, so the first name is enough only before "feat." or a comma.
+      s.lead = s.artist.split(/\s+(?:feat\.?|ft\.?|featuring)\s/i)[0].split(/,\s/)[0];
+      s.id = "apple:" + [s.lead, s.track, Math.round(s.ms / 1000)].map(Match.same).join(":");
+      // Apple has one genre for all metal; the scoring knows it by its kinds.
+      if (get("Genre")) s.genres = /^(death |black )?metal\b/i.test(get("Genre")) ? "heavy metal" : get("Genre").toLowerCase();
+      songs.push(s);
+    });
+    const lists = top.Playlists ? [...top.Playlists.children].filter(el => el.tagName === "dict").map(pairs) : [];
+    return { name: lists.length === 1 && lists[0].Name ? lists[0].Name.textContent : name, songs, skipped, from: "Apple Music" };
+  }
+
+  // The CSV files inside a ZIP, from its table of contents at the end.
+  async function unzip(file) {
+    const b = new Uint8Array(await file.arrayBuffer()), v = new DataView(b.buffer), out = [];
+    let end = b.length - 22;
+    while (end >= 0 && v.getUint32(end, true) !== 0x06054b50) end--;
+    if (end < 0) throw new Error("not a ZIP");
+    let p = v.getUint32(end + 16, true);
+    for (let n = v.getUint16(end + 10, true); n > 0; n--) {
+      const method = v.getUint16(p + 10, true), size = v.getUint32(p + 20, true), nameLen = v.getUint16(p + 28, true), start = v.getUint32(p + 42, true);
+      const name = new TextDecoder().decode(b.subarray(p + 46, p + 46 + nameLen));
+      p += 46 + nameLen + v.getUint16(p + 30, true) + v.getUint16(p + 32, true);
+      if (!/\.(csv|xml)$/i.test(name) || name.startsWith("__MACOSX")) continue;
+      const from = start + 30 + v.getUint16(start + 26, true) + v.getUint16(start + 28, true), data = b.slice(from, from + size);
+      const text = method === 0 ? new TextDecoder().decode(data)
+        : await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).text();
+      out.push([name, text]);
+    }
+    return out;
+  }
+
+  async function addFiles(files) {
+    const failed = [];
+    for (const file of files) {
+      let texts = [];
+      if (/\.(txt|m3u8?)$/i.test(file.name)) { failed.push(file.name + " (in the Music app, choose XML as the format)"); continue; }
+      try { texts = /\.zip$/i.test(file.name) ? await unzip(file) : [[file.name, await file.text()]]; } catch (e) { /* reported below */ }
+      if (!texts.length) failed.push(file.name);
+      for (const [name, text] of texts) {
+        const label = name.split("/").pop().replace(/\.(csv|xml)$/i, "").replace(/_/g, " ");
+        const list = /^\uFEFF?\s*<(\?xml|!DOCTYPE plist|plist)/i.test(text) ? readApple(label, text) : readPlaylist(label, text);
+        if (!list && texts.length > 1) continue; // Export All also has a list of saved albums
+        if (!list || !list.songs.length) { failed.push(name); continue; }
+        const same = playlists.findIndex(p => p.name === list.name && p.from === list.from);
+        if (same >= 0) playlists[same] = list; else playlists.push(list); // the same file again replaces the older one
+      }
+    }
+    $("fileProblem").textContent = failed.length ? `Couldn't find any songs with dates in ${failed.join(", ")}. Playlist files from Exportify and XML files from Apple's Music app work.` : "";
+    show();
+    if (!$("finish").hidden) $("make").scrollIntoView({ block: "center" });
+  }
+
+  // Every playlist together, in the order the songs were added. A song in several playlists counts once a day.
+  function merged() {
+    const seen = new Set();
+    return playlists.flatMap(p => p.songs).sort((a, b) => a.added < b.added ? -1 : a.added > b.added ? 1 : 0)
+      .filter(s => { const k = s.id + s.added.slice(0, 10); return !seen.has(k) && seen.add(k); });
+  }
+
+  function show() {
+    $("playlists").replaceChildren(...playlists.map((p, i) => {
+      const li = document.createElement("li"), name = document.createElement("b"), count = document.createElement("span"), remove = document.createElement("button");
+      name.textContent = p.name; count.className = "mono"; count.textContent = (p.from ? p.from + ", " : "") + plural(p.songs.length, "song") + (p.skipped ? `, ${p.skipped} skipped` : "");
+      if (p.skipped) count.title = "Skipped: podcasts, files from your computer, and songs without a date";
+      remove.className = "btn"; remove.textContent = "Remove"; remove.setAttribute("aria-label", `Remove ${p.name}`);
+      remove.addEventListener("click", () => { playlists.splice(i, 1); show(); });
+      li.append(name, count, remove);
+      return li;
+    }));
+    const songs = merged();
+    $("finish").hidden = !songs.length;
+    $("choose").textContent = playlists.length ? "Add more files" : "Choose my files";
+    if (songs.length) $("choose").classList.remove("primary");
+    $("total").textContent = songs.length ? `${plural(songs.length, "song")} from ${plural(playlists.length, "playlist")}` : "";
+    $("result").replaceChildren();
+  }
+
+  // ---- measurements ----
+  const wait = ms => new Promise(r => setTimeout(r, ms));
+  async function ask(ids) {
+    for (let tries = 0; ; tries++) {
+      let r = null;
+      try { r = await fetch(API + ids.join(",")); } catch (e) { /* offline, or blocked for a moment */ }
+      if (r && r.ok) return (await r.json()).content;
+      if (tries === 4) throw new Error("ReccoBeats didn't answer");
+      await wait((Number(r && r.headers.get("Retry-After")) || 2 ** tries * 2) * 1000);
+    }
+  }
+  const keep = m => [m.danceability, m.energy, m.key, m.loudness, m.mode, m.valence, m.tempo];
+  const usable = m => [m.danceability, m.energy, m.loudness, m.valence, m.tempo].every(Number.isFinite);
+  async function measure(songs, progress) {
+    const need = new Map();
+    songs.forEach(s => { if (!s.m && !measured[s.id] && named[s.id] !== 0) need.set(s.id, s); });
+    const spotify = [...need.keys()].filter(id => !id.startsWith("apple:"));
+    const run = async (keys, use, from, share, size = BATCH) => { // a code can have several recordings, so those go in smaller groups
+      const batches = [];
+      for (let i = 0; i < keys.length; i += size) batches.push(keys.slice(i, i + size));
+      let done = 0;
+      const worker = async () => { while (batches.length) { const b = batches.shift(); (await ask(b)).filter(usable).forEach(use); done += b.length; progress(from + share * done / keys.length); } };
+      await Promise.all([worker(), worker()]);
+    };
+    try {
+      await run(spotify, m => { const id = m.href.split("/").pop(); if (need.has(id)) measured[id] = keep(m); }, 0, .2);
+      // ReccoBeats may know the same recording under another Spotify id. The ISRC is the recording's own number.
+      const byCode = new Map();
+      need.forEach((s, id) => { if (!measured[id] && s.isrc) byCode.set(s.isrc, [...(byCode.get(s.isrc) || []), id]); });
+      await run([...byCode.keys()], m => (byCode.get(m.isrc) || []).forEach(id => { measured[id] = measured[id] || keep(m); }), .2, .05);
+      // The rest are looked up by title, artist and length.
+      const rest = [...need.values()].filter(s => !measured[s.id]), found = new Map();
+      let next = 0, done = 0, lost = 0;
+      const look = async () => {
+        while (next < rest.length) {
+          const s = rest[next++];
+          try { const f = await Match.find(s); if (f) found.set(s.id, f); else named[s.id] = 0; } catch (e) { if (++lost > 8) throw e; }
+          progress(.25 + .65 * ++done / rest.length);
+        }
+      };
+      await Promise.all(Array.from({ length: 8 }, look));
+      const codes = [...new Set([...found.values()].flatMap(f => f.codes))], known = new Map();
+      await run(codes, m => { if (m.isrc && !known.has(m.isrc)) known.set(m.isrc, m); }, .9, .1, 20);
+      found.forEach((f, id) => {
+        const m = f.codes.map(c => known.get(c)).find(Boolean);
+        if (!m) { named[id] = 0; return; }
+        measured[id] = keep(m);
+        named[id] = { id: m.href.split("/").pop(), cover: f.cover, album: f.album };
+      });
+    } finally { save(MEASURED, measured); save(NAMED, named); } // so a second try only asks for the rest
+  }
+
+  // ---- making the diary ----
+  const from = s => s.id.startsWith("apple:") ? "apple" : "spotify";
+  const spotifyId = s => s.id.startsWith("apple:") && named[s.id] ? named[s.id].id : s.id;
+  function score(songs) {
+    const tracks = [], left = [], days = {};
+    songs.forEach(s => {
+      const m = s.m || measured[s.id];
+      // The same song from Spotify and Apple Music on one day counts once, even if it's another release of it.
+      const id = spotifyId(s), date = s.added.slice(0, 10), title = Match.same(Match.plain(s.track)), who = Match.same(s.lead);
+      const day = days[date] = days[date] || [], twin = day.find(d => d.id === id || (d.from !== from(s) && d.title === title && (d.who.includes(who) || who.includes(d.who))));
+      if (twin && (twin.track || !m)) return;
+      if (twin) left.splice(left.indexOf(twin.song), 1); else day.push({ id, title, who, from: from(s), track: !!m, song: s });
+      if (twin) Object.assign(twin, { id, track: true, song: s });
+      if (!m) { left.push(s); return; }
+      const [danceability, energy, key, loudness, mode, valence, tempo] = m, when = new Date(s.added);
+      tracks.push(Score.song({ id, track: s.track, artist: s.artist, date: s.added.slice(0, 10), datetime: s.added,
+        time: when.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: "UTC" }) + " UTC",
+        ...Score.measured({ danceability, energy, key, loudness, mode, valence, tempo }, s.genres || "", Math.round(s.ms / 1000)) }));
+    });
+    return { tracks, left };
+  }
+
+  function open(songs, tracks) {
+    const { daily, monthly } = Score.diary(tracks), covers = {}, lookup = {};
+    songs.forEach(s => {
+      const size = code => s.cover.replace(/^(.*\/ab67616d)0000[a-z0-9]{4}/i, `$1${code}`);
+      const id = spotifyId(s), by = named[s.id];
+      if (s.cover) covers[id] = { s: size("00001e02"), c: size("00001e02"), a: s.album };
+      else if (by && by.cover && !covers[id]) covers[id] = { s: by.cover, c: by.cover, a: s.album || by.album };
+      lookup[id] = [Math.round(s.ms / 1000), ...(s.lead !== s.artist ? [s.lead] : [])];
+    });
+    Object.assign(window, { TRACKS: tracks, DAILY: daily, MONTHLY: monthly, COVERS: covers, SONG_LOOKUP: lookup, STREAM_LINKS: { apple: {}, deezer: {} }, OWN_LYRICS: {} });
+    $("start").remove();
+    document.body.append($("diary").content);
+    const tag = document.querySelector(".owner-tag");
+    if (owner) tag.querySelector("b").textContent = owner; else tag.remove();
+    $("changePlaylists").addEventListener("click", () => { sessionStorage.setItem("edit", "1"); location.reload(); });
+    const script = document.createElement("script");
+    script.textContent = $("diaryCode").textContent;
+    document.body.append(script);
+    scrollTo(0, 0);
+  }
+
+  // The day most songs were added on, if there is one: [date, songs]
+  function lumped(tracks) {
+    const days = {};
+    tracks.forEach(t => { days[t.date] = (days[t.date] || 0) + 1; });
+    const top = Object.entries(days).sort((a, b) => b[1] - a[1])[0];
+    return tracks.length >= 20 && top[1] > tracks.length / 2 ? top : null;
+  }
+
+  function report(songs, { tracks, left }) {
+    const box = $("result"), p = text => { const el = document.createElement("p"); el.textContent = text; return el; };
+    box.replaceChildren();
+    if (!tracks.length) { box.append(p("There are no measurements for any of these songs, so there's nothing to put in a diary.")); return; }
+    box.append(p(`${plural(tracks.length, "song")} ${tracks.length === 1 ? "has" : "have"} a mood.`));
+    const lump = lumped(tracks);
+    if (lump) {
+      const [day, most] = lump;
+      box.append(p(`${plural(most, "song")} were added on ${new Date(day).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" })}. A diary works best with playlists you add to over time.`));
+    }
+    if (left.length) {
+      const d = document.createElement("details"), sum = document.createElement("summary"), ul = document.createElement("ul");
+      sum.textContent = `${plural(left.length, "song")} left out, because there are no measurements for ${left.length === 1 ? "it" : "them"}`;
+      ul.append(...left.map(s => { const li = document.createElement("li"); li.textContent = `${s.track}, ${s.artist}`; return li; }));
+      d.append(sum, ul); box.append(d);
+    }
+    if (!saved) box.append(p("There's too much to save in this browser, so you'll need to add the files again next time."));
+    const go = document.createElement("button");
+    go.className = "btn big primary"; go.id = "open"; go.textContent = "Open my diary";
+    go.addEventListener("click", () => open(songs, tracks));
+    box.append(go); go.focus();
+  }
+
+  let saved = true;
+  $("make").addEventListener("click", async () => {
+    owner = $("ownerName").value.trim();
+    const songs = merged();
+    document.querySelectorAll("#start button, #start input").forEach(el => { el.disabled = true; });
+    $("result").replaceChildren(); $("progress").hidden = false;
+    const progress = part => { $("bar").style.width = part * 100 + "%"; $("progressText").textContent = `Looking up ${plural(songs.length, "song")}: ${Math.round(part * 100)}%`; };
+    progress(0);
+    let failed = false;
+    try { await measure(songs, progress); } catch (e) { failed = true; }
+    document.querySelectorAll("#start button, #start input").forEach(el => { el.disabled = false; });
+    $("progress").hidden = true;
+    if (failed) { $("result").textContent = "The song lookup stopped answering. What it found so far is kept, so choose Make my diary again in a minute."; return; }
+    saved = save(SAVED, { playlists, owner });
+    const made = score(songs);
+    // Nothing to tell: straight to the diary
+    if (saved && made.tracks.length && !made.left.length && !lumped(made.tracks)) open(songs, made.tracks); else report(songs, made);
+  });
+
+  // ---- buttons that open the place each playlist file comes from ----
+  const agent = navigator.userAgent;
+  const device = /iPhone|iPod|iPad|Android/.test(agent) || (/Macintosh/.test(agent) && navigator.maxTouchPoints > 1) ? "phone" // iPads call themselves Macs
+    : /Macintosh/.test(agent) ? "mac" : /Windows/.test(agent) ? "windows" : "other";
+  const presses = list => `<ol class="presses">${list.map(b => `<li><b>${b}</b></li>`).join("")}</ol>`;
+  const goTo = (label, href, blank) => `<a class="btn big primary" id="go" href="${href}"${blank ? ' target="_blank" rel="noopener"' : ""}>${label}</a>`;
+  const note = text => `<p class="start-note">${text}</p>`;
+  const online = /^https?:$/.test(location.protocol); // a page opened from a file has no link to send
+  const EXPORT = ["Pick a playlist", "File", "Library", "Export Playlist", "XML"];
+  const ROUTES = {
+    spotify: () => goTo("Open Exportify", "https://exportify.app/", true) + presses(["Get Started", "Export All"])
+      + note("Exportify is a free site that saves your Spotify playlists as a file. Come back here with it."),
+    apple: () => device === "mac" ? goTo("Open the Music app", "music://") + presses(EXPORT)
+        + note("Songs go on the day they joined your library, which can be earlier than the day they joined the playlist.")
+      : device === "windows" ? goTo("Get iTunes", "https://support.apple.com/en-us/118290", true) + presses(EXPORT)
+        + note("If this PC has the Apple Music app, iTunes may not show your music. A Mac's Music app always can.")
+      : `<p>Apple only saves playlists as a file on a computer, so you'll need this page there.</p>${online ? '<button class="btn big primary" id="send">Send this page to my computer</button>' : ""}`,
+  };
+  let away = false;
+  document.querySelectorAll("[data-service]").forEach(b => b.addEventListener("click", () => {
+    document.querySelectorAll("[data-service]").forEach(o => o.setAttribute("aria-pressed", o === b));
+    $("route").innerHTML = ROUTES[b.dataset.service]();
+    if ($("go")) $("go").addEventListener("click", () => { away = true; });
+    if ($("send")) $("send").addEventListener("click", async () => {
+      try {
+        if (navigator.share) await navigator.share({ title: document.title, url: location.href });
+        else { await navigator.clipboard.writeText(location.href); $("send").textContent = "Link copied"; }
+      } catch (e) { /* closed without sending */ }
+    });
+  }));
+  // Back from the other side: the next button to press stands out.
+  function back() {
+    if (!away || document.hidden || !$("choose")) return;
+    away = false;
+    $("choose").classList.add("primary"); $("go").classList.remove("primary");
+    $("choose").scrollIntoView({ block: "center" });
+  }
+  document.addEventListener("visibilitychange", back);
+  addEventListener("focus", back);
+
+  // Chrome and Edge can open the file window right in Downloads. Other browsers open their usual one.
+  $("choose").addEventListener("click", async () => {
+    if (!window.showOpenFilePicker) { $("files").click(); return; }
+    let picked;
+    try {
+      picked = await showOpenFilePicker({ startIn: "downloads", multiple: true,
+        types: [{ description: "Playlists", accept: { "text/csv": [".csv"], "application/zip": [".zip"], "text/xml": [".xml"] } }] });
+    } catch (e) { if (e.name !== "AbortError") $("files").click(); return; }
+    addFiles(await Promise.all(picked.map(h => h.getFile())));
+  });
+  $("files").addEventListener("change", e => { const files = [...e.target.files]; e.target.value = ""; addFiles(files); });
+  ["dragover", "dragleave", "drop"].forEach(n => document.addEventListener(n, e => {
+    if (!$("drop")) return;
+    e.preventDefault(); $("drop").classList.toggle("over", n === "dragover");
+    if (n === "drop") addFiles([...e.dataTransfer.files]);
+  }));
+
+  $("ownerName").value = owner;
+  show();
+  let editing = null;
+  try { editing = sessionStorage.getItem("edit"); sessionStorage.removeItem("edit"); } catch (e) { /* no storage */ }
+  if (playlists.length && !editing) { const songs = merged(), { tracks } = score(songs); if (tracks.length) open(songs, tracks); }
+})();

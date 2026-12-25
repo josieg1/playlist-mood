@@ -18,6 +18,16 @@ It is a single static file. Open `index.html`, or see it live at https://josieg1
 python3 scripts/build_site.py     # src/ + data/ -> index.html
 ```
 
+## Diaries for other people
+
+https://josieg1.github.io/playlist-mood/make/ makes a diary from anyone's playlists: Spotify playlists saved with Exportify (CSV or ZIP), or Apple Music playlists exported as XML. Everything runs in the browser. Missing measurements come from ReccoBeats, and songs without a usable id are looked up on Deezer.
+
+```
+node maker/build.js     # maker/ + src/ + data/ -> make/index.html
+```
+
+`maker/score.js` is a copy of the rules in `scripts/rescore.py`. After changing a rule, change it there too. The build scores every song in this diary with both and stops if a mood differs.
+
 ## How a song becomes a mood
 
 ```
@@ -123,6 +133,8 @@ python3 scripts/build_site.py
 | `scripts/` | pipeline, export, id attach, cover fetch, site build |
 | `scripts/enrichment/` | one-off provenance scripts (ReccoBeats audio features, audio-file analysis, MusicBrainz genres) |
 | `index.html` | the built site |
+| `maker/` | the diary maker: start page, the scoring in JavaScript, and its build |
+| `make/index.html` | the built diary maker |
 
 ## Notes
 

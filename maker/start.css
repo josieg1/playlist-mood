@@ -1,0 +1,46 @@
+/* ---------- the start page, where playlists are added ---------- */
+.start-page { max-width: 640px; margin: 0 auto; padding: 48px 20px 96px; }
+.start-faces { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 32px; }
+.start-page h1 { font-family: var(--font-display); font-weight: 700; font-size: 42px; line-height: 48px; letter-spacing: -.01em; text-wrap: balance; }
+.start-lede { margin: 16px 0 40px; font-size: 16px; color: var(--muted-ink); }
+.start-page .groupbox { padding: 24px 16px 16px; margin-bottom: 32px; }
+.services { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.services button { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 64px; padding: 0 12px; border: 1px solid var(--ink); clip-path: var(--notch); font-family: var(--font-sans); font-size: 16px; font-weight: 700; }
+.services button:hover { background: var(--secondary); }
+.services button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+#route:not(:empty) { margin-top: 20px; }
+.btn.big { min-height: 48px; padding: 0 20px; font-size: 16px; font-weight: 700; text-decoration: none; }
+/* what to press on the other side */
+.presses { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 16px 0 0; padding: 0; list-style: none; }
+.presses li { display: flex; align-items: center; gap: 8px; }
+.presses li + li::before { content: "\2192"; color: var(--muted-ink); }
+.presses b { padding: 3px 8px; border: 1px dotted var(--rule-strong); font-weight: 500; }
+#route p { margin-bottom: 16px; }
+#route .start-note { margin: 16px 0 0; }
+#drop.over { background: var(--secondary); }
+#drop .start-go { margin-top: 0; }
+.drop-hint { color: var(--muted-ink); }
+@media (hover: none) { .drop-hint { display: none; } }
+#playlists { list-style: none; margin: 0; padding: 0; }
+#playlists li { display: flex; align-items: center; gap: 12px; padding: 8px 0; border-bottom: 1px dotted var(--rule-strong); }
+#playlists li:first-child { margin-top: 12px; }
+#playlists b { flex: 1; min-width: 0; font-weight: 500; overflow-wrap: anywhere; }
+#fileProblem:not(:empty) { margin-top: 12px; padding: 8px 12px; border: 1px solid var(--ink); }
+.name-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; font-weight: 500; }
+.start-go { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; margin-top: 20px; }
+.start-bar { height: 12px; margin: 20px 0 8px; padding: 2px; border: 1px solid var(--ink); }
+#bar { height: 100%; width: 0; background: var(--ink); }
+#result:not(:empty) { margin-top: 20px; padding-top: 16px; border-top: 1px dotted var(--rule-strong); }
+#result p { margin-bottom: 12px; }
+#result summary { cursor: pointer; min-height: var(--target); }
+#result ul { max-height: 260px; overflow: auto; margin: 0 0 16px; padding-left: 20px; }
+.start-note { color: var(--muted-ink); }
+#changePlaylists { font-size: 14px; }
+.start-page .btn.primary:disabled { background: var(--paper); color: var(--muted-ink); box-shadow: none; }
+@media (max-width: 900px) {
+  .start-page { padding-top: 32px; }
+  .start-page h1 { font-size: 32px; line-height: 36px; }
+  .topbar:has(#changePlaylists) { flex-wrap: wrap; gap: 0 16px; }
+  #changePlaylists { padding: 0; text-decoration: underline; text-underline-offset: 3px; }
+  #changePlaylists::before, #changePlaylists::after { display: none; }
+}
