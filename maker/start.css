@@ -44,3 +44,12 @@
   #changePlaylists { padding: 0; text-decoration: underline; text-underline-offset: 3px; }
   #changePlaylists::before, #changePlaylists::after { display: none; }
 }
+#copied { margin-bottom: 20px; padding-bottom: 20px; border-bottom: 1px dotted var(--rule-strong); }
+#copied p:not(:empty) { margin: 12px 0 8px; }
+#copied textarea { width: 100%; height: auto; }
+.arriving #copied { margin: 0; padding: 0; border: 0; }
+.arriving #copied ~ * { display: none; }
+.no-files #drop .start-go, .no-files #drop:not(:has(li)) { display: none; }
+#route .start-go { margin-top: 0; }
+#route details { margin-top: 12px; }
+#route summary { cursor: pointer; min-height: var(--target); display: flex; align-items: center; }
