@@ -24,22 +24,8 @@ KEY_SEVERITY = {
     (11,0):0.40, (11,1):0.47,
 }
 
-GENRE_STRONG = ['glam metal','heavy metal','thrash metal','speed metal','black metal','doom metal',
-    'stoner rock','stoner metal','industrial rock','industrial metal','nu metal','rap metal',
-    'metalcore','deathcore','hardcore punk','post-hardcore','screamo','horrorcore','noise rock',
-    'progressive metal']
-GENRE_WEAK = ['hard rock','gothic rock','rap rock','gangster rap']
-
 MOODS = ['Happy','Exuberance','Energetic','Frantic','Anxious/Sad','Depression','Calm','Contentment']
 RV_ANCHORS = [1.0, 0.592, 0.328, 0.165, 0.0, 0.134, 0.329, 0.758]
-
-def genre_flag(genres_raw):
-    if not isinstance(genres_raw, str) or not genres_raw:
-        return False
-    low = genres_raw.lower()
-    s = sum(1 for k in GENRE_STRONG if k in low)
-    w = sum(1 for k in GENRE_WEAK if k in low)
-    return s >= 1 or (s + w) >= 2
 
 # Keys the page colors as Frantic, Anxious/Sad or Depression (KEY_MOODS in src/app.js). A song in one of them
 # that sounds cheerful has its stress moved halfway to 0.70, the usual stress of those moods.
@@ -52,7 +38,7 @@ KEY_MOODS = {  # (key, mode): the mood each key is colored on the page; same as 
     (6,0):"Anxious/Sad", (6,1):"Happy", (7,0):"Anxious/Sad", (7,1):"Contentment", (8,0):"Frantic", (8,1):"Depression",
     (9,0):"Calm", (9,1):"Happy", (10,0):"Depression", (10,1):"Happy", (11,0):"Calm", (11,1):"Frantic",
 }
-FAST, LIVELY = 124.5, 0.80  # an Energetic song needs this tempo or this much energy; same as in rescore.py
+FAST, LIVELY = 124.5, 0.797  # an Energetic song needs this tempo or this much energy; same as in rescore.py
 GENTLE = 0.65  # an Exuberance song in a Contentment key needs this much energy at any tempo; same as in rescore.py
 TENSE = 0.30  # an Exuberance song in the Energetic key needs this much stress to count as Energetic; same as in rescore.py
 WISTFUL, LONGER = 0.335, 240  # valence and seconds; same as in rescore.py
@@ -64,7 +50,8 @@ DOWNCAST, HUSHED = 0.40, 0.10  # a Calm song at least UNEASY with less valence t
 SOFT = 0.40  # a Calm song in a Contentment key with less energy than this and under 25% strength counts as Contentment; same as in rescore.py
 HEAVY, LONG = 0.565, 230  # a sad song like that stays Calm with less stress than the first, if it is no longer than this many seconds; same as in rescore.py
 EASED = 0.30  # a song that comes out Depression in a Contentment key needs this much strength to stay there; same as in rescore.py
-MILD = 0.35  # an Energetic song with less strength than this counts as its key's mood; same as in rescore.py
+STRESS_SPREAD = 1.0816  # stress counts as this much more spread out than it is; same as in rescore.py
+MILD = 0.34  # an Energetic song with less strength than this counts as its key's mood; same as in rescore.py
 CHEERFUL, CHEERFUL_MINOR, DARK_STRESS = 0.75, 0.60, 0.70
 DARK_PULL = 0.25  # how far every other song in a dark key moves; same as in rescore.py
 DARK_MOODS = "Frantic", "Anxious/Sad", "Depression"
@@ -95,7 +82,7 @@ def run_pipeline(csv_files):
     # Mean key_severity across tracks with known keys -- neutral fallback for tracks whose
     # Key/Mode is unknown (e.g. recovered via direct audio-file analysis rather than a
     # catalog lookup, which doesn't return key/mode at all). Documented transparently via
-    # key_has_data, same pattern as the existing genre_has_data flag for missing genre text.
+    # key_has_data.
     known = full[full["Key"].notna() & full["Mode"].notna()]
     mean_key_severity = (
         known.apply(lambda r: KEY_SEVERITY[(int(r["Key"]), int(r["Mode"]))], axis=1).mean()
@@ -109,8 +96,6 @@ def run_pipeline(csv_files):
 
     full["key_severity"] = full.apply(_key_severity, axis=1)
     full["key_name"] = full["Key"].apply(lambda k: KEY_NAMES[int(k)] if pd.notna(k) else "Unknown")
-    full["genre_flag"] = full["Genres"].apply(genre_flag)
-    full["genre_has_data"] = full["Genres"].apply(lambda g: isinstance(g,str) and len(g)>0)
 
     # Energy-axis mean-centering correction (committed 2026-12-15): energy_axis's true
     # dataset mean runs well above the arbitrary 0.5 fixed point used for stress_axis
@@ -125,11 +110,11 @@ def run_pipeline(csv_files):
     mean_energy = full["energy_axis"].mean()
     energy_center = 0.5 + 0.5 * (mean_energy - 0.5)
 
-    stress_raw = 0.75*(1-full["Valence"]) + 0.25*full["key_severity"] + full["genre_flag"].map({True:0.30, False:0.0})
+    stress_raw = 0.75*(1-full["Valence"]) + 0.25*full["key_severity"]
     stress_raw += ENERGY_SHARE * (full["energy_axis"] - energy_center)
     full["stress_axis"] = stress_raw.clip(0.0, 1.0).round(3)
     std_energy = full["energy_axis"].std()
-    std_stress = full["stress_axis"].std()  # before the pull of a dark key, so it doesn't shift the other songs
+    std_stress = STRESS_SPREAD * full["stress_axis"].std()  # before the pull of a dark key, so it doesn't shift the other songs
 
     base = full["stress_axis"].copy()
     minor = full["Mode"] == 0
@@ -263,6 +248,7 @@ def run_pipeline(csv_files):
     mood = mood.mask((first == "Energetic") & key_mood.notna() & fast & (level >= 0.605) & (full["Valence"] < 0.75), "Frantic")
     weary = (landed == "Frantic") & key_mood.notna() & ~in_dark_key & ~fast & (full["Energy"] < LIVELY) & (level >= 0.53) & (level < 0.59) & (seconds > 150)
     mood = mood.mask((first == "Frantic") & weary, "Anxious/Sad")
+    mood = mood.mask((first == "Frantic") & key_mood.notna() & ~fast & (full["Energy"] < LIVELY) & (level >= 0.66), "Anxious/Sad")
     full["stress_axis"] = stress
     full["stress_lift"] = (stress - base).round(3)
     full["happiness_score"] = (1 - stress).round(3)

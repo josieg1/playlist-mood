@@ -410,10 +410,8 @@ const infoNote = (label, text) => `<details class="info"><summary aria-label="${
 
 function buildBreakdownHtml(t) {
   const part = (name, label, f) => meterRow(icon(name) + label, t[f], energyColor(t[f], FEATURE_AVG[f]), { sub: true });
-  const genres = t.genre_has_data || t.genre_flag ? esc(t.genres_raw.split(",").slice(0, 3).join(", ")) : "";
   let html = `<div class="groupbox"><h3 class="groupbox-label">${icon("heartbeat")}Mood breakdown</h3>`
-    + infoNote("Color key, genre and stress level", colorKey + "<p>" + (t.genre_flag ? `Genre flagged aggressive (${genres}) &mdash; +0.30 nudge applied to Stress axis.`
-      : t.genre_has_data ? `Genres: ${genres} &mdash; not in the aggression-flagged list.` : "No genre data available for this track.") + "</p><p>Stress level compares this song with all the others, and energy adds to it. 0.80 means more stressful than 80% of them. The mood comes from the stress axis.</p>");
+    + infoNote("Color key and stress level", colorKey + "<p>Stress level compares this song with all the others, and energy adds to it. 0.80 means more stressful than 80% of them. The mood comes from the stress axis.</p>");
   html += '<div class="panel-meter-group">'
     + meterRow("Energy axis", t.energy_axis, energyColor(t.energy_axis, ENERGY_CENTER), { composite: true })
     + part("flash", "Energy", "energy") + part("sound", "Loudness", "norm_loudness")

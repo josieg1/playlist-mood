@@ -33,20 +33,21 @@ node maker/build.js     # maker/ + src/ + data/ -> make/index.html
 ```
 Exportify CSVs ──► scripts/pipeline.py ──► scripts/export_data.py ──► data/mood_data.json
                     (audio features,        (tracks / monthly / daily)        │
-                     key, genre flag)                                          ▼
+                     key)                                                      ▼
                                        data/spotify_meta.json ───────► scripts/build_site.py ──► index.html
 ```
 
 - `energy_axis = 0.45·Energy + 0.25·loudness + 0.20·tempo + 0.10·Danceability` (loudness and tempo normalized), with its middle at ≈0.546, halfway from 0.5 to the playlist's average.
-- `stress_axis = 0.75·(1 − Valence) + 0.25·key_severity + 0.10·(energy_axis − its middle) (+ 0.30 if the artist's genres are aggression-flagged)`, kept between 0 and 1.
-- Both axes are z-scored, the angle picks one of eight 45° sectors, and the distance from center is the intensity. The angle also gives the research valence, which is pulled toward 0.5 as the intensity drops.
+- `stress_axis = 0.75·(1 − Valence) + 0.25·key_severity + 0.10·(energy_axis − its middle)`, kept between 0 and 1.
+- Genre is not part of the score.
+- Both axes are z-scored (with the stress spread times 1.0816, the scale the rules were tuned on), the angle picks one of eight 45° sectors, and the distance from center is the intensity. The angle also gives the research valence, which is pulled toward 0.5 as the intensity drops.
 - A key colored Frantic, Anxious/Sad or Depression pulls the stress toward 0.70: a quarter of the way, or halfway for a cheerful song (valence of 0.75 or more, 0.60 in a minor key). A cheerful song in a minor key that would still come out Calm or Contentment moves three quarters of the way. `stress_lift` is the amount added.
 - When only that pull turns a Calm or Contentment song into Depression, it needs an intensity of 0.25. A weaker one stays as it was.
 - A song that comes out Happy with an intensity under 0.25 counts as Calm.
 - The stress level in a song's details is `stress_axis + 0.75·(energy_axis − middle)`, ranked against every other song. It is for reading only and doesn't pick the mood (`stressLevel` in `src/app.js`).
 - A song that comes out Exuberance with a stress of 0.39 or more counts as Energetic.
-- A song that comes out Energetic with an intensity under 0.35 counts as its key's mood, or as Calm if its key is colored Happy (Anxious/Sad if its valence is under 0.5 and its stress at least 0.465, or if its valence is under 0.6 and its danceability under 0.5).
-- A song that comes out Energetic with a tempo under 125 and an energy under 0.80 counts as its key's mood. If the key is colored Happy, Exuberance or Energetic, it counts as Anxious/Sad or Calm by the same test. In the key colored Energetic, a song with an intensity under 0.35 needs the fast tempo even if its energy is high.
+- A song that comes out Energetic with an intensity under 0.34 counts as its key's mood, or as Calm if its key is colored Happy (Anxious/Sad if its valence is under 0.5 and its stress at least 0.465, or if its valence is under 0.6 and its danceability under 0.5).
+- A song that comes out Energetic with a tempo under 125 and an energy under 0.80 counts as its key's mood. If the key is colored Happy, Exuberance or Energetic, it counts as Anxious/Sad or Calm by the same test. In the key colored Energetic, a song with an intensity under 0.34 needs the fast tempo even if its energy is high.
 - If either of those two rules would make a song Contentment, it counts as Anxious/Sad instead if it passes the same Anxious/Sad test, its intensity is at least 0.25 and its tempo is under 110.
 - A song that comes out Depression in a key colored Contentment with an intensity under 0.30 counts as Contentment.
 - A song that lands on Anxious/Sad in a key colored Contentment with an intensity of at least 0.06 and under 0.25 counts as Contentment.
@@ -71,7 +72,8 @@ Exportify CSVs ──► scripts/pipeline.py ──► scripts/export_data.py �
   - Energetic in a key colored Calm stays Energetic if its tempo is at least 125 and its intensity at least 0.25.
   - Energetic counts as Frantic if its tempo is at least 125, its stress at least 0.605 and its valence under 0.75.
   - Frantic counts as Anxious/Sad if its tempo is under 125, its energy under 0.80, its stress from 0.53 to 0.59 and it lasts over 2:30, unless its key is dark.
-- The *How it's weighed* page inside the app (`src/weighed.js`) shows these sums for any song, and documents every constant and source (Thayer, Schubart's key characteristics, ReccoBeats, MusicBrainz).
+  - Frantic also counts as Anxious/Sad in any key if its tempo is under 125, its energy under 0.80 and its stress at least 0.66.
+- The *How it's weighed* page inside the app (`src/weighed.js`) shows these sums for any song, and documents every constant and source (Thayer, Schubart's key characteristics, ReccoBeats).
 
 ## Correcting a mood
 
@@ -129,7 +131,7 @@ python3 scripts/build_site.py
 | Path | What |
 | --- | --- |
 | `src/` | `style.css`, `body.html`, `app.js`, `weighed.js`, `lyrics.js`, `listen.js` — the interface |
-| `data/` | exported mood data, Spotify cover metadata, MusicBrainz genres |
+| `data/` | exported mood data, Spotify cover metadata, MusicBrainz genres (no longer used) |
 | `scripts/` | pipeline, export, id attach, cover fetch, site build |
 | `scripts/enrichment/` | one-off provenance scripts (ReccoBeats audio features, audio-file analysis, MusicBrainz genres) |
 | `index.html` | the built site |

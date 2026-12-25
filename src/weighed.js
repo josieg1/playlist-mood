@@ -6,7 +6,7 @@ const WEIGH_FIRST = [
   "1kSWrMDt439cT64WpjJigW", // 19-2000, Happy
   "4ccM2xBxicGigjLqt6A0YY", // Accidentally In Love, Exuberance
   "0knbMPVHpFbsx38pLoYSRs", // Hysteria, Energetic
-  "3ckd4YA4LcD3j50rfIVwUe", // Head Like A Hole, Frantic
+  "2nLtzopw4rPReszdYBJU6h", // Numb, Frantic
   "383QXk8nb2YrARMUwDdjQS", // Psycho, changed by hand
   "2mxPSHEwjJWOQS7lGw6btF", // Lucky Man, Anxious/Sad
   "0uOeAmfdyaekD2RIGwCDwq", // Glass Eyes, Depression
@@ -17,16 +17,15 @@ const WEIGH_FIRST = [
 // The wheel's slices, counterclockwise from high stress.
 const WHEEL_MOODS = ["Anxious/Sad", "Frantic", "Energetic", "Exuberance", "Happy", "Contentment", "Calm", "Depression"];
 const ENERGY_PARTS = [["Energy", "energy", .45, "#FF5E5E"], ["Loudness", "norm_loudness", .25, "#FF7E7E"], ["Tempo", "norm_tempo", .2, "#FF9E9E"], ["Danceability", "danceability", .1, "#FFBEBE"]];
-const GENRE_BOOST = .3;
 const ENERGY_SHARE = .1; // of the energy above or below the middle, added to stress
 
-// The same corrections as scripts/pipeline.py: each score is divided by its spread, and
+// The same corrections as scripts/pipeline.py: each score is divided by its spread (1.0816 times it for stress, the scale the rules were tuned on), and
 // the middle of energy sits halfway from 0.5 to the playlist's average.
 const WHEEL_SCALE = (() => {
   const mean = a => a.reduce((x, y) => x + y, 0) / a.length;
   const spread = a => { const m = mean(a); return Math.sqrt(a.reduce((x, y) => x + (y - m) ** 2, 0) / (a.length - 1)); };
   const energy = TRACKS.map(t => t.energy_axis), stress = TRACKS.map(t => t.stress_axis - (t.stress_lift || 0));
-  return { energy: spread(energy), stress: spread(stress), middle: .5 + .5 * (mean(energy) - .5) };
+  return { energy: spread(energy), stress: 1.0816 * spread(stress), middle: .5 + .5 * (mean(energy) - .5) };
 })();
 const wheelPoint = (energy, stress) => {
   const x = (stress - .5) / WHEEL_SCALE.stress, y = (energy - WHEEL_SCALE.middle) / WHEEL_SCALE.energy;
@@ -71,8 +70,9 @@ const wheelMood = angle => WHEEL_MOODS[(Math.round(angle / 45) + 8) % 8];
 //             neither quiet nor very loud (0.62 to 0.86)
 //   charged   Energetic counts as Frantic if it is fast with a stress of 0.605 or more and a valence under 0.75
 //   weary     Frantic with a stress of 0.53 to 0.59 counts as Anxious/Sad if it is slow and over 2:30, unless its key is a dark one
+//   heavy     Frantic with a stress of 0.66 or more counts as Anxious/Sad if it is slow
 // A mildly Energetic song in a Calm key also stays Energetic if it is fast and not faint.
-const FAINT = .25, STRESSED = .39, MILD = .35, FAST = 124.5, LIVELY = .8, GENTLE = .65, TENSE = .3, LOUD = .8, EASED = .3, PLODDING = 110, UNEASY = .465, STIFF = .5, DOWNCAST = .4, HUSHED = .1, HEAVY = .565;
+const FAINT = .25, STRESSED = .39, MILD = .34, FAST = 124.5, LIVELY = .797, GENTLE = .65, TENSE = .3, LOUD = .8, EASED = .3, PLODDING = 110, UNEASY = .465, STIFF = .5, DOWNCAST = .4, HUSHED = .1, HEAVY = .565;
 const DARK_MOODS = ["Frantic", "Anxious/Sad", "Depression"];
 const beatsPerMinute = t => 64.043 + t.norm_tempo * 146.452;
 const isSlow = t => beatsPerMinute(t) < FAST && t.energy < LIVELY;
@@ -98,6 +98,7 @@ function settledBy(t, from, scored) {
   if (inDarkKey(t) && faint && isUneasy(t) && t.stress_axis >= .5 && seconds > 180 && DARK_MOODS.includes(scored) && soundsLike(t) !== "Exuberance" && soundsLike(t) !== "Happy" && soundsLike(t) !== "Energetic") return "brooding";
   if (scored === "Frantic" && fast && t.stress_axis >= .605 && t.valence < .75 && (from === "Energetic" || from === "Exuberance") && t.intensity >= MILD) return "charged";
   if (from === "Frantic" && scored === "Anxious/Sad" && !inDarkKey(t) && isSlow(t) && t.stress_axis >= .53 && t.stress_axis < .59) return "weary";
+  if (from === "Frantic" && scored === "Anxious/Sad" && isSlow(t) && t.stress_axis >= .66) return "heavy";
   return null;
 }
 // The slice a song landed in and the rule that moved it from there, or null.
@@ -165,14 +166,13 @@ const liftShare = t => !isCheerful(t) ? .25 : t.stress_lift / (.7 - t.stress_axi
 const LIFT_WORDS = { .25: "a quarter of the way", .5: "halfway", .75: "three quarters of the way" };
 function stressReceipt(t) {
   const fromEnergy = Math.round(ENERGY_SHARE * (t.energy_axis - WHEEL_SCALE.middle) * 100) / 100;
-  const values = [.75 * (1 - t.valence), .25 * t.key_severity, t.genre_flag ? GENRE_BOOST : 0, fromEnergy];
+  const values = [.75 * (1 - t.valence), .25 * t.key_severity, fromEnergy];
   const full = values.reduce((a, b) => a + b, 0), over = Math.round(full * 100) / 100 - 1;
   const lift = t.stress_lift || 0;
-  const amounts = roundedParts(values.slice(0, 2), (over > 0 ? full : t.stress_axis) - values[2] - fromEnergy - Math.round(lift * 100) / 100);
+  const amounts = roundedParts(values.slice(0, 2), (over > 0 ? full : t.stress_axis) - fromEnergy - Math.round(lift * 100) / 100);
   const parts = [
     { name: "Valence, reversed", color: "#A98BCF", sum: `${(1 - t.valence).toFixed(2)} &times; 75%`, amount: amounts[0] },
     { name: hasKey(t) ? "Key" : "Key, average", color: "#C5B1DF", sum: `${t.key_severity.toFixed(2)} &times; 25%`, amount: amounts[1] },
-    { name: "Metal or similar", color: "#F0E8FA", sum: t.genre_flag ? "Tagged" : t.genre_has_data ? "Not tagged" : "No tags", amount: values[2] },
     { name: "Energy", color: "#FF7E7E", sum: `${t.energy_axis < WHEEL_SCALE.middle ? "Below" : "Above"} the middle &times; 10%`, amount: fromEnergy },
   ];
   if (lift) parts.push({ name: "Dark key", color: "#7E5FA8", sum: `${liftShare(t) * 100}% of the way to 0.70`, amount: Math.round(lift * 100) / 100 });
@@ -222,6 +222,7 @@ function weighedReason(t) {
       brooding: `It leans toward ${moved.from}, but at only ${strength}, and ${key} is a dark key. A valence of ${t.valence.toFixed(2)} with a stress of ${t.stress_axis.toFixed(2)} is too uneasy for Calm, so it counts as ${scored}.`,
       charged: `It leans toward ${moved.from}, but it's fast (about ${Math.round(beatsPerMinute(t))} beats per minute) and a stress of ${t.stress_axis.toFixed(2)} is high for that mood, so it counts as Frantic.`,
       weary: `It leans toward Frantic, but at about ${Math.round(beatsPerMinute(t))} beats per minute and an energy of ${t.energy.toFixed(2)} it's neither fast nor lively, and a stress of ${t.stress_axis.toFixed(2)} is mild for that mood. It counts as Anxious/Sad.`,
+      heavy: `It leans toward Frantic, but at about ${Math.round(beatsPerMinute(t))} beats per minute and an energy of ${t.energy.toFixed(2)} it's neither fast nor lively, and a stress of ${t.stress_axis.toFixed(2)} is heavy. It counts as Anxious/Sad.`,
       mild: `It leans toward Energetic, but at only ${strength}. When it's this mild the key decides, and ${key} is ${own === "Happy" ? "Happy, which counts as Calm when faint" : own}.`,
       unsettled: `It leans toward Energetic, but at only ${strength}, and about ${Math.round(beatsPerMinute(t))} beats per minute isn't fast. With its stress of ${t.stress_axis.toFixed(2)} it counts as ${scored}.`,
       uneasy: `It leans toward Energetic, but at only ${strength}. ${t.stress_axis >= UNEASY && t.valence < .5 ? `Its valence of ${t.valence.toFixed(2)} and stress of ${t.stress_axis.toFixed(2)} are too uneasy for Calm` : `Its valence of ${t.valence.toFixed(2)} isn't cheerful, and a danceability of ${t.danceability.toFixed(2)} is too uneasy for Calm`}, so it counts as Anxious/Sad.`,
@@ -232,10 +233,6 @@ function weighedReason(t) {
     return pull + why[moved.rule];
   }
   if (pull) return pull + first;
-  if (t.genre_flag) {
-    const without = wheelMood(wheelPoint(t.energy_axis, .75 * (1 - t.valence) + .25 * t.key_severity + ENERGY_SHARE * (t.energy_axis - WHEEL_SCALE.middle)).angle);
-    return without === scored ? first : `${first} Its genre tags made the difference: without them it would be ${without}.`;
-  }
   return t.intensity < FAINT && !first.includes("leaning") ? `${first} It sits close to the middle, so the mood is faint.` : first;
 }
 

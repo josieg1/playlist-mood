@@ -744,9 +744,9 @@ button.cal-day:hover .face, .cal-day.current .face { filter: none; }
           <code>0.45 energy + 0.25 loudness + 0.20 tempo + 0.10 danceability</code>
           <p>The choice of measurements follows the intensity, rhythm and timbre columns in the Tufts mood table. The exact weights are a design choice made for this chart.</p>
           <h3>Stress</h3>
-          <code>0.75 (1 &minus; valence) + 0.25 key severity + 0.10 (energy &minus; its middle), then + 0.30 if flagged, up to 1.0</code>
+          <code>0.75 (1 &minus; valence) + 0.25 key severity + 0.10 (energy &minus; its middle), up to 1.0</code>
           <p>A key adds from 0.01 in A major to 0.24 in D# minor. The weights changed several times after testing against how songs really feel, most recently against 94 songs whose moods Josie had judged.</p>
-          <p>The 0.30 is for loud, aggressive songs in cheerful keys, such as "Head Like A Hole". It only looks at a short list of genres, because a 2020 study of 9 datasets found genre explains only about 16% of the differences in valence. About a third of the songs have no genre tags and get no boost.</p>
+          <p>Genre isn't part of the score. Metal and similar songs used to get extra stress for their tags, but that ignored how each song sounds, and about a third of the songs have no tags.</p>
           <h3>The pull of a dark key</h3>
           <p>A key counts as dark when its color is Frantic, Anxious/Sad or Depression. Valence can hide a dark key, so these keys move the stress score toward 0.70, the usual stress of those moods.</p>
           <ul>
@@ -760,7 +760,7 @@ button.cal-day:hover .face, .cal-day.current .face { filter: none; }
           <p>Energy and stress point in a direction on the wheel, and the nearest of its eight slices is the mood. The distance from the middle is the song's strength, also called intensity.</p>
           <p>The direction also gives the research valence, the height used on the Timeline. The weaker the mood, the closer that sits to 0.5.</p>
           <h3>Balancing the two scores</h3>
-          <p>Stress varies more than energy across the playlist, so each score is divided by its own spread. Otherwise stress would quietly count for more.</p>
+          <p>Stress varies more than energy across the playlist, so each score is divided by its own spread. Otherwise stress would quietly count for more. Stress counts as 8% more spread out than it is, which keeps the scale the rules were tuned on.</p>
           <p>The playlist also runs energetic, with an average energy of 0.59. The middle of the energy scale sits halfway between 0.50 and that average, so that fewer songs count as high energy. The middle and both spreads are worked out again whenever a new month is added.</p>
           <h3>Stress level in a song's details</h3>
           <p>This is the stress score with 0.75 of the energy above or below the middle added, ranked against every other song from 0 to 1. It's only for reading and doesn't change any mood. Frantic comes out highest, which is Josie's judgment: Thayer's model puts anxious and sad at the top.</p>
@@ -778,7 +778,7 @@ button.cal-day:hover .face, .cal-day.current .face { filter: none; }
           <p>The wheel gives a first mood. About 1 in 5 songs then move to another one, because the scores miss something you can hear. The key, the tempo and the strength of the first mood decide most of these moves. Most rules started with a song Josie judged by ear.</p>
           <dl class="weigh-terms">
             <dt>Faint</dt><dd>Less than 25% strength</dd>
-            <dt>Mild</dt><dd>Less than 35% strength</dd>
+            <dt>Mild</dt><dd>Less than 34% strength</dd>
             <dt>Fast</dt><dd>125 beats per minute or more</dd>
             <dt>Lively</dt><dd>An energy of 0.80 or more</dd>
             <dt>Uneasy</dt><dd>A valence under 0.50 with a stress of 0.47 or more, or a valence under 0.60 with a danceability under 0.50</dd>
@@ -827,6 +827,7 @@ button.cal-day:hover .face, .cal-day.current .face { filter: none; }
           <div class="weigh-notes">
             <ul>
               <li><b>Anxious/Sad</b> if it's neither fast nor lively, over 2:30, and its stress is between 0.53 and 0.59, like "Hamptons" by The Marías. Dark keys are left alone.</li>
+              <li><b>Anxious/Sad</b> in any key if it's neither fast nor lively and its stress is 0.66 or more, like "Schism" by TOOL.</li>
               <li><b>Its key's mood</b> if it's mild and only the pull of a dark key made it Frantic.</li>
             </ul>
           </div>
@@ -939,23 +940,6 @@ button.cal-day:hover .face, .cal-day.current .face { filter: none; }
             <p>It had 42 of November's 57 songs. The other 15, mostly new 2026 releases, were measured from their 30-second Spotify previews. That gives no key, so 13 had theirs added by hand, mostly from published chords, sheet music and key listings. The other 2, both live covers, use the playlist's average key severity, and their details say so.</p>
             <p class="cite">ReccoBeats API, free, no key needed</p>
             <a href="https://reccobeats.com" target="_blank" rel="noopener">Visit ReccoBeats</a>
-          </div>
-        </details>
-        <details>
-          <summary><b>Spotify genres</b><span>The boost for metal, industrial and similar</span></summary>
-          <div class="weigh-notes">
-            <p>Artist genre tags catch aggressive songs that the other numbers miss, such as "Head Like A Hole", which is in A major. The rule only looks for a short list of genres, including metal, industrial, hardcore, doom and nu metal. It was tested on three songs known to be wrong and fixed all three, with few false alarms. The 35% or so of songs without tags are left alone.</p>
-            <p class="cite">Spotify Web API, artist genres, informed by genre and emotion research in the style of Eerola &amp; Vuoskoski</p>
-          </div>
-        </details>
-        <details>
-          <summary><b>MusicBrainz</b><span>Genre tags, since November 2026</span></summary>
-          <div class="weigh-notes">
-            <p>Spotify no longer returns genres to most apps. A test with My Chemical Romance, Muse and Radiohead came back empty. MusicBrainz has tags voted on by its community, in the same words the genre rule looks for.</p>
-            <p>44 of November's 50 artists had tags. Some had to be matched by hand, since a search for Muse first found "Faith and the Muse". The other 6 are mostly small credits, such as the radio station triple j, and count as songs without tags.</p>
-            <p>Two others were ruled out. Last.fm has needed a paid plan since December 1, 2026, and SoundStat called "Mama" by My Chemical Romance indie pop.</p>
-            <p class="cite">MusicBrainz Web Service, free, no key needed</p>
-            <a href="https://musicbrainz.org" target="_blank" rel="noopener">Visit MusicBrainz</a>
           </div>
         </details>
         <details>
@@ -1463,10 +1447,8 @@ const infoNote = (label, text) => `<details class="info"><summary aria-label="${
 
 function buildBreakdownHtml(t) {
   const part = (name, label, f) => meterRow(icon(name) + label, t[f], energyColor(t[f], FEATURE_AVG[f]), { sub: true });
-  const genres = t.genre_has_data || t.genre_flag ? esc(t.genres_raw.split(",").slice(0, 3).join(", ")) : "";
   let html = `<div class="groupbox"><h3 class="groupbox-label">${icon("heartbeat")}Mood breakdown</h3>`
-    + infoNote("Color key, genre and stress level", colorKey + "<p>" + (t.genre_flag ? `Genre flagged aggressive (${genres}) &mdash; +0.30 nudge applied to Stress axis.`
-      : t.genre_has_data ? `Genres: ${genres} &mdash; not in the aggression-flagged list.` : "No genre data available for this track.") + "</p><p>Stress level compares this song with all the others, and energy adds to it. 0.80 means more stressful than 80% of them. The mood comes from the stress axis.</p>");
+    + infoNote("Color key and stress level", colorKey + "<p>Stress level compares this song with all the others, and energy adds to it. 0.80 means more stressful than 80% of them. The mood comes from the stress axis.</p>");
   html += '<div class="panel-meter-group">'
     + meterRow("Energy axis", t.energy_axis, energyColor(t.energy_axis, ENERGY_CENTER), { composite: true })
     + part("flash", "Energy", "energy") + part("sound", "Loudness", "norm_loudness")
@@ -2028,10 +2010,9 @@ const WEIGH_FIRST = MOOD_ORDER.map(m => TRACKS.filter(t => t.mood === m).sort((a
 // The wheel's slices, counterclockwise from high stress.
 const WHEEL_MOODS = ["Anxious/Sad", "Frantic", "Energetic", "Exuberance", "Happy", "Contentment", "Calm", "Depression"];
 const ENERGY_PARTS = [["Energy", "energy", .45, "#FF5E5E"], ["Loudness", "norm_loudness", .25, "#FF7E7E"], ["Tempo", "norm_tempo", .2, "#FF9E9E"], ["Danceability", "danceability", .1, "#FFBEBE"]];
-const GENRE_BOOST = .3;
 const ENERGY_SHARE = .1; // of the energy above or below the middle, added to stress
 
-// The same corrections as scripts/pipeline.py: each score is divided by its spread, and
+// The same corrections as scripts/pipeline.py: each score is divided by its spread (1.0816 times it for stress, the scale the rules were tuned on), and
 // the middle of energy sits halfway from 0.5 to the playlist's average.
 const WHEEL_SCALE = { energy: REFERENCE.energySpread, stress: REFERENCE.stressSpread, middle: REFERENCE.middle };
 const wheelPoint = (energy, stress) => {
@@ -2077,8 +2058,9 @@ const wheelMood = angle => WHEEL_MOODS[(Math.round(angle / 45) + 8) % 8];
 //             neither quiet nor very loud (0.62 to 0.86)
 //   charged   Energetic counts as Frantic if it is fast with a stress of 0.605 or more and a valence under 0.75
 //   weary     Frantic with a stress of 0.53 to 0.59 counts as Anxious/Sad if it is slow and over 2:30, unless its key is a dark one
+//   heavy     Frantic with a stress of 0.66 or more counts as Anxious/Sad if it is slow
 // A mildly Energetic song in a Calm key also stays Energetic if it is fast and not faint.
-const FAINT = .25, STRESSED = .39, MILD = .35, FAST = 124.5, LIVELY = .8, GENTLE = .65, TENSE = .3, LOUD = .8, EASED = .3, PLODDING = 110, UNEASY = .465, STIFF = .5, DOWNCAST = .4, HUSHED = .1, HEAVY = .565;
+const FAINT = .25, STRESSED = .39, MILD = .34, FAST = 124.5, LIVELY = .797, GENTLE = .65, TENSE = .3, LOUD = .8, EASED = .3, PLODDING = 110, UNEASY = .465, STIFF = .5, DOWNCAST = .4, HUSHED = .1, HEAVY = .565;
 const DARK_MOODS = ["Frantic", "Anxious/Sad", "Depression"];
 const beatsPerMinute = t => 64.043 + t.norm_tempo * 146.452;
 const isSlow = t => beatsPerMinute(t) < FAST && t.energy < LIVELY;
@@ -2104,6 +2086,7 @@ function settledBy(t, from, scored) {
   if (inDarkKey(t) && faint && isUneasy(t) && t.stress_axis >= .5 && seconds > 180 && DARK_MOODS.includes(scored) && soundsLike(t) !== "Exuberance" && soundsLike(t) !== "Happy" && soundsLike(t) !== "Energetic") return "brooding";
   if (scored === "Frantic" && fast && t.stress_axis >= .605 && t.valence < .75 && (from === "Energetic" || from === "Exuberance") && t.intensity >= MILD) return "charged";
   if (from === "Frantic" && scored === "Anxious/Sad" && !inDarkKey(t) && isSlow(t) && t.stress_axis >= .53 && t.stress_axis < .59) return "weary";
+  if (from === "Frantic" && scored === "Anxious/Sad" && isSlow(t) && t.stress_axis >= .66) return "heavy";
   return null;
 }
 // The slice a song landed in and the rule that moved it from there, or null.
@@ -2171,14 +2154,13 @@ const liftShare = t => !isCheerful(t) ? .25 : t.stress_lift / (.7 - t.stress_axi
 const LIFT_WORDS = { .25: "a quarter of the way", .5: "halfway", .75: "three quarters of the way" };
 function stressReceipt(t) {
   const fromEnergy = Math.round(ENERGY_SHARE * (t.energy_axis - WHEEL_SCALE.middle) * 100) / 100;
-  const values = [.75 * (1 - t.valence), .25 * t.key_severity, t.genre_flag ? GENRE_BOOST : 0, fromEnergy];
+  const values = [.75 * (1 - t.valence), .25 * t.key_severity, fromEnergy];
   const full = values.reduce((a, b) => a + b, 0), over = Math.round(full * 100) / 100 - 1;
   const lift = t.stress_lift || 0;
-  const amounts = roundedParts(values.slice(0, 2), (over > 0 ? full : t.stress_axis) - values[2] - fromEnergy - Math.round(lift * 100) / 100);
+  const amounts = roundedParts(values.slice(0, 2), (over > 0 ? full : t.stress_axis) - fromEnergy - Math.round(lift * 100) / 100);
   const parts = [
     { name: "Valence, reversed", color: "#A98BCF", sum: `${(1 - t.valence).toFixed(2)} &times; 75%`, amount: amounts[0] },
     { name: hasKey(t) ? "Key" : "Key, average", color: "#C5B1DF", sum: `${t.key_severity.toFixed(2)} &times; 25%`, amount: amounts[1] },
-    { name: "Metal or similar", color: "#F0E8FA", sum: t.genre_flag ? "Tagged" : t.genre_has_data ? "Not tagged" : "No tags", amount: values[2] },
     { name: "Energy", color: "#FF7E7E", sum: `${t.energy_axis < WHEEL_SCALE.middle ? "Below" : "Above"} the middle &times; 10%`, amount: fromEnergy },
   ];
   if (lift) parts.push({ name: "Dark key", color: "#7E5FA8", sum: `${liftShare(t) * 100}% of the way to 0.70`, amount: Math.round(lift * 100) / 100 });
@@ -2228,6 +2210,7 @@ function weighedReason(t) {
       brooding: `It leans toward ${moved.from}, but at only ${strength}, and ${key} is a dark key. A valence of ${t.valence.toFixed(2)} with a stress of ${t.stress_axis.toFixed(2)} is too uneasy for Calm, so it counts as ${scored}.`,
       charged: `It leans toward ${moved.from}, but it's fast (about ${Math.round(beatsPerMinute(t))} beats per minute) and a stress of ${t.stress_axis.toFixed(2)} is high for that mood, so it counts as Frantic.`,
       weary: `It leans toward Frantic, but at about ${Math.round(beatsPerMinute(t))} beats per minute and an energy of ${t.energy.toFixed(2)} it's neither fast nor lively, and a stress of ${t.stress_axis.toFixed(2)} is mild for that mood. It counts as Anxious/Sad.`,
+      heavy: `It leans toward Frantic, but at about ${Math.round(beatsPerMinute(t))} beats per minute and an energy of ${t.energy.toFixed(2)} it's neither fast nor lively, and a stress of ${t.stress_axis.toFixed(2)} is heavy. It counts as Anxious/Sad.`,
       mild: `It leans toward Energetic, but at only ${strength}. When it's this mild the key decides, and ${key} is ${own === "Happy" ? "Happy, which counts as Calm when faint" : own}.`,
       unsettled: `It leans toward Energetic, but at only ${strength}, and about ${Math.round(beatsPerMinute(t))} beats per minute isn't fast. With its stress of ${t.stress_axis.toFixed(2)} it counts as ${scored}.`,
       uneasy: `It leans toward Energetic, but at only ${strength}. ${t.stress_axis >= UNEASY && t.valence < .5 ? `Its valence of ${t.valence.toFixed(2)} and stress of ${t.stress_axis.toFixed(2)} are too uneasy for Calm` : `Its valence of ${t.valence.toFixed(2)} isn't cheerful, and a danceability of ${t.danceability.toFixed(2)} is too uneasy for Calm`}, so it counts as Anxious/Sad.`,
@@ -2238,10 +2221,6 @@ function weighedReason(t) {
     return pull + why[moved.rule];
   }
   if (pull) return pull + first;
-  if (t.genre_flag) {
-    const without = wheelMood(wheelPoint(t.energy_axis, .75 * (1 - t.valence) + .25 * t.key_severity + ENERGY_SHARE * (t.energy_axis - WHEEL_SCALE.middle)).angle);
-    return without === scored ? first : `${first} Its genre tags made the difference: without them it would be ${without}.`;
-  }
   return t.intensity < FAINT && !first.includes("leaning") ? `${first} It sits close to the middle, so the mood is faint.` : first;
 }
 
@@ -2550,7 +2529,7 @@ listenWindow.addEventListener("keydown", e => e.stopPropagation());
 
 </script>
 <script>
-const REFERENCE = {"middle": 0.5455652715565509, "energySpread": 0.13103695364001974, "stressSpread": 0.20432307610048886, "averageSeverity": 0.33184076792772443, "keySeverity": {"0,0": 0.61, "0,1": 0.07, "1,0": 0.72, "1,1": 0.46, "2,0": 0.59, "2,1": 0.43, "3,0": 0.95, "3,1": 0.19, "4,0": 0.35, "4,1": 0.11, "5,0": 0.93, "5,1": 0.23, "6,0": 0.68, "6,1": 0.15, "7,0": 0.64, "7,1": 0.09, "8,0": 0.79, "8,1": 0.41, "9,0": 0.3, "9,1": 0.05, "10,0": 0.89, "10,1": 0.17, "11,0": 0.4, "11,1": 0.47}, "keyMoods": {"0,0": "Anxious/Sad", "0,1": "Contentment", "1,0": "Depression", "1,1": "Anxious/Sad", "2,0": "Depression", "2,1": "Energetic", "3,0": "Anxious/Sad", "3,1": "Contentment", "4,0": "Calm", "4,1": "Exuberance", "5,0": "Depression", "5,1": "Calm", "6,0": "Anxious/Sad", "6,1": "Happy", "7,0": "Anxious/Sad", "7,1": "Contentment", "8,0": "Frantic", "8,1": "Depression", "9,0": "Calm", "9,1": "Happy", "10,0": "Depression", "10,1": "Happy", "11,0": "Calm", "11,1": "Frantic"}, "loudness": [-28.714, -1.464], "tempo": [64.043, 210.495], "driven": [0.63, 0.9], "undanceable": 0.62, "pleased": [0.83, 0.85], "features": {"energy": 0.6127805151175811, "norm_loudness": 0.7332245240761478, "norm_tempo": 0.38418141097424413, "danceability": 0.5523689809630459}, "stressFeels": [0, 0.057, 0.079, 0.107, 0.127, 0.136, 0.145, 0.166, 0.18, 0.193, 0.199, 0.208, 0.219, 0.228, 0.239, 0.243, 0.249, 0.256, 0.265, 0.269, 0.276, 0.282, 0.287, 0.3, 0.308, 0.312, 0.317, 0.323, 0.328, 0.333, 0.339, 0.343, 0.346, 0.351, 0.356, 0.36, 0.365, 0.37, 0.374, 0.378, 0.384, 0.387, 0.391, 0.396, 0.401, 0.406, 0.41, 0.417, 0.423, 0.429, 0.433, 0.434, 0.436, 0.438, 0.442, 0.446, 0.449, 0.454, 0.456, 0.459, 0.462, 0.466, 0.469, 0.472, 0.474, 0.478, 0.481, 0.483, 0.487, 0.489, 0.492, 0.494, 0.497, 0.499, 0.5, 0.502, 0.506, 0.509, 0.511, 0.513, 0.516, 0.518, 0.522, 0.526, 0.529, 0.53, 0.532, 0.536, 0.539, 0.541, 0.542, 0.545, 0.547, 0.549, 0.552, 0.554, 0.559, 0.561, 0.562, 0.565, 0.569, 0.572, 0.575, 0.578, 0.58, 0.583, 0.584, 0.587, 0.59, 0.594, 0.598, 0.6, 0.603, 0.605, 0.607, 0.608, 0.613, 0.615, 0.617, 0.619, 0.621, 0.623, 0.626, 0.628, 0.635, 0.638, 0.641, 0.643, 0.646, 0.65, 0.654, 0.657, 0.66, 0.662, 0.663, 0.667, 0.67, 0.675, 0.679, 0.682, 0.684, 0.688, 0.691, 0.695, 0.699, 0.703, 0.708, 0.713, 0.716, 0.721, 0.723, 0.726, 0.732, 0.739, 0.743, 0.754, 0.759, 0.763, 0.774, 0.778, 0.783, 0.789, 0.8, 0.809, 0.825, 0.834, 0.851, 0.859, 0.872, 0.882, 0.9, 0.918, 0.93, 0.959, 0.974, 1, 1, 1, 1]};
+const REFERENCE = {"middle": 0.5455652715565509, "energySpread": 0.13103695364001974, "stressSpread": 0.20432429449745101, "averageSeverity": 0.33184076792772443, "keySeverity": {"0,0": 0.61, "0,1": 0.07, "1,0": 0.72, "1,1": 0.46, "2,0": 0.59, "2,1": 0.43, "3,0": 0.95, "3,1": 0.19, "4,0": 0.35, "4,1": 0.11, "5,0": 0.93, "5,1": 0.23, "6,0": 0.68, "6,1": 0.15, "7,0": 0.64, "7,1": 0.09, "8,0": 0.79, "8,1": 0.41, "9,0": 0.3, "9,1": 0.05, "10,0": 0.89, "10,1": 0.17, "11,0": 0.4, "11,1": 0.47}, "keyMoods": {"0,0": "Anxious/Sad", "0,1": "Contentment", "1,0": "Depression", "1,1": "Anxious/Sad", "2,0": "Depression", "2,1": "Energetic", "3,0": "Anxious/Sad", "3,1": "Contentment", "4,0": "Calm", "4,1": "Exuberance", "5,0": "Depression", "5,1": "Calm", "6,0": "Anxious/Sad", "6,1": "Happy", "7,0": "Anxious/Sad", "7,1": "Contentment", "8,0": "Frantic", "8,1": "Depression", "9,0": "Calm", "9,1": "Happy", "10,0": "Depression", "10,1": "Happy", "11,0": "Calm", "11,1": "Frantic"}, "loudness": [-28.714, -1.464], "tempo": [64.043, 210.495], "driven": [0.63, 0.9], "undanceable": 0.62, "pleased": [0.83, 0.85], "features": {"energy": 0.6127805151175811, "norm_loudness": 0.7332245240761478, "norm_tempo": 0.38418141097424413, "danceability": 0.5523689809630459}, "stressFeels": [0, 0.047, 0.078, 0.104, 0.126, 0.135, 0.145, 0.161, 0.179, 0.186, 0.196, 0.205, 0.215, 0.221, 0.233, 0.24, 0.247, 0.252, 0.257, 0.265, 0.272, 0.277, 0.283, 0.291, 0.302, 0.308, 0.312, 0.318, 0.323, 0.328, 0.334, 0.339, 0.343, 0.346, 0.351, 0.357, 0.36, 0.366, 0.37, 0.375, 0.378, 0.385, 0.388, 0.392, 0.396, 0.401, 0.406, 0.411, 0.417, 0.423, 0.428, 0.432, 0.434, 0.436, 0.437, 0.439, 0.445, 0.448, 0.45, 0.455, 0.459, 0.461, 0.463, 0.467, 0.471, 0.473, 0.476, 0.479, 0.482, 0.485, 0.488, 0.491, 0.493, 0.495, 0.497, 0.499, 0.501, 0.503, 0.508, 0.51, 0.512, 0.514, 0.516, 0.52, 0.522, 0.526, 0.529, 0.53, 0.533, 0.537, 0.539, 0.541, 0.543, 0.545, 0.547, 0.55, 0.553, 0.554, 0.558, 0.561, 0.562, 0.564, 0.568, 0.571, 0.574, 0.577, 0.579, 0.582, 0.584, 0.586, 0.588, 0.591, 0.594, 0.598, 0.6, 0.603, 0.605, 0.607, 0.608, 0.613, 0.615, 0.617, 0.619, 0.621, 0.623, 0.625, 0.627, 0.632, 0.637, 0.64, 0.642, 0.644, 0.648, 0.652, 0.656, 0.658, 0.66, 0.662, 0.663, 0.667, 0.67, 0.674, 0.677, 0.681, 0.683, 0.687, 0.689, 0.693, 0.697, 0.7, 0.703, 0.708, 0.712, 0.714, 0.72, 0.722, 0.724, 0.731, 0.735, 0.742, 0.748, 0.754, 0.759, 0.763, 0.774, 0.777, 0.782, 0.786, 0.8, 0.809, 0.824, 0.834, 0.853, 0.863, 0.877, 0.896, 0.907, 0.928, 0.977]};
 // The scoring rules of scripts/rescore.py in the playlist-mood repository, for the browser.
 // Every song is scored on a fixed scale (REFERENCE, taken from Josie's diary by build.py), so a playlist
 // of only sad songs comes out sad instead of being spread over all eight moods.
@@ -2560,12 +2539,8 @@ const Score = (() => {
   const RV_ANCHORS = [1.0, 0.592, 0.328, 0.165, 0.0, 0.134, 0.329, 0.758];
   const KEY_NAMES = ["C", "C#/Db", "D", "D#/Eb", "E", "F", "F#/Gb", "G", "G#/Ab", "A", "A#/Bb", "B"];
   const DARK_MOODS = ["Frantic", "Anxious/Sad", "Depression"];
-  const GENRE_STRONG = ["glam metal", "heavy metal", "thrash metal", "speed metal", "black metal", "doom metal", "stoner rock", "stoner metal",
-    "industrial rock", "industrial metal", "nu metal", "rap metal", "metalcore", "deathcore", "hardcore punk", "post-hardcore", "screamo",
-    "horrorcore", "noise rock", "progressive metal"];
-  const GENRE_WEAK = ["hard rock", "gothic rock", "rap rock", "gangster rap"];
-  const FAST = 124.5, LIVELY = .8, GENTLE = .65, TENSE = .3, LOUD = .8, UNEASY = .465, STIFF = .5, BRIGHT = .7, DOWNCAST = .4, HUSHED = .1,
-    SOFT = .4, HEAVY = .565, LONG = 230, WISTFUL = .335, LONGER = 240, PLODDING = 110, BARELY = .06, EASED = .3, MILD = .35, FAINT = .25,
+  const FAST = 124.5, LIVELY = .797, GENTLE = .65, TENSE = .3, LOUD = .8, UNEASY = .465, STIFF = .5, BRIGHT = .7, DOWNCAST = .4, HUSHED = .1,
+    SOFT = .4, HEAVY = .565, LONG = 230, WISTFUL = .335, LONGER = 240, PLODDING = 110, BARELY = .06, EASED = .3, MILD = .34, FAINT = .25,
     STRESSED = .39, CHEERFUL = .75, CHEERFUL_MINOR = .6, DARK_STRESS = .7, DARK_PULL = .25, ENERGY_SHARE = .1;
 
   const R = REFERENCE; // middle, energySpread, stressSpread, keySeverity, keyMoods, averageSeverity, loudness, tempo, driven, undanceable, pleased
@@ -2579,11 +2554,6 @@ const Score = (() => {
   const isUneasy = (s, stress) => (stress >= UNEASY && s.valence < .5) || (s.danceability < STIFF && s.valence < CHEERFUL_MINOR);
   const keyMood = s => s.key_has_data ? R.keyMoods[`${s.key},${s.mode}`] : null;
   const darkMood = (own, energetic) => own === (energetic ? "Depression" : "Frantic") ? "Anxious/Sad" : own;
-
-  function genreFlag(genres) {
-    const low = genres.toLowerCase(), strong = GENRE_STRONG.filter(g => low.includes(g)).length, weak = GENRE_WEAK.filter(g => low.includes(g)).length;
-    return strong >= 1 || strong + weak >= 2;
-  }
 
   function place(energyAxis, stress) {
     const ez = (energyAxis - R.middle) / R.energySpread, hz = (.5 - stress) / R.stressSpread;
@@ -2639,6 +2609,7 @@ const Score = (() => {
     else if (mood === "Calm" && landed === "Energetic" && own === "Calm" && isFast(s) && !faint) placed.mood = "Energetic";
     else if (mood === "Energetic" && isFast(s) && stress >= .605 && s.valence < CHEERFUL) placed.mood = "Frantic";
     else if (mood === "Frantic" && landed === "Frantic" && !dark && isSlow(s) && stress >= .53 && stress < .59 && s.seconds > 150) placed.mood = "Anxious/Sad";
+    else if (mood === "Frantic" && isSlow(s) && stress >= .66) placed.mood = "Anxious/Sad";
     return placed;
   }
 
@@ -2647,7 +2618,7 @@ const Score = (() => {
     s.key_name = s.key_has_data ? KEY_NAMES[s.key] : "Unknown";
     s.key_severity = s.key_has_data ? R.keySeverity[`${s.key},${s.mode}`] : R.averageSeverity;
     s.energy_axis = r3(energy(s));
-    const raw = .75 * (1 - s.valence) + .25 * s.key_severity + (s.genre_flag ? .3 : 0) + ENERGY_SHARE * (energy(s) - R.middle);
+    const raw = .75 * (1 - s.valence) + .25 * s.key_severity + ENERGY_SHARE * (energy(s) - R.middle);
     const base = r3(Math.max(0, Math.min(1, raw))), own = keyMood(s), minor = s.key_has_data && s.mode === 0;
     const cheerful = s.valence >= (minor ? CHEERFUL_MINOR : CHEERFUL), pulled = DARK_MOODS.includes(own) && base < DARK_STRESS;
     const toward = share => r3(base + share * (DARK_STRESS - base));
@@ -2661,11 +2632,11 @@ const Score = (() => {
   }
 
   // Spotify-style measurements (ReccoBeats uses the same names and units) in the form the rules use.
-  function measured(m, genres, seconds) {
+  function measured(m, seconds) {
     const known = m.key !== null && m.key !== undefined && m.key >= 0 && (m.mode === 0 || m.mode === 1);
     return { valence: r3(m.valence), energy: r3(m.energy), norm_loudness: r3(within(R.loudness, m.loudness)), norm_tempo: r3(within(R.tempo, m.tempo)),
       danceability: r3(m.danceability), mode: known ? m.mode : null, key: known ? m.key : null, key_has_data: known,
-      genre_flag: genreFlag(genres), genre_has_data: !!genres, genres_raw: genres, seconds };
+      seconds };
   }
 
   // The days and months, from songs in the order they were added.
@@ -2752,7 +2723,7 @@ const Match = (() => {
   const save = (key, value) => { try { localStorage.setItem(key, JSON.stringify(value)); return true; } catch (e) { return false; } };
   const plural = (n, w) => `${n.toLocaleString("en-US")} ${w}${n === 1 ? "" : "s"}`;
 
-  // playlists: [{ name, songs: [{ id, isrc, track, artist, lead, album, cover, added, ms, genres, m }] }], m being measurements from the file
+  // playlists: [{ name, songs: [{ id, isrc, track, artist, lead, album, cover, added, ms, m }] }], m being measurements from the file
   let { playlists, owner, unmade } = load(SAVED, { playlists: [], owner: "" });
   // Spotify id, or an Apple Music song's own id below -> ReccoBeats' measurements
   const measured = load(MEASURED, {});
@@ -2786,7 +2757,7 @@ const Match = (() => {
     const col = (...names) => names.map(n => at[n.toLowerCase()]).find(i => i !== undefined);
     const uri = col("Track URI", "Spotify URI"), added = col("Added At"), track = col("Track Name"), artist = col("Artist Name(s)"), artists = col("Artist URI(s)");
     if ([uri, added, track, artist].includes(undefined)) return null;
-    const isrc = col("ISRC"), album = col("Album Name"), cover = col("Album Image URL"), ms = col("Track Duration (ms)", "Duration (ms)"), genres = col("Genres", "Artist Genres");
+    const isrc = col("ISRC"), album = col("Album Name"), cover = col("Album Image URL"), ms = col("Track Duration (ms)", "Duration (ms)");
     const features = FEATURES.map(f => col(f)), hasFeatures = !features.includes(undefined);
     const songs = [];
     let skipped = 0;
@@ -2800,7 +2771,6 @@ const Match = (() => {
       if (r[isrc]) s.isrc = r[isrc].toUpperCase();
       if (r[album]) s.album = r[album];
       if (/^https:\/\/i\.scdn\.co\/image\/[a-z0-9]+$/i.test(r[cover] || "")) s.cover = r[cover];
-      if (r[genres]) s.genres = r[genres];
       if (hasFeatures && features.every(i => r[i] !== "" && isFinite(r[i]))) s.m = features.map(i => Number(r[i]));
       songs.push(s);
     });
@@ -2818,7 +2788,7 @@ const Match = (() => {
     [...top.Tracks.children].filter(el => el.tagName === "dict").forEach(el => {
       const t = pairs(el), get = k => t[k] ? t[k].textContent : "", when = new Date(get("Date Added"));
       if (!get("Name") || !get("Artist") || isNaN(when) || t.Podcast || t["Has Video"] || t.Audiobooks) { skipped++; return; }
-      songs.push(appleSong({ track: get("Name"), artist: get("Artist"), added: when.toISOString(), ms: Number(get("Total Time")) || 0, album: get("Album") }, get("Genre")));
+      songs.push(appleSong({ track: get("Name"), artist: get("Artist"), added: when.toISOString(), ms: Number(get("Total Time")) || 0, album: get("Album") }));
     });
     const lists = top.Playlists ? [...top.Playlists.children].filter(el => el.tagName === "dict").map(pairs) : [];
     return { name: lists.length === 1 && lists[0].Name ? lists[0].Name.textContent : name, songs, skipped, from: "Apple Music" };
@@ -2829,20 +2799,18 @@ const Match = (() => {
     const songs = [];
     let skipped = 0;
     text.split(/\r?\n/).filter(l => l.trim()).forEach(l => {
-      const [track, artist, album, length, genre, added] = l.split("\t").map(c => c.trim()), day = /^(\d{4}-\d\d-\d\d) (\d\d:\d\d)$/.exec(added || "");
+      const [track, artist, album, length, , added] = l.split("\t").map(c => c.trim()), day = /^(\d{4}-\d\d-\d\d) (\d\d:\d\d)$/.exec(added || "");
       const when = new Date(day ? `${day[1]}T${day[2]}:00Z` : NaN);
       if (!track || !artist || isNaN(when)) { skipped++; return; }
       const seconds = length.split(":").reduce((sum, n) => sum * 60 + Number(n), 0) || 0; // 3:45, or 225
-      songs.push(appleSong({ track, artist, album, added: when.toISOString(), ms: Math.round(seconds * 1000) }, genre));
+      songs.push(appleSong({ track, artist, album, added: when.toISOString(), ms: Math.round(seconds * 1000) }));
     });
     return { name: songs.length ? `${songs[0].track}${songs.length > 1 ? " and more" : ""}` : "", songs, skipped, from: "Apple Music" };
   }
-  function appleSong(s, genre) {
+  function appleSong(s) {
     // "A & B" can be a band or two artists. The lookup accepts either, so the first name is enough only before "feat." or a comma.
     s.lead = s.artist.split(/\s+(?:feat\.?|ft\.?|featuring)\s/i)[0].split(/,\s/)[0];
     s.id = "apple:" + [s.lead, s.track, Math.round(s.ms / 1000)].map(Match.same).join(":");
-    // Apple has one genre for all metal; the scoring knows it by its kinds.
-    if (genre) s.genres = /^(death |black )?metal\b/i.test(genre) ? "heavy metal" : genre.toLowerCase();
     return s;
   }
 
@@ -2987,7 +2955,7 @@ const Match = (() => {
       const [danceability, energy, key, loudness, mode, valence, tempo] = m, when = new Date(s.added);
       tracks.push(Score.song({ id, track: s.track, artist: s.artist, date: s.added.slice(0, 10), datetime: s.added,
         time: when.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: "UTC" }) + " UTC",
-        ...Score.measured({ danceability, energy, key, loudness, mode, valence, tempo }, s.genres || "", Math.round(s.ms / 1000)) }));
+        ...Score.measured({ danceability, energy, key, loudness, mode, valence, tempo }, Math.round(s.ms / 1000)) }));
     });
     return { tracks, left };
   }

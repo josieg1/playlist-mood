@@ -8,7 +8,7 @@
   const save = (key, value) => { try { localStorage.setItem(key, JSON.stringify(value)); return true; } catch (e) { return false; } };
   const plural = (n, w) => `${n.toLocaleString("en-US")} ${w}${n === 1 ? "" : "s"}`;
 
-  // playlists: [{ name, songs: [{ id, isrc, track, artist, lead, album, cover, added, ms, genres, m }] }], m being measurements from the file
+  // playlists: [{ name, songs: [{ id, isrc, track, artist, lead, album, cover, added, ms, m }] }], m being measurements from the file
   let { playlists, owner, unmade } = load(SAVED, { playlists: [], owner: "" });
   // Spotify id, or an Apple Music song's own id below -> ReccoBeats' measurements
   const measured = load(MEASURED, {});
@@ -42,7 +42,7 @@
     const col = (...names) => names.map(n => at[n.toLowerCase()]).find(i => i !== undefined);
     const uri = col("Track URI", "Spotify URI"), added = col("Added At"), track = col("Track Name"), artist = col("Artist Name(s)"), artists = col("Artist URI(s)");
     if ([uri, added, track, artist].includes(undefined)) return null;
-    const isrc = col("ISRC"), album = col("Album Name"), cover = col("Album Image URL"), ms = col("Track Duration (ms)", "Duration (ms)"), genres = col("Genres", "Artist Genres");
+    const isrc = col("ISRC"), album = col("Album Name"), cover = col("Album Image URL"), ms = col("Track Duration (ms)", "Duration (ms)");
     const features = FEATURES.map(f => col(f)), hasFeatures = !features.includes(undefined);
     const songs = [];
     let skipped = 0;
@@ -56,7 +56,6 @@
       if (r[isrc]) s.isrc = r[isrc].toUpperCase();
       if (r[album]) s.album = r[album];
       if (/^https:\/\/i\.scdn\.co\/image\/[a-z0-9]+$/i.test(r[cover] || "")) s.cover = r[cover];
-      if (r[genres]) s.genres = r[genres];
       if (hasFeatures && features.every(i => r[i] !== "" && isFinite(r[i]))) s.m = features.map(i => Number(r[i]));
       songs.push(s);
     });
@@ -74,7 +73,7 @@
     [...top.Tracks.children].filter(el => el.tagName === "dict").forEach(el => {
       const t = pairs(el), get = k => t[k] ? t[k].textContent : "", when = new Date(get("Date Added"));
       if (!get("Name") || !get("Artist") || isNaN(when) || t.Podcast || t["Has Video"] || t.Audiobooks) { skipped++; return; }
-      songs.push(appleSong({ track: get("Name"), artist: get("Artist"), added: when.toISOString(), ms: Number(get("Total Time")) || 0, album: get("Album") }, get("Genre")));
+      songs.push(appleSong({ track: get("Name"), artist: get("Artist"), added: when.toISOString(), ms: Number(get("Total Time")) || 0, album: get("Album") }));
     });
     const lists = top.Playlists ? [...top.Playlists.children].filter(el => el.tagName === "dict").map(pairs) : [];
     return { name: lists.length === 1 && lists[0].Name ? lists[0].Name.textContent : name, songs, skipped, from: "Apple Music" };
@@ -85,20 +84,18 @@
     const songs = [];
     let skipped = 0;
     text.split(/\r?\n/).filter(l => l.trim()).forEach(l => {
-      const [track, artist, album, length, genre, added] = l.split("\t").map(c => c.trim()), day = /^(\d{4}-\d\d-\d\d) (\d\d:\d\d)$/.exec(added || "");
+      const [track, artist, album, length, , added] = l.split("\t").map(c => c.trim()), day = /^(\d{4}-\d\d-\d\d) (\d\d:\d\d)$/.exec(added || "");
       const when = new Date(day ? `${day[1]}T${day[2]}:00Z` : NaN);
       if (!track || !artist || isNaN(when)) { skipped++; return; }
       const seconds = length.split(":").reduce((sum, n) => sum * 60 + Number(n), 0) || 0; // 3:45, or 225
-      songs.push(appleSong({ track, artist, album, added: when.toISOString(), ms: Math.round(seconds * 1000) }, genre));
+      songs.push(appleSong({ track, artist, album, added: when.toISOString(), ms: Math.round(seconds * 1000) }));
     });
     return { name: songs.length ? `${songs[0].track}${songs.length > 1 ? " and more" : ""}` : "", songs, skipped, from: "Apple Music" };
   }
-  function appleSong(s, genre) {
+  function appleSong(s) {
     // "A & B" can be a band or two artists. The lookup accepts either, so the first name is enough only before "feat." or a comma.
     s.lead = s.artist.split(/\s+(?:feat\.?|ft\.?|featuring)\s/i)[0].split(/,\s/)[0];
     s.id = "apple:" + [s.lead, s.track, Math.round(s.ms / 1000)].map(Match.same).join(":");
-    // Apple has one genre for all metal; the scoring knows it by its kinds.
-    if (genre) s.genres = /^(death |black )?metal\b/i.test(genre) ? "heavy metal" : genre.toLowerCase();
     return s;
   }
 
@@ -243,7 +240,7 @@
       const [danceability, energy, key, loudness, mode, valence, tempo] = m, when = new Date(s.added);
       tracks.push(Score.song({ id, track: s.track, artist: s.artist, date: s.added.slice(0, 10), datetime: s.added,
         time: when.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: "UTC" }) + " UTC",
-        ...Score.measured({ danceability, energy, key, loudness, mode, valence, tempo }, s.genres || "", Math.round(s.ms / 1000)) }));
+        ...Score.measured({ danceability, energy, key, loudness, mode, valence, tempo }, Math.round(s.ms / 1000)) }));
     });
     return { tracks, left };
   }

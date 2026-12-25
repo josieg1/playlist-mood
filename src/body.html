@@ -122,9 +122,9 @@
           <code>0.45 energy + 0.25 loudness + 0.20 tempo + 0.10 danceability</code>
           <p>The choice of measurements follows the intensity, rhythm and timbre columns in the Tufts mood table. The exact weights are a design choice made for this chart.</p>
           <h3>Stress</h3>
-          <code>0.75 (1 &minus; valence) + 0.25 key severity + 0.10 (energy &minus; its middle), then + 0.30 if flagged, up to 1.0</code>
+          <code>0.75 (1 &minus; valence) + 0.25 key severity + 0.10 (energy &minus; its middle), up to 1.0</code>
           <p>A key adds from 0.01 in A major to 0.24 in D# minor. The weights changed several times after testing against how songs really feel, most recently against 94 songs whose moods Josie had judged.</p>
-          <p>The 0.30 is for loud, aggressive songs in cheerful keys, such as "Head Like A Hole". It only looks at a short list of genres, because a 2020 study of 9 datasets found genre explains only about 16% of the differences in valence. About a third of the songs have no genre tags and get no boost.</p>
+          <p>Genre isn't part of the score. Metal and similar songs used to get extra stress for their tags, but that ignored how each song sounds, and about a third of the songs have no tags.</p>
           <h3>The pull of a dark key</h3>
           <p>A key counts as dark when its color is Frantic, Anxious/Sad or Depression. Valence can hide a dark key, so these keys move the stress score toward 0.70, the usual stress of those moods.</p>
           <ul>
@@ -138,7 +138,7 @@
           <p>Energy and stress point in a direction on the wheel, and the nearest of its eight slices is the mood. The distance from the middle is the song's strength, also called intensity.</p>
           <p>The direction also gives the research valence, the height used on the Timeline. The weaker the mood, the closer that sits to 0.5.</p>
           <h3>Balancing the two scores</h3>
-          <p>Stress varies more than energy across the playlist, so each score is divided by its own spread. Otherwise stress would quietly count for more.</p>
+          <p>Stress varies more than energy across the playlist, so each score is divided by its own spread. Otherwise stress would quietly count for more. Stress counts as 8% more spread out than it is, which keeps the scale the rules were tuned on.</p>
           <p>The playlist also runs energetic, with an average energy of 0.59. The middle of the energy scale sits halfway between 0.50 and that average, so that fewer songs count as high energy. The middle and both spreads are worked out again whenever a new month is added.</p>
           <h3>Stress level in a song's details</h3>
           <p>This is the stress score with 0.75 of the energy above or below the middle added, ranked against every other song from 0 to 1. It's only for reading and doesn't change any mood. Frantic comes out highest, which is Josie's judgment: Thayer's model puts anxious and sad at the top.</p>
@@ -156,7 +156,7 @@
           <p>The wheel gives a first mood. About 1 in 5 songs then move to another one, because the scores miss something you can hear. The key, the tempo and the strength of the first mood decide most of these moves. Most rules started with a song Josie judged by ear.</p>
           <dl class="weigh-terms">
             <dt>Faint</dt><dd>Less than 25% strength</dd>
-            <dt>Mild</dt><dd>Less than 35% strength</dd>
+            <dt>Mild</dt><dd>Less than 34% strength</dd>
             <dt>Fast</dt><dd>125 beats per minute or more</dd>
             <dt>Lively</dt><dd>An energy of 0.80 or more</dd>
             <dt>Uneasy</dt><dd>A valence under 0.50 with a stress of 0.47 or more, or a valence under 0.60 with a danceability under 0.50</dd>
@@ -205,6 +205,7 @@
           <div class="weigh-notes">
             <ul>
               <li><b>Anxious/Sad</b> if it's neither fast nor lively, over 2:30, and its stress is between 0.53 and 0.59, like "Hamptons" by The Marías. Dark keys are left alone.</li>
+              <li><b>Anxious/Sad</b> in any key if it's neither fast nor lively and its stress is 0.66 or more, like "Schism" by TOOL.</li>
               <li><b>Its key's mood</b> if it's mild and only the pull of a dark key made it Frantic.</li>
             </ul>
           </div>
@@ -317,23 +318,6 @@
             <p>It had 42 of November's 57 songs. The other 15, mostly new 2026 releases, were measured from their 30-second Spotify previews. That gives no key, so 13 had theirs added by hand, mostly from published chords, sheet music and key listings. The other 2, both live covers, use the playlist's average key severity, and their details say so.</p>
             <p class="cite">ReccoBeats API, free, no key needed</p>
             <a href="https://reccobeats.com" target="_blank" rel="noopener">Visit ReccoBeats</a>
-          </div>
-        </details>
-        <details>
-          <summary><b>Spotify genres</b><span>The boost for metal, industrial and similar</span></summary>
-          <div class="weigh-notes">
-            <p>Artist genre tags catch aggressive songs that the other numbers miss, such as "Head Like A Hole", which is in A major. The rule only looks for a short list of genres, including metal, industrial, hardcore, doom and nu metal. It was tested on three songs known to be wrong and fixed all three, with few false alarms. The 35% or so of songs without tags are left alone.</p>
-            <p class="cite">Spotify Web API, artist genres, informed by genre and emotion research in the style of Eerola &amp; Vuoskoski</p>
-          </div>
-        </details>
-        <details>
-          <summary><b>MusicBrainz</b><span>Genre tags, since November 2026</span></summary>
-          <div class="weigh-notes">
-            <p>Spotify no longer returns genres to most apps. A test with My Chemical Romance, Muse and Radiohead came back empty. MusicBrainz has tags voted on by its community, in the same words the genre rule looks for.</p>
-            <p>44 of November's 50 artists had tags. Some had to be matched by hand, since a search for Muse first found "Faith and the Muse". The other 6 are mostly small credits, such as the radio station triple j, and count as songs without tags.</p>
-            <p>Two others were ruled out. Last.fm has needed a paid plan since December 1, 2026, and SoundStat called "Mama" by My Chemical Romance indie pop.</p>
-            <p class="cite">MusicBrainz Web Service, free, no key needed</p>
-            <a href="https://musicbrainz.org" target="_blank" rel="noopener">Visit MusicBrainz</a>
           </div>
         </details>
         <details>
