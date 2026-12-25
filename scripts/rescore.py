@@ -33,14 +33,14 @@ CHEERFUL, CHEERFUL_MINOR, DARK_STRESS = 0.75, 0.60, 0.70
 DARK_PULL = 0.25
 # A mildly Energetic song counts as its key's mood, or as Calm in a Happy key, since a faint Happy counts as Calm.
 # Josie asked for this on 2026-12-23.
-MILD = 0.35  # the strength an Energetic song needs to keep its mood whatever its key; also in pipeline.py and src/weighed.js
+MILD = 0.34  # the strength an Energetic song needs to keep its mood whatever its key; also in pipeline.py and src/weighed.js
 # An Energetic song needs a fast tempo or high energy. One with neither counts as its key's mood. If that key is Happy,
 # Exuberance or Energetic, it keeps its stress and loses the energy: Calm under 0.5, Depression from there up.
 # Josie asked for this on 2026-12-23, after "Suddenly Last Summer". Also in pipeline.py and src/weighed.js.
 # A song in a dark key can sound happy without being happy: it is cheerful, or would be Happy or Exuberance without the
 # pull. Unless it has high energy, its mood is always a dark one (dark_mood). Josie asked for this the same day, after
 # "Just A Gigolo", which is Anxious/Sad.
-FAST, LIVELY = 124.5, 0.80  # beats per minute (124.5 rounds up to 125) and Spotify's energy, about the middle of the Energetic songs
+FAST, LIVELY = 124.5, 0.797  # beats per minute (124.5 rounds up to 125) and Spotify's energy (0.797 rounds up to 0.80), about the middle of the Energetic songs
 # An Exuberance song in a Contentment key counts as Contentment if it is slow by the same test, or has less energy than
 # this at any tempo. Josie asked for this on 2026-12-23.
 GENTLE = 0.65  # about the playlist's average energy; also in pipeline.py and src/weighed.js
@@ -77,9 +77,12 @@ def energy_middle(tracks):
     return 0.5 + MIDDLE * (mean(energy(t) for t in tracks) - 0.5)
 
 
+STRESS_SPREAD = 1.0816  # stress counts as this much more spread out than it is, the scale the rules were tuned on; also in pipeline.py and src/weighed.js
+
+
 def wheel(tracks):
     """The middle of energy, and how widely energy and stress spread across the playlist, before the pull of a dark key."""
-    return energy_middle(tracks), statistics.stdev(energy(t) for t in tracks), statistics.stdev(t["stress_axis"] - t.get("stress_lift", 0) for t in tracks)
+    return energy_middle(tracks), statistics.stdev(energy(t) for t in tracks), STRESS_SPREAD * statistics.stdev(t["stress_axis"] - t.get("stress_lift", 0) for t in tracks)
 
 
 def place(scale, energy_axis, stress_axis):
@@ -229,6 +232,8 @@ def settle(scale, s, stress_axis, key, placed):
         placed["mood"] = "Frantic"  # "Love Removal Machine"
     elif mood == "Frantic" and landed == "Frantic" and key not in DARK_KEYS and is_slow(s) and 0.53 <= stress < 0.59 and LENGTHS[s["id"]] > 150:
         placed["mood"] = "Anxious/Sad"  # "Hamptons"
+    elif mood == "Frantic" and is_slow(s) and stress >= 0.66:
+        placed["mood"] = "Anxious/Sad"  # "Schism"
     return placed
 
 
@@ -244,7 +249,7 @@ def place_month(tracks, month):
 
 def base_stress(s, middle):
     """Stress before the pull of a dark key."""
-    stress = 0.75 * (1 - s["valence"]) + 0.25 * s["key_severity"] + (0.30 if s["genre_flag"] else 0) + ENERGY_SHARE * (energy(s) - middle)
+    stress = 0.75 * (1 - s["valence"]) + 0.25 * s["key_severity"] + ENERGY_SHARE * (energy(s) - middle)
     return round(min(1.0, max(0.0, stress)), 3)
 
 

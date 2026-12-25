@@ -7,12 +7,8 @@ const Score = (() => {
   const RV_ANCHORS = [1.0, 0.592, 0.328, 0.165, 0.0, 0.134, 0.329, 0.758];
   const KEY_NAMES = ["C", "C#/Db", "D", "D#/Eb", "E", "F", "F#/Gb", "G", "G#/Ab", "A", "A#/Bb", "B"];
   const DARK_MOODS = ["Frantic", "Anxious/Sad", "Depression"];
-  const GENRE_STRONG = ["glam metal", "heavy metal", "thrash metal", "speed metal", "black metal", "doom metal", "stoner rock", "stoner metal",
-    "industrial rock", "industrial metal", "nu metal", "rap metal", "metalcore", "deathcore", "hardcore punk", "post-hardcore", "screamo",
-    "horrorcore", "noise rock", "progressive metal"];
-  const GENRE_WEAK = ["hard rock", "gothic rock", "rap rock", "gangster rap"];
-  const FAST = 124.5, LIVELY = .8, GENTLE = .65, TENSE = .3, LOUD = .8, UNEASY = .465, STIFF = .5, BRIGHT = .7, DOWNCAST = .4, HUSHED = .1,
-    SOFT = .4, HEAVY = .565, LONG = 230, WISTFUL = .335, LONGER = 240, PLODDING = 110, BARELY = .06, EASED = .3, MILD = .35, FAINT = .25,
+  const FAST = 124.5, LIVELY = .797, GENTLE = .65, TENSE = .3, LOUD = .8, UNEASY = .465, STIFF = .5, BRIGHT = .7, DOWNCAST = .4, HUSHED = .1,
+    SOFT = .4, HEAVY = .565, LONG = 230, WISTFUL = .335, LONGER = 240, PLODDING = 110, BARELY = .06, EASED = .3, MILD = .34, FAINT = .25,
     STRESSED = .39, CHEERFUL = .75, CHEERFUL_MINOR = .6, DARK_STRESS = .7, DARK_PULL = .25, ENERGY_SHARE = .1;
 
   const R = REFERENCE; // middle, energySpread, stressSpread, keySeverity, keyMoods, averageSeverity, loudness, tempo, driven, undanceable, pleased
@@ -26,11 +22,6 @@ const Score = (() => {
   const isUneasy = (s, stress) => (stress >= UNEASY && s.valence < .5) || (s.danceability < STIFF && s.valence < CHEERFUL_MINOR);
   const keyMood = s => s.key_has_data ? R.keyMoods[`${s.key},${s.mode}`] : null;
   const darkMood = (own, energetic) => own === (energetic ? "Depression" : "Frantic") ? "Anxious/Sad" : own;
-
-  function genreFlag(genres) {
-    const low = genres.toLowerCase(), strong = GENRE_STRONG.filter(g => low.includes(g)).length, weak = GENRE_WEAK.filter(g => low.includes(g)).length;
-    return strong >= 1 || strong + weak >= 2;
-  }
 
   function place(energyAxis, stress) {
     const ez = (energyAxis - R.middle) / R.energySpread, hz = (.5 - stress) / R.stressSpread;
@@ -86,6 +77,7 @@ const Score = (() => {
     else if (mood === "Calm" && landed === "Energetic" && own === "Calm" && isFast(s) && !faint) placed.mood = "Energetic";
     else if (mood === "Energetic" && isFast(s) && stress >= .605 && s.valence < CHEERFUL) placed.mood = "Frantic";
     else if (mood === "Frantic" && landed === "Frantic" && !dark && isSlow(s) && stress >= .53 && stress < .59 && s.seconds > 150) placed.mood = "Anxious/Sad";
+    else if (mood === "Frantic" && isSlow(s) && stress >= .66) placed.mood = "Anxious/Sad";
     return placed;
   }
 
@@ -94,7 +86,7 @@ const Score = (() => {
     s.key_name = s.key_has_data ? KEY_NAMES[s.key] : "Unknown";
     s.key_severity = s.key_has_data ? R.keySeverity[`${s.key},${s.mode}`] : R.averageSeverity;
     s.energy_axis = r3(energy(s));
-    const raw = .75 * (1 - s.valence) + .25 * s.key_severity + (s.genre_flag ? .3 : 0) + ENERGY_SHARE * (energy(s) - R.middle);
+    const raw = .75 * (1 - s.valence) + .25 * s.key_severity + ENERGY_SHARE * (energy(s) - R.middle);
     const base = r3(Math.max(0, Math.min(1, raw))), own = keyMood(s), minor = s.key_has_data && s.mode === 0;
     const cheerful = s.valence >= (minor ? CHEERFUL_MINOR : CHEERFUL), pulled = DARK_MOODS.includes(own) && base < DARK_STRESS;
     const toward = share => r3(base + share * (DARK_STRESS - base));
@@ -108,11 +100,11 @@ const Score = (() => {
   }
 
   // Spotify-style measurements (ReccoBeats uses the same names and units) in the form the rules use.
-  function measured(m, genres, seconds) {
+  function measured(m, seconds) {
     const known = m.key !== null && m.key !== undefined && m.key >= 0 && (m.mode === 0 || m.mode === 1);
     return { valence: r3(m.valence), energy: r3(m.energy), norm_loudness: r3(within(R.loudness, m.loudness)), norm_tempo: r3(within(R.tempo, m.tempo)),
       danceability: r3(m.danceability), mode: known ? m.mode : null, key: known ? m.key : null, key_has_data: known,
-      genre_flag: genreFlag(genres), genre_has_data: !!genres, genres_raw: genres, seconds };
+      seconds };
   }
 
   // The days and months, from songs in the order they were added.
