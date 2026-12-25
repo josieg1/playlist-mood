@@ -561,6 +561,15 @@ button.cal-day:hover .face, .cal-day.current .face { filter: none; }
   #changePlaylists { padding: 0; text-decoration: underline; text-underline-offset: 3px; }
   #changePlaylists::before, #changePlaylists::after { display: none; }
 }
+#copied { margin-bottom: 20px; padding-bottom: 20px; border-bottom: 1px dotted var(--rule-strong); }
+#copied p:not(:empty) { margin: 12px 0 8px; }
+#copied textarea { width: 100%; height: auto; }
+.arriving #copied { margin: 0; padding: 0; border: 0; }
+.arriving #copied ~ * { display: none; }
+.no-files #drop .start-go, .no-files #drop:not(:has(li)) { display: none; }
+#route .start-go { margin-top: 0; }
+#route details { margin-top: 12px; }
+#route summary { cursor: pointer; min-height: var(--target); display: flex; align-items: center; }
 
 </style>
 </head>
@@ -2744,7 +2753,7 @@ const Match = (() => {
   const plural = (n, w) => `${n.toLocaleString("en-US")} ${w}${n === 1 ? "" : "s"}`;
 
   // playlists: [{ name, songs: [{ id, isrc, track, artist, lead, album, cover, added, ms, genres, m }] }], m being measurements from the file
-  let { playlists, owner } = load(SAVED, { playlists: [], owner: "" });
+  let { playlists, owner, unmade } = load(SAVED, { playlists: [], owner: "" });
   // Spotify id, or an Apple Music song's own id below -> ReccoBeats' measurements
   const measured = load(MEASURED, {});
   // The same ids -> what looking a song up by name gave: { id (Spotify's), cover, album }, or 0 if nothing did
@@ -2809,16 +2818,32 @@ const Match = (() => {
     [...top.Tracks.children].filter(el => el.tagName === "dict").forEach(el => {
       const t = pairs(el), get = k => t[k] ? t[k].textContent : "", when = new Date(get("Date Added"));
       if (!get("Name") || !get("Artist") || isNaN(when) || t.Podcast || t["Has Video"] || t.Audiobooks) { skipped++; return; }
-      const s = { track: get("Name"), artist: get("Artist"), added: when.toISOString(), ms: Number(get("Total Time")) || 0, album: get("Album") };
-      // "A & B" can be a band or two artists. The lookup accepts either, so the first name is enough only before "feat." or a comma.
-      s.lead = s.artist.split(/\s+(?:feat\.?|ft\.?|featuring)\s/i)[0].split(/,\s/)[0];
-      s.id = "apple:" + [s.lead, s.track, Math.round(s.ms / 1000)].map(Match.same).join(":");
-      // Apple has one genre for all metal; the scoring knows it by its kinds.
-      if (get("Genre")) s.genres = /^(death |black )?metal\b/i.test(get("Genre")) ? "heavy metal" : get("Genre").toLowerCase();
-      songs.push(s);
+      songs.push(appleSong({ track: get("Name"), artist: get("Artist"), added: when.toISOString(), ms: Number(get("Total Time")) || 0, album: get("Album") }, get("Genre")));
     });
     const lists = top.Playlists ? [...top.Playlists.children].filter(el => el.tagName === "dict").map(pairs) : [];
     return { name: lists.length === 1 && lists[0].Name ? lists[0].Name.textContent : name, songs, skipped, from: "Apple Music" };
+  }
+
+  // What the shortcut copies: a line for each song, with title, artist, album, length, genre and date added between tabs.
+  function readCopied(text) {
+    const songs = [];
+    let skipped = 0;
+    text.split(/\r?\n/).filter(l => l.trim()).forEach(l => {
+      const [track, artist, album, length, genre, added] = l.split("\t").map(c => c.trim()), day = /^(\d{4}-\d\d-\d\d) (\d\d:\d\d)$/.exec(added || "");
+      const when = new Date(day ? `${day[1]}T${day[2]}:00Z` : NaN);
+      if (!track || !artist || isNaN(when)) { skipped++; return; }
+      const seconds = length.split(":").reduce((sum, n) => sum * 60 + Number(n), 0) || 0; // 3:45, or 225
+      songs.push(appleSong({ track, artist, album, added: when.toISOString(), ms: Math.round(seconds * 1000) }, genre));
+    });
+    return { name: songs.length ? `${songs[0].track}${songs.length > 1 ? " and more" : ""}` : "", songs, skipped, from: "Apple Music" };
+  }
+  function appleSong(s, genre) {
+    // "A & B" can be a band or two artists. The lookup accepts either, so the first name is enough only before "feat." or a comma.
+    s.lead = s.artist.split(/\s+(?:feat\.?|ft\.?|featuring)\s/i)[0].split(/,\s/)[0];
+    s.id = "apple:" + [s.lead, s.track, Math.round(s.ms / 1000)].map(Match.same).join(":");
+    // Apple has one genre for all metal; the scoring knows it by its kinds.
+    if (genre) s.genres = /^(death |black )?metal\b/i.test(genre) ? "heavy metal" : genre.toLowerCase();
+    return s;
   }
 
   // The CSV files inside a ZIP, from its table of contents at the end.
@@ -2841,6 +2866,13 @@ const Match = (() => {
     return out;
   }
 
+  function put(list) { // the same playlist again replaces the older one
+    const same = playlists.findIndex(p => p.name === list.name && p.from === list.from);
+    if (same >= 0) playlists[same] = list; else playlists.push(list);
+  }
+  // Kept from the first playlist on, because each trip through the shortcut comes back in a new tab.
+  const keepList = () => save(SAVED, { playlists, owner, unmade: true });
+
   async function addFiles(files) {
     const failed = [];
     for (const file of files) {
@@ -2853,12 +2885,11 @@ const Match = (() => {
         const list = /^\uFEFF?\s*<(\?xml|!DOCTYPE plist|plist)/i.test(text) ? readApple(label, text) : readPlaylist(label, text);
         if (!list && texts.length > 1) continue; // Export All also has a list of saved albums
         if (!list || !list.songs.length) { failed.push(name); continue; }
-        const same = playlists.findIndex(p => p.name === list.name && p.from === list.from);
-        if (same >= 0) playlists[same] = list; else playlists.push(list); // the same file again replaces the older one
+        put(list);
       }
     }
     $("fileProblem").textContent = failed.length ? `Couldn't find any songs with dates in ${failed.join(", ")}. Playlist files from Exportify and XML files from Apple's Music app work.` : "";
-    show();
+    keepList(); show();
     if (!$("finish").hidden) $("make").scrollIntoView({ block: "center" });
   }
 
@@ -2875,7 +2906,7 @@ const Match = (() => {
       name.textContent = p.name; count.className = "mono"; count.textContent = (p.from ? p.from + ", " : "") + plural(p.songs.length, "song") + (p.skipped ? `, ${p.skipped} skipped` : "");
       if (p.skipped) count.title = "Skipped: podcasts, files from your computer, and songs without a date";
       remove.className = "btn"; remove.textContent = "Remove"; remove.setAttribute("aria-label", `Remove ${p.name}`);
-      remove.addEventListener("click", () => { playlists.splice(i, 1); show(); });
+      remove.addEventListener("click", () => { playlists.splice(i, 1); keepList(); show(); });
       li.append(name, count, remove);
       return li;
     }));
@@ -3041,10 +3072,19 @@ const Match = (() => {
   const note = text => `<p class="start-note">${text}</p>`;
   const online = /^https?:$/.test(location.protocol); // a page opened from a file has no link to send
   const EXPORT = ["Pick a playlist", "File", "Library", "Export Playlist", "XML"];
+  const SHORTCUT = "", ADDED = "music-mood-shortcut"; // the shortcut's iCloud link, made from shortcut.py
+  const hasShortcuts = /iPhone|iPod|iPad|Macintosh/.test(agent);
+  const file = () => goTo("Open the Music app", "music://") + presses(EXPORT);
+  const throughShortcut = () => {
+    const added = load(ADDED, false), button = (id, label, href, main) => `<a class="btn big${main ? " primary" : ""}" id="${id}" href="${href}">${label}</a>`;
+    return `<div class="start-go">${added ? "" : button("getShortcut", "Add the shortcut", SHORTCUT, true)}${button("runShortcut", "Pick a playlist", "shortcuts://run-shortcut?name=Music%20Mood%20Diary", added)}</div>`
+      + note(`${added ? `If nothing opens, <a href="${SHORTCUT}">add the shortcut again</a>.` : "The shortcut copies the playlist you pick and brings you back here. You only add it once."} Songs go on the day they joined your library.`)
+      + (device === "mac" ? `<details><summary>Use a file instead</summary>${file().replace(" primary", "")}</details>` : "");
+  };
   const ROUTES = {
     spotify: () => goTo("Open Exportify", "https://exportify.app/", true) + presses(["Get Started", "Export All"])
       + note("Exportify is a free site that saves your Spotify playlists as a file. Come back here with it."),
-    apple: () => device === "mac" ? goTo("Open the Music app", "music://") + presses(EXPORT)
+    apple: () => SHORTCUT && hasShortcuts ? throughShortcut() : device === "mac" ? file()
         + note("Songs go on the day they joined your library, which can be earlier than the day they joined the playlist.")
       : device === "windows" ? goTo("Get iTunes", "https://support.apple.com/en-us/118290", true) + presses(EXPORT)
         + note("If this PC has the Apple Music app, iTunes may not show your music. A Mac's Music app always can.")
@@ -3054,6 +3094,11 @@ const Match = (() => {
   document.querySelectorAll("[data-service]").forEach(b => b.addEventListener("click", () => {
     document.querySelectorAll("[data-service]").forEach(o => o.setAttribute("aria-pressed", o === b));
     $("route").innerHTML = ROUTES[b.dataset.service]();
+    $("start").classList.toggle("no-files", device === "phone" && !!$("runShortcut")); // the shortcut brings no files
+    if ($("getShortcut")) $("getShortcut").addEventListener("click", () => {
+      save(ADDED, true);
+      $("getShortcut").classList.remove("primary"); $("runShortcut").classList.add("primary");
+    });
     if ($("go")) $("go").addEventListener("click", () => { away = true; });
     if ($("send")) $("send").addEventListener("click", async () => {
       try {
@@ -3062,6 +3107,41 @@ const Match = (() => {
       } catch (e) { /* closed without sending */ }
     });
   }));
+  // Back from the shortcut, with the playlist on the clipboard. Browsers only hand that over after a press.
+  function arrive() {
+    history.replaceState(null, "", location.pathname + location.search);
+    save(ADDED, true);
+    document.querySelector('[data-service="apple"]').click();
+    const box = document.createElement("div"), add = document.createElement("button"), problem = document.createElement("p");
+    box.id = "copied"; add.className = "btn big primary"; add.textContent = "Add my playlist"; problem.setAttribute("role", "alert");
+    box.append(add, problem); $("route").prepend(box);
+    $("start").classList.add("arriving"); // one thing to press
+    $("runShortcut")?.classList.remove("primary");
+    const take = text => {
+      const list = readCopied(text);
+      if (!list.songs.length) return false;
+      put(list); keepList(); show();
+      box.remove(); $("start").classList.remove("arriving"); if ($("runShortcut")) $("runShortcut").textContent = "Pick another playlist";
+      $("fileProblem").textContent = "";
+      $("make").scrollIntoView({ block: "center" });
+      return true;
+    };
+    add.addEventListener("click", async () => {
+      let text = null;
+      try { text = await navigator.clipboard.readText(); } catch (e) { /* not allowed: paste by hand */ }
+      if (text !== null && take(text)) return;
+      problem.textContent = text === null ? "Paste the playlist here:" : "There's no playlist on the clipboard. Pick it again, or paste it here:";
+      $("start").classList.remove("arriving");
+      if (box.querySelector("textarea")) return;
+      const field = document.createElement("textarea");
+      field.className = "field"; field.rows = 3; field.setAttribute("aria-label", "Playlist");
+      field.addEventListener("input", () => { if (!take(field.value)) problem.textContent = "That isn't a playlist from the shortcut."; });
+      box.append(field); field.focus();
+    });
+    add.scrollIntoView({ block: "center" });
+  }
+  addEventListener("hashchange", () => { if (location.hash === "#apple") { if ($("start")) arrive(); else location.reload(); } });
+
   // Back from the other side: the next button to press stands out.
   function back() {
     if (!away || document.hidden || !$("choose")) return;
@@ -3093,7 +3173,8 @@ const Match = (() => {
   show();
   let editing = null;
   try { editing = sessionStorage.getItem("edit"); sessionStorage.removeItem("edit"); } catch (e) { /* no storage */ }
-  if (playlists.length && !editing) { const songs = merged(), { tracks } = score(songs); if (tracks.length) open(songs, tracks); }
+  if (location.hash === "#apple") arrive();
+  else if (playlists.length && !editing && !unmade) { const songs = merged(), { tracks } = score(songs); if (tracks.length) open(songs, tracks); }
 })();
 
 </script>
