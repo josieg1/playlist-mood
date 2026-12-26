@@ -57,6 +57,8 @@ WISTFUL, LONGER = 0.335, 240  # the lowest valence and the length in seconds for
 PLODDING = 110  # beats per minute; an uneasy Energetic song slower than this isn't Contentment in a Contentment key; also in pipeline.py and src/weighed.js
 UNDANCEABLE = 0.62  # a danceability under this also puts an Exuberance song under the first DRIVEN limit; also in pipeline.py and src/weighed.js
 DRIVEN = 0.63, 0.90  # with at least the second energy, an Exuberance song needs the first valence to stay there; also in pipeline.py and src/weighed.js
+CHEERLESS = 0.65  # a lively Energetic or Exuberance song with less valence than this and less danceability than STIFF counts as Frantic; also in pipeline.py and src/weighed.js
+DRIVING_BEAT = 0.55, 0.69, 0.785, 95  # danceability, energy, loudness and beats per minute that keep a slow, stressed song Frantic; also in pipeline.py and src/weighed.js
 BARELY = 0.06  # with less strength than this, an Anxious/Sad song in a Contentment key stays; also in pipeline.py and src/weighed.js
 EASED = 0.30  # a song that comes out Depression in a Contentment key needs this much strength to stay there; also in pipeline.py and src/weighed.js
 ENERGY_SHARE = 0.10  # how much of a song's energy above or below the middle is added to its stress; also in src/weighed.js
@@ -211,13 +213,16 @@ def place_song(scale, s, stress_axis, key=None, sounds=None):
 
 
 def settle(scale, s, stress_axis, key, placed):
-    """The last rules, tuned on 2026-12-24 from the 93 songs in Josie's two mood checks. Also in pipeline.py and src/weighed.js."""
+    """The last rules, tuned from Josie's mood checks on 2026-12-24 and 2026-12-26. Also in pipeline.py and src/weighed.js."""
     mood, own, stress = placed["mood"], KEY_MOODS.get(key), round(stress_axis, 3)
     landed = place(scale, energy(s), stress_axis)["mood"]
     faint = placed["intensity"] < FAINT
     if own is None:
         return placed
     uneasy = (stress >= UNEASY and s["valence"] < 0.5) or (s["danceability"] < STIFF and s["valence"] < CHEERFUL_MINOR)
+    stiff = s["danceability"] < STIFF
+    danceability, lively, loud, pace = DRIVING_BEAT
+    beat = s["danceability"] >= danceability and s["energy"] >= lively and s["norm_loudness"] >= loud and bpm(s) >= pace
     if mood == "Happy" and own == "Calm" and s["energy"] < 0.50 and s["valence"] < 0.915 and s["danceability"] < 0.90:
         placed["mood"] = "Contentment"  # mellow, not among the most cheerful or danceable: "Hungry Eyes"
     elif mood == "Happy" and own == "Exuberance" and is_fast(s) and s["energy"] >= 0.60:
@@ -228,12 +233,18 @@ def settle(scale, s, stress_axis, key, placed):
         placed["mood"] = dark_mood(key, energy(s) > scale[0])  # "Wuthering Heights"
     elif mood == "Calm" and landed == "Energetic" and own == "Calm" and is_fast(s) and not faint:
         placed["mood"] = "Energetic"  # "Live With Me"
-    elif mood == "Energetic" and is_fast(s) and stress >= 0.605 and s["valence"] < CHEERFUL:
+    elif mood in ("Energetic", "Exuberance") and s["energy"] >= LIVELY and stiff and s["valence"] < CHEERLESS:
+        placed["mood"] = "Frantic"  # hard to dance to: "Toxicity" and eight others from Josie's mood check of 2026-12-26
+    elif mood == "Contentment" and landed in ("Energetic", "Frantic") and stiff and s["energy"] >= 0.75:
+        placed["mood"] = "Frantic"  # the same for a song only its key makes Contentment: "The Sails of Charon"
+    elif mood == "Contentment" and landed in ("Anxious/Sad", "Depression") and stiff and s["energy"] >= 0.60:
+        placed["mood"] = "Anxious/Sad"  # "The End."
+    elif mood == "Energetic" and is_fast(s) and stress >= 0.595 and s["valence"] < CHEERFUL:
         placed["mood"] = "Frantic"  # "Love Removal Machine"
     elif mood == "Frantic" and landed == "Frantic" and key not in DARK_KEYS and is_slow(s) and 0.53 <= stress < 0.59 and LENGTHS[s["id"]] > 150:
         placed["mood"] = "Anxious/Sad"  # "Hamptons"
-    elif mood == "Frantic" and is_slow(s) and stress >= 0.66:
-        placed["mood"] = "Anxious/Sad"  # "Schism"
+    elif mood == "Frantic" and is_slow(s) and stress >= 0.66 and not beat:
+        placed["mood"] = "Anxious/Sad"  # "Schism", but not "Speed Demon", which has a driving beat
     return placed
 
 

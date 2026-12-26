@@ -70,14 +70,18 @@ const Score = (() => {
   function settle(s, stressAxis, own, placed) {
     if (!own) return placed;
     const mood = placed.mood, stress = r3(stressAxis), landed = place(energy(s), stressAxis).mood, faint = placed.intensity < FAINT, dark = DARK_MOODS.includes(own);
+    const stiff = s.danceability < STIFF, beat = s.danceability >= .55 && s.energy >= .69 && s.norm_loudness >= .785 && bpm(s) >= 95;
     if (mood === "Happy" && own === "Calm" && s.energy < .5 && s.valence < .915 && s.danceability < .9) placed.mood = "Contentment";
     else if (mood === "Happy" && own === "Exuberance" && isFast(s) && s.energy >= .6) placed.mood = "Exuberance";
     else if (mood === "Calm" && landed === "Happy" && faint && own === "Contentment") placed.mood = stress >= .455 ? "Anxious/Sad" : "Contentment";
     else if (mood === "Calm" && dark && faint && isUneasy(s, stress) && stress >= .5 && s.seconds > 180 && s.norm_loudness >= .62 && s.norm_loudness < .86) placed.mood = darkMood(own, energy(s) > R.middle);
     else if (mood === "Calm" && landed === "Energetic" && own === "Calm" && isFast(s) && !faint) placed.mood = "Energetic";
-    else if (mood === "Energetic" && isFast(s) && stress >= .605 && s.valence < CHEERFUL) placed.mood = "Frantic";
+    else if (["Energetic", "Exuberance"].includes(mood) && s.energy >= LIVELY && stiff && s.valence < .65) placed.mood = "Frantic";
+    else if (mood === "Contentment" && ["Energetic", "Frantic"].includes(landed) && stiff && s.energy >= .75) placed.mood = "Frantic";
+    else if (mood === "Contentment" && ["Anxious/Sad", "Depression"].includes(landed) && stiff && s.energy >= .6) placed.mood = "Anxious/Sad";
+    else if (mood === "Energetic" && isFast(s) && stress >= .595 && s.valence < CHEERFUL) placed.mood = "Frantic";
     else if (mood === "Frantic" && landed === "Frantic" && !dark && isSlow(s) && stress >= .53 && stress < .59 && s.seconds > 150) placed.mood = "Anxious/Sad";
-    else if (mood === "Frantic" && isSlow(s) && stress >= .66) placed.mood = "Anxious/Sad";
+    else if (mood === "Frantic" && isSlow(s) && stress >= .66 && !beat) placed.mood = "Anxious/Sad";
     return placed;
   }
 
