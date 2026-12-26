@@ -72,6 +72,7 @@ Exportify CSVs ──► scripts/pipeline.py ──► scripts/export_data.py �
   - Energetic in a key colored Calm stays Energetic if its tempo is at least 125 and its intensity at least 0.25.
   - Energetic or Exuberance counts as Frantic if its energy is at least 0.80, its danceability under 0.50 and its valence under 0.65.
   - A song that only its key makes Contentment, with a danceability under 0.50, counts as Frantic if it came out Energetic or Frantic with an energy of at least 0.75, and as Anxious/Sad if it came out Anxious/Sad or Depression with an energy of at least 0.60.
+  - Energetic counts as Frantic if its tempo is at least 125 and its valence under 0.50, with an energy score of at least 0.798, or an energy of at least 0.85 in a minor key.
   - Energetic counts as Frantic if its tempo is at least 125, its stress at least 0.595 and its valence under 0.75.
   - Frantic counts as Anxious/Sad if its tempo is under 125, its energy under 0.80, its stress from 0.53 to 0.59 and it lasts over 2:30, unless its key is dark.
   - Frantic also counts as Anxious/Sad in any key if its tempo is under 125, its energy under 0.80 and its stress at least 0.66, unless its danceability is at least 0.55, its energy 0.69, its loudness 0.785 and its tempo 95.

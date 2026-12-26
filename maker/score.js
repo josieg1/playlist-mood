@@ -79,6 +79,7 @@ const Score = (() => {
     else if (["Energetic", "Exuberance"].includes(mood) && s.energy >= LIVELY && stiff && s.valence < .65) placed.mood = "Frantic";
     else if (mood === "Contentment" && ["Energetic", "Frantic"].includes(landed) && stiff && s.energy >= .75) placed.mood = "Frantic";
     else if (mood === "Contentment" && ["Anxious/Sad", "Depression"].includes(landed) && stiff && s.energy >= .6) placed.mood = "Anxious/Sad";
+    else if (mood === "Energetic" && isFast(s) && s.valence < .5 && (r3(energy(s)) >= .798 || (s.mode === 0 && s.energy >= .85))) placed.mood = "Frantic";
     else if (mood === "Energetic" && isFast(s) && stress >= .595 && s.valence < CHEERFUL) placed.mood = "Frantic";
     else if (mood === "Frantic" && landed === "Frantic" && !dark && isSlow(s) && stress >= .53 && stress < .59 && s.seconds > 150) placed.mood = "Anxious/Sad";
     else if (mood === "Frantic" && isSlow(s) && stress >= .66 && !beat) placed.mood = "Anxious/Sad";

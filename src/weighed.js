@@ -72,6 +72,8 @@ const wheelMood = angle => WHEEL_MOODS[(Math.round(angle / 45) + 8) % 8];
 //             and so does a song that only its key makes Contentment, with an energy of 0.75 or more
 //   braced    a song that only its key makes Contentment counts as Anxious/Sad if it leaned toward Depression or Anxious/Sad,
 //             with a danceability under 0.50 and an energy of 0.60 or more
+//   wired     Energetic counts as Frantic if it is fast with a valence under 0.50 and an energy on the wheel of 0.80 or more,
+//             or in a minor key with a Spotify energy of 0.85 or more
 //   charged   Energetic counts as Frantic if it is fast with a stress of 0.595 or more and a valence under 0.75
 //   weary     Frantic with a stress of 0.53 to 0.59 counts as Anxious/Sad if it is slow and over 2:30, unless its key is a dark one
 //   heavy     Frantic with a stress of 0.66 or more counts as Anxious/Sad if it is slow, unless it has a driving beat: a danceability of 0.55,
@@ -104,6 +106,7 @@ function settledBy(t, from, scored) {
   const stiff = t.danceability < STIFF, light = from === "Energetic" || from === "Exuberance";
   if (scored === "Frantic" && light && stiff && ((t.energy >= LIVELY && t.valence < .65) || (own === "Contentment" && t.energy >= .75))) return "stiff";
   if (scored === "Anxious/Sad" && from === "Depression" && own === "Contentment" && stiff && t.energy >= .6 && t.intensity < EASED) return "braced";
+  if (scored === "Frantic" && from === "Energetic" && fast && t.valence < .5 && (t.energy_axis >= .798 || (!t.mode && t.energy >= .85))) return "wired";
   if (scored === "Frantic" && fast && t.stress_axis >= .595 && t.valence < .75 && (from === "Energetic" || from === "Exuberance") && t.intensity >= MILD) return "charged";
   if (from === "Frantic" && scored === "Anxious/Sad" && !inDarkKey(t) && isSlow(t) && t.stress_axis >= .53 && t.stress_axis < .59) return "weary";
   if (from === "Frantic" && scored === "Anxious/Sad" && isSlow(t) && t.stress_axis >= .66) return "heavy";
@@ -230,6 +233,7 @@ function weighedReason(t) {
       brooding: `It leans toward ${moved.from}, but at only ${strength}, and ${key} is a dark key. A valence of ${t.valence.toFixed(2)} with a stress of ${t.stress_axis.toFixed(2)} is too uneasy for Calm, so it counts as ${scored}.`,
       stiff: `It leans toward ${moved.from}, but with an energy of ${t.energy.toFixed(2)} and a danceability of only ${t.danceability.toFixed(2)} it pushes without settling into a groove, and a valence of ${t.valence.toFixed(2)} isn't cheerful. It counts as Frantic.`,
       braced: `It leans toward Depression, but at only ${strength}, and an energy of ${t.energy.toFixed(2)} with a danceability of ${t.danceability.toFixed(2)} is too tense for Contentment, the mood of its key. It counts as Anxious/Sad.`,
+      wired: `It leans toward Energetic, but it's fast (about ${Math.round(beatsPerMinute(t))} beats per minute) with an energy of ${t.energy.toFixed(2)}, and a valence of ${t.valence.toFixed(2)} isn't cheerful${t.energy_axis >= .798 ? "" : ` in a minor key, ${key}`}. It counts as Frantic.`,
       charged: `It leans toward ${moved.from}, but it's fast (about ${Math.round(beatsPerMinute(t))} beats per minute) and a stress of ${t.stress_axis.toFixed(2)} is high for that mood, so it counts as Frantic.`,
       weary: `It leans toward Frantic, but at about ${Math.round(beatsPerMinute(t))} beats per minute and an energy of ${t.energy.toFixed(2)} it's neither fast nor lively, and a stress of ${t.stress_axis.toFixed(2)} is mild for that mood. It counts as Anxious/Sad.`,
       heavy: `It leans toward Frantic, but at about ${Math.round(beatsPerMinute(t))} beats per minute and an energy of ${t.energy.toFixed(2)} it's neither fast nor lively, and a stress of ${t.stress_axis.toFixed(2)} is heavy. It counts as Anxious/Sad.`,
