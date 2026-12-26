@@ -58,6 +58,7 @@ PLODDING = 110  # beats per minute; an uneasy Energetic song slower than this is
 UNDANCEABLE = 0.62  # a danceability under this also puts an Exuberance song under the first DRIVEN limit; also in pipeline.py and src/weighed.js
 DRIVEN = 0.63, 0.90  # with at least the second energy, an Exuberance song needs the first valence to stay there; also in pipeline.py and src/weighed.js
 CHEERLESS = 0.65  # a lively Energetic or Exuberance song with less valence than this and less danceability than STIFF counts as Frantic; also in pipeline.py and src/weighed.js
+WIRED = 0.798, 0.85  # a fast Energetic song with a valence under 0.50 counts as Frantic with at least the first energy on the wheel, or the second Spotify energy in a minor key; also in pipeline.py and src/weighed.js
 DRIVING_BEAT = 0.55, 0.69, 0.785, 95  # danceability, energy, loudness and beats per minute that keep a slow, stressed song Frantic; also in pipeline.py and src/weighed.js
 BARELY = 0.06  # with less strength than this, an Anxious/Sad song in a Contentment key stays; also in pipeline.py and src/weighed.js
 EASED = 0.30  # a song that comes out Depression in a Contentment key needs this much strength to stay there; also in pipeline.py and src/weighed.js
@@ -239,6 +240,8 @@ def settle(scale, s, stress_axis, key, placed):
         placed["mood"] = "Frantic"  # the same for a song only its key makes Contentment: "The Sails of Charon"
     elif mood == "Contentment" and landed in ("Anxious/Sad", "Depression") and stiff and s["energy"] >= 0.60:
         placed["mood"] = "Anxious/Sad"  # "The End."
+    elif mood == "Energetic" and is_fast(s) and s["valence"] < 0.50 and (round(energy(s), 3) >= WIRED[0] or (key[1] == 0 and s["energy"] >= WIRED[1])):
+        placed["mood"] = "Frantic"  # "When You Die" and four others from Josie's mood checks of 2026-12-26, but not "Oh Lord"
     elif mood == "Energetic" and is_fast(s) and stress >= 0.595 and s["valence"] < CHEERFUL:
         placed["mood"] = "Frantic"  # "Love Removal Machine"
     elif mood == "Frantic" and landed == "Frantic" and key not in DARK_KEYS and is_slow(s) and 0.53 <= stress < 0.59 and LENGTHS[s["id"]] > 150:

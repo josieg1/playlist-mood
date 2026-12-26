@@ -250,6 +250,8 @@ def run_pipeline(csv_files):
     held = (first == "Contentment") & key_mood.notna() & stiff
     mood = mood.mask(held & landed.isin(["Energetic", "Frantic"]) & (full["Energy"] >= 0.75), "Frantic")
     mood = mood.mask(held & landed.isin(["Anxious/Sad", "Depression"]) & (full["Energy"] >= 0.60), "Anxious/Sad")
+    wired = (full["energy_axis"].round(3) >= 0.798) | (minor & (full["Energy"] >= 0.85))
+    mood = mood.mask((first == "Energetic") & key_mood.notna() & fast & (full["Valence"] < 0.50) & wired, "Frantic")
     mood = mood.mask((first == "Energetic") & key_mood.notna() & fast & (level >= 0.595) & (full["Valence"] < 0.75), "Frantic")
     weary = (landed == "Frantic") & key_mood.notna() & ~in_dark_key & ~fast & (full["Energy"] < LIVELY) & (level >= 0.53) & (level < 0.59) & (seconds > 150)
     mood = mood.mask((first == "Frantic") & weary, "Anxious/Sad")
