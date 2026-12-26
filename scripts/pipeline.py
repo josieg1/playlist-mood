@@ -230,7 +230,7 @@ def run_pipeline(csv_files):
     still_peaceful = pulled & cheerful & minor & mood.isin(["Calm", "Contentment"])
     stress = stress.where(~still_peaceful, (base + 0.75 * (DARK_STRESS - base)).round(3))
     ang, r, mood = on_wheel(stress, sounds)
-    # The last rules, tuned on 2026-12-24 from the 93 songs in Josie's two mood checks. Same as settle in rescore.py.
+    # The last rules, tuned from Josie's mood checks on 2026-12-24 and 2026-12-26. Same as settle in rescore.py.
     landed = pd.Series([MOODS[int((a + 22.5) // 45) % 8] for a in ang], index=full.index)
     strength, level, fast, seconds = (r/2.6).round(3), stress.round(3), full["Tempo"] >= FAST, (full["Duration (ms)"] / 1000).round()
     faint, high = strength < 0.25, full["energy_axis"] > energy_center
@@ -245,10 +245,16 @@ def run_pipeline(csv_files):
     brooding = (first == "Calm") & in_dark_key & faint & uneasy & (level >= 0.5) & (seconds > 180) & full["norm_loudness"].between(0.62, 0.86, inclusive="left")
     mood = mood.mask(brooding, key_mood.mask(between, "Anxious/Sad"))
     mood = mood.mask((first == "Calm") & (landed == "Energetic") & (key_mood == "Calm") & fast & ~faint, "Energetic")
-    mood = mood.mask((first == "Energetic") & key_mood.notna() & fast & (level >= 0.605) & (full["Valence"] < 0.75), "Frantic")
+    stiff = full["Danceability"] < STIFF
+    mood = mood.mask(first.isin(["Energetic", "Exuberance"]) & key_mood.notna() & (full["Energy"] >= LIVELY) & stiff & (full["Valence"] < 0.65), "Frantic")
+    held = (first == "Contentment") & key_mood.notna() & stiff
+    mood = mood.mask(held & landed.isin(["Energetic", "Frantic"]) & (full["Energy"] >= 0.75), "Frantic")
+    mood = mood.mask(held & landed.isin(["Anxious/Sad", "Depression"]) & (full["Energy"] >= 0.60), "Anxious/Sad")
+    mood = mood.mask((first == "Energetic") & key_mood.notna() & fast & (level >= 0.595) & (full["Valence"] < 0.75), "Frantic")
     weary = (landed == "Frantic") & key_mood.notna() & ~in_dark_key & ~fast & (full["Energy"] < LIVELY) & (level >= 0.53) & (level < 0.59) & (seconds > 150)
     mood = mood.mask((first == "Frantic") & weary, "Anxious/Sad")
-    mood = mood.mask((first == "Frantic") & key_mood.notna() & ~fast & (full["Energy"] < LIVELY) & (level >= 0.66), "Anxious/Sad")
+    beat = (full["Danceability"] >= 0.55) & (full["Energy"] >= 0.69) & (full["norm_loudness"].round(3) >= 0.785) & (full["Tempo"] >= 95)
+    mood = mood.mask((first == "Frantic") & key_mood.notna() & ~fast & (full["Energy"] < LIVELY) & (level >= 0.66) & ~beat, "Anxious/Sad")
     full["stress_axis"] = stress
     full["stress_lift"] = (stress - base).round(3)
     full["happiness_score"] = (1 - stress).round(3)
