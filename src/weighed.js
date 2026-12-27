@@ -52,8 +52,7 @@ const wheelMood = angle => WHEEL_MOODS[(Math.round(angle / 45) + 8) % 8];
 //   content   Exuberance in a Contentment key counts as Contentment if it is slow (as below) or has an energy under 0.65,
 //             or, if hidden below doesn't apply, if it isn't fast, with a valence under 0.83 and an energy under 0.85
 //   hidden    any other Exuberance with a valence under 0.60 (0.63 with an energy of 0.90 or more or a danceability under 0.62, 0.70 in a minor key) counts as Energetic if it isn't slow (as below), unless its key is one of Exuberance
-//   lively    Exuberance in the Energetic key counts as Energetic if it isn't slow (as below) and has a stress of 0.30 or more
-//   unsettled a mildly Energetic song in the Energetic key goes by its stress unless it is fast
+//   unsettled a mildly Energetic song in D major with a stress of 0.39 or more goes by its stress unless it is fast
 //   uneasy    a mildly Energetic song in a Happy key counts as Anxious/Sad with a valence under 0.50 and a stress of 0.465 or more,
 //             or a valence under 0.60 and a danceability under 0.50
 //   troubled  a mild or slow (as below) Energetic song in a Contentment key counts as Anxious/Sad if it is uneasy by the test above and slower than 110, unless it has under 25% strength
@@ -127,7 +126,7 @@ function movedBy(t) {
   const mood = landedMood(t, t.stress_axis), sounds = soundsLike(t);
   if (from === "Calm" && scored === "Contentment" && hasKey(t) && keyMood(t.key, t.mode) === "Contentment" && t.intensity < FAINT) return { from, rule: "settled" };
   if (mood === "Calm" && scored === "Depression" && hasKey(t) && !inDarkKey(t) && t.valence < DOWNCAST && t.energy >= HUSHED && t.stress_axis >= UNEASY) return { from, rule: "downcast" };
-  if (mood === "Calm" && scored === "Anxious/Sad" && hasKey(t) && ["Happy", "Exuberance"].includes(keyMood(t.key, t.mode)) && t.valence < DOWNCAST && t.energy >= HUSHED && t.stress_axis >= UNEASY) return { from, rule: "shadowed" };
+  if (mood === "Calm" && scored === "Anxious/Sad" && hasKey(t) && ["Happy", "Exuberance"].includes(keyMood(t.key, t.mode)) && !(t.key === 2 && t.mode === 1) && t.valence < DOWNCAST && t.energy >= HUSHED && t.stress_axis >= UNEASY) return { from, rule: "shadowed" };
   if (scored === mood) return { from, rule: mood === "Calm" ? "faint" : "stressed" };
   if (mood === "Depression" && scored === sounds && t.intensity < FAINT) return { from, rule: "gentle" };
   if (mood === "Calm" && inDarkKey(t) && t.stress_axis >= .5 && t.intensity >= FAINT && DARK_MOODS.includes(scored)) return { from, rule: "somber" };
@@ -139,7 +138,6 @@ function movedBy(t) {
   const driving = beatsPerMinute(t) >= FAST && t.norm_loudness >= LOUD && t.stress_axis >= TENSE;
   if (mood === "Exuberance" && scored === "Energetic" && driving && hasKey(t) && keyMood(t.key, t.mode) !== "Exuberance") return { from, rule: "driving" };
   if (mood === "Exuberance" && scored === "Contentment" && hasKey(t) && keyMood(t.key, t.mode) === "Contentment" && (isSlow(t) || t.energy < GENTLE || (t.valence < .83 && t.energy < .85 && beatsPerMinute(t) < FAST))) return { from, rule: "content" };
-  if (mood === "Exuberance" && scored === "Energetic" && hasKey(t) && keyMood(t.key, t.mode) === "Energetic" && !isSlow(t) && t.stress_axis >= TENSE) return { from, rule: "lively" };
   if (mood === "Exuberance" && scored === "Energetic" && hasKey(t) && keyMood(t.key, t.mode) !== "Exuberance" && !isSlow(t) && (t.valence < (t.mode ? .6 : .7) || (t.valence < .63 && (t.energy >= .9 || t.danceability < .62)))) return { from, rule: "hidden" };
   if (mood === "Energetic" && scored === "Anxious/Sad" && hasKey(t) && keyMood(t.key, t.mode) === "Contentment" && isUneasy(t) && t.intensity >= FAINT && beatsPerMinute(t) < PLODDING) return { from, rule: "troubled" };
   if (scored === "Anxious/Sad" && hasKey(t) && !inDarkKey(t) && t.energy_axis > WHEEL_SCALE.middle
@@ -149,7 +147,7 @@ function movedBy(t) {
   if (t.intensity < MILD && scored === (own === "Happy" ? "Calm" : own)) return { from, rule: "mild" };
   if (t.intensity < MILD && own === "Happy" && scored === "Anxious/Sad") return { from, rule: "uneasy" };
   if (isSlow(t)) return { from, rule: "slow" };
-  return own === "Energetic" && t.intensity < MILD && beatsPerMinute(t) < FAST ? { from, rule: "unsettled" } : null;
+  return t.key === 2 && t.mode === 1 && t.intensity < MILD && beatsPerMinute(t) < FAST ? { from, rule: "unsettled" } : null;
 }
 
 // Hundredths for each part that add up to the rounded total, as on a receipt.
@@ -231,10 +229,9 @@ function weighedReason(t) {
       restless: `It leans toward Happy, but ${key} is a minor key and about ${Math.round(beatsPerMinute(t))} beats per minute is fast. That mix is more restless than happy, so it counts as Frantic.`,
       driving: `It leans toward Exuberance, but it's fast (about ${Math.round(beatsPerMinute(t))} beats per minute) and loud (${t.norm_loudness.toFixed(2)}), with a stress of ${t.stress_axis.toFixed(2)}. Together those make it Energetic.`,
       content: `It leans toward Exuberance, but ${key} is a key of Contentment, and ${isSlow(t) ? `at about ${Math.round(beatsPerMinute(t))} beats per minute and an energy of ${t.energy.toFixed(2)} it's neither fast nor lively enough` : t.energy < GENTLE ? `its energy is only ${t.energy.toFixed(2)}` : `at about ${Math.round(beatsPerMinute(t))} beats per minute, with a valence of ${t.valence.toFixed(2)}, it's neither fast nor among the most cheerful`}. The key decides, so it counts as Contentment.`,
-      lively: `It leans toward Exuberance, but ${key} is the key of Energetic, and ${beatsPerMinute(t) >= FAST ? `about ${Math.round(beatsPerMinute(t))} beats per minute is fast enough` : `an energy of ${t.energy.toFixed(2)} is lively enough`} for that mood, with a stress of ${t.stress_axis.toFixed(2)}. The key decides, so it counts as Energetic.`,
       hidden: `It leans toward Exuberance, but a valence of ${t.valence.toFixed(2)} ${t.mode ? `isn't cheerful, and its light key, ${key}, holds the stress score down` : `isn't bright enough for that mood in a minor key, ${key}`}. With ${beatsPerMinute(t) >= FAST ? `about ${Math.round(beatsPerMinute(t))} beats per minute` : `an energy of ${t.energy.toFixed(2)}`} behind it, it counts as Energetic.`,
       mellow: `It leans toward Happy, but with an energy of ${t.energy.toFixed(2)} it's mellow, and ${key} is a key of Calm. Together that makes it Contentment.`,
-      bouncy: `It leans toward Happy, but it's fast (about ${Math.round(beatsPerMinute(t))} beats per minute) with an energy of ${t.energy.toFixed(2)}, and ${key} is the key of Exuberance. The key decides, so it counts as Exuberance.`,
+      bouncy: `It leans toward Happy, but it's fast (about ${Math.round(beatsPerMinute(t))} beats per minute) with an energy of ${t.energy.toFixed(2)}, and ${key} is a key of Exuberance. The key decides, so it counts as Exuberance.`,
       content2: `It leans toward Happy, but at only ${strength}, and ${key} is a key of Contentment. ${scored === "Contentment" ? "When it's this faint the key decides, so it counts as Contentment." : `With a stress of ${t.stress_axis.toFixed(2)} it isn't peaceful enough for that, so it counts as Anxious/Sad.`}`,
       brooding: `It leans toward ${moved.from}, but at only ${strength}, and ${key} is a dark key. A valence of ${t.valence.toFixed(2)} with a stress of ${t.stress_axis.toFixed(2)} is too uneasy for Calm, so it counts as ${scored}.`,
       stiff: `It leans toward ${moved.from}, but with an energy of ${t.energy.toFixed(2)} and a danceability of only ${t.danceability.toFixed(2)} it pushes without settling into a groove, and a valence of ${t.valence.toFixed(2)} isn't cheerful. It counts as Frantic.`,
@@ -361,5 +358,5 @@ document.querySelector(".weigh-search").addEventListener("focusout", e => { if (
 document.getElementById("keyWheels").innerHTML = keyRingHTML(1) + keyRingHTML(0);
 document.getElementById("keyMoods").innerHTML = MOOD_ORDER.map(m => {
   const keys = [1, 0].flatMap(mode => KEY_NAMES_WHEEL.flatMap((k, i) => keyMood(i, mode) === m ? [`${k} ${mode ? "major" : "minor"}`] : []));
-  return `<dt>${moodPill(m)}</dt><dd>${keys.join(", ")}</dd>`;
+  return `<dt>${moodPill(m)}</dt><dd>${keys.join(", ") || "None"}</dd>`;
 }).join("");

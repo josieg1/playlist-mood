@@ -55,7 +55,7 @@ const MAJOR_KEY_BLURBS = [
 
 // The mood each key's Schubart description fits best: [major, minor] for C, C#, D ... B.
 const KEY_MOODS = [
-  ["Contentment", "Anxious/Sad"], ["Anxious/Sad", "Depression"], ["Energetic", "Depression"], ["Contentment", "Anxious/Sad"],
+  ["Contentment", "Anxious/Sad"], ["Anxious/Sad", "Depression"], ["Exuberance", "Depression"], ["Contentment", "Anxious/Sad"],
   ["Exuberance", "Calm"], ["Calm", "Depression"], ["Happy", "Anxious/Sad"], ["Contentment", "Anxious/Sad"],
   ["Depression", "Frantic"], ["Happy", "Calm"], ["Happy", "Depression"], ["Frantic", "Calm"],
 ];
