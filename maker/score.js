@@ -45,7 +45,7 @@ const Score = (() => {
     if (landed === "Anxious/Sad" && own === "Contentment" && placed.intensity >= BARELY && weak) placed.mood = "Contentment";
     const light = !dark && own !== "Contentment" && own !== "Happy";
     if (placed.mood === "Contentment" && light && weak && !isFast(s) && (s.mode === 0 || stress >= UNEASY)) placed.mood = "Depression";
-    const brightest = own === "Happy" || own === "Exuberance", sad = s.valence < DOWNCAST && s.energy >= HUSHED && stress >= UNEASY;
+    const dMajor = s.key === 2 && s.mode === 1, brightest = (own === "Happy" || own === "Exuberance") && !dMajor, sad = s.valence < DOWNCAST && s.energy >= HUSHED && stress >= UNEASY;
     if (placed.mood === "Calm" && !dark && !brightest && sad && (stress >= HEAVY || s.seconds > LONG)) placed.mood = "Depression";
     if (placed.mood === "Calm" && brightest && sad && s.valence >= WISTFUL && s.seconds > LONGER) placed.mood = "Anxious/Sad";
     if (placed.mood === "Calm" && landed === "Calm" && own === "Contentment" && weak && s.energy < SOFT) placed.mood = "Contentment";
@@ -55,12 +55,11 @@ const Score = (() => {
     const dim = s.valence < (s.mode ? CHEERFUL_MINOR : BRIGHT) || (s.valence < R.driven[0] && (s.energy >= R.driven[1] || s.danceability < R.undanceable));
     if (placed.mood === "Exuberance" && own !== "Exuberance" && dim && !isSlow(s)) placed.mood = "Energetic";
     if (placed.mood === "Exuberance" && own === "Contentment" && s.valence < R.pleased[0] && s.energy < R.pleased[1] && !isFast(s)) placed.mood = "Contentment";
-    if (placed.mood === "Exuberance" && own === "Energetic" && !isSlow(s) && stress >= TENSE) placed.mood = "Energetic";
     const unsure = uneasy ? "Anxious/Sad" : "Calm";
     const energetic = placed.mood === "Energetic" || (placed.mood === "Frantic" && sounds === "Energetic");
-    if (energetic && placed.intensity < MILD) placed.mood = own === "Happy" ? unsure : own;
-    const faint = own === "Energetic" && placed.intensity < MILD && !isFast(s);
-    if (placed.mood === "Energetic" && (isSlow(s) || faint)) placed.mood = ["Happy", "Exuberance", "Energetic"].includes(own) ? unsure : own;
+    if (energetic && placed.intensity < MILD) placed.mood = own === "Happy" ? unsure : dMajor && stress >= STRESSED ? "Energetic" : own;
+    const faint = dMajor && placed.intensity < MILD && !isFast(s);
+    if (placed.mood === "Energetic" && (isSlow(s) || faint)) placed.mood = ["Happy", "Exuberance"].includes(own) ? unsure : own;
     if (energetic && placed.mood === "Contentment" && own === "Contentment" && uneasy && !weak && bpm(s) < PLODDING) placed.mood = "Anxious/Sad";
     if (placed.mood === "Calm" && high && (uneasy || (isFast(s) && s.valence < .5))) placed.mood = "Anxious/Sad";
     return placed;

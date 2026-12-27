@@ -14,7 +14,7 @@ KEY_SEVERITY = {  # (key, mode): severity; mode 1 is major, 0 is minor
     (9,0):0.30, (9,1):0.05, (10,0):0.89, (10,1):0.17, (11,0):0.40, (11,1):0.47,
 }
 KEY_MOODS = {  # (key, mode): the mood each key is colored on the page; same as KEY_MOODS in src/app.js
-    (0,0):"Anxious/Sad", (0,1):"Contentment", (1,0):"Depression", (1,1):"Anxious/Sad", (2,0):"Depression", (2,1):"Energetic",
+    (0,0):"Anxious/Sad", (0,1):"Contentment", (1,0):"Depression", (1,1):"Anxious/Sad", (2,0):"Depression", (2,1):"Exuberance",
     (3,0):"Anxious/Sad", (3,1):"Contentment", (4,0):"Calm", (4,1):"Exuberance", (5,0):"Depression", (5,1):"Calm",
     (6,0):"Anxious/Sad", (6,1):"Happy", (7,0):"Anxious/Sad", (7,1):"Contentment", (8,0):"Frantic", (8,1):"Depression",
     (9,0):"Calm", (9,1):"Happy", (10,0):"Depression", (10,1):"Happy", (11,0):"Calm", (11,1):"Frantic",
@@ -26,6 +26,7 @@ RV_ANCHORS = [1.0, 0.592, 0.328, 0.165, 0.0, 0.134, 0.329, 0.758]
 # In a minor key a milder cheer is enough, and a song that would still come out Calm or Contentment moves three
 # quarters of the way. Josie chose this on 2026-12-23. "stress_lift" is how much was added.
 DARK_MOODS = "Frantic", "Anxious/Sad", "Depression"
+D_MAJOR = (2, 1)  # colored Exuberance since 2026-12-27, but far more severe than E major, so it doesn't brighten a stressed or sad song
 DARK_KEYS = {key for key, mood in KEY_MOODS.items() if mood in DARK_MOODS}
 CHEERFUL, CHEERFUL_MINOR, DARK_STRESS = 0.75, 0.60, 0.70
 # Every other song in a dark key moves a quarter of the way. Josie asked for more weight on dark keys on 2026-12-23. A third
@@ -45,7 +46,7 @@ FAST, LIVELY = 124.5, 0.797  # beats per minute (124.5 rounds up to 125) and Spo
 # this at any tempo. Josie asked for this on 2026-12-23.
 GENTLE = 0.65  # about the playlist's average energy; also in pipeline.py and src/weighed.js
 PLEASED = 0.83, 0.85  # a song like that with less valence than the first, no fast tempo and less energy than the second counts as Contentment too; also in pipeline.py and src/weighed.js
-TENSE = 0.30  # an Exuberance song in the Energetic key needs this much stress to count as Energetic; also in pipeline.py and src/weighed.js
+TENSE = 0.30  # a fast and loud Exuberance song needs this much stress to count as Energetic; also in pipeline.py and src/weighed.js
 LOUD = 0.80  # an Exuberance song this loud, fast and at least TENSE counts as Energetic; also in pipeline.py and src/weighed.js
 UNEASY = 0.465  # with a valence under 0.5, enough stress to make a slow or barely Energetic song in a bright key Anxious/Sad instead of Calm; also in pipeline.py and src/weighed.js
 STIFF = 0.50  # a song like that with less danceability than this needs no such stress, only a valence under 0.60; also in pipeline.py and src/weighed.js
@@ -157,7 +158,7 @@ def place_song(scale, s, stress_axis, key=None, sounds=None):
     # "All Out of Love" and "Living on a Thin Line". Stress and length together match 43 of them, more than any other pair.
     stress = round(stress_axis, 3)
     downcast = s["valence"] < DOWNCAST and s["energy"] >= HUSHED and stress >= UNEASY and (stress >= HEAVY or LENGTHS[s["id"]] > LONG)
-    brightest = KEY_MOODS.get(key) in ("Happy", "Exuberance")
+    brightest = KEY_MOODS.get(key) in ("Happy", "Exuberance") and key != D_MAJOR
     if placed["mood"] == "Calm" and key in KEY_MOODS and key not in DARK_KEYS and not brightest and downcast:
         placed["mood"] = "Depression"
     # In the brightest keys such a song is Anxious/Sad if it lasts over four minutes and its valence isn't among the lowest.
@@ -189,20 +190,21 @@ def place_song(scale, s, stress_axis, key=None, sounds=None):
     pleased = s["valence"] < PLEASED[0] and s["energy"] < PLEASED[1] and not is_fast(s)
     if placed["mood"] == "Exuberance" and KEY_MOODS.get(key) == "Contentment" and pleased:
         placed["mood"] = "Contentment"
-    if placed["mood"] == "Exuberance" and KEY_MOODS.get(key) == "Energetic" and not is_slow(s) and round(stress_axis, 3) >= TENSE:
-        placed["mood"] = "Energetic"  # lively and stressed enough for its key's mood; Josie chose to keep the happiest Exuberant on 2026-12-23
     # Tuned on 2026-12-23 from Josie's verdicts on "what's wrong with me", "maggots for brains" and "Drink You Away". A bright
     # key holds the stress down, so a song that is hard to dance to only has to be less than cheerful.
     uneasy = (round(stress_axis, 3) >= UNEASY and s["valence"] < 0.5) or (s["danceability"] < STIFF and s["valence"] < CHEERFUL_MINOR)
     unsure = "Anxious/Sad" if uneasy else "Calm"
     energetic = placed["mood"] == "Energetic" or (placed["mood"] == "Frantic" and sounds == "Energetic")
     if energetic and key in KEY_MOODS and placed["intensity"] < MILD:
-        placed["mood"] = unsure if KEY_MOODS[key] == "Happy" else KEY_MOODS[key]
-    # In the Energetic key the key can't settle a mild song, so only a fast one stays. With stress, a slow song in a bright
+        if KEY_MOODS[key] == "Happy":
+            placed["mood"] = unsure
+        else:
+            placed["mood"] = "Energetic" if key == D_MAJOR and stress >= STRESSED else KEY_MOODS[key]
+    # D major can't make a stressed song Exuberance, so of its mild ones only a fast one stays Energetic. With stress, a slow song in a bright
     # key is Anxious/Sad, because its energy is above the middle. Tuned on 2026-12-23 from Josie's verdict on "It Will Rain".
-    faint = KEY_MOODS.get(key) == "Energetic" and placed["intensity"] < MILD and not is_fast(s)
+    faint = key == D_MAJOR and placed["intensity"] < MILD and not is_fast(s)
     if placed["mood"] == "Energetic" and key in KEY_MOODS and (is_slow(s) or faint):
-        bright = KEY_MOODS[key] in ("Happy", "Exuberance", "Energetic")
+        bright = KEY_MOODS[key] in ("Happy", "Exuberance")
         placed["mood"] = KEY_MOODS[key] if not bright else unsure
     # A Contentment key doesn't settle a song like that if it's uneasy and slow, unless it's faint. Tuned on 2026-12-23 from Josie's
     # verdicts on "Falling Down" by Tears For Fears and six songs like it, which all match.
