@@ -155,5 +155,5 @@ const Score = (() => {
       avg_research_valence: avg(months[month], "research_valence"), avg_happiness_score: avg(months[month], "happiness_score") }));
     return { daily, monthly };
   }
-  return { song, measured, diary, chances };
+  return { song, measured, diary, chances, MOODS };
 })();

@@ -17,7 +17,8 @@
     <section class="groupbox" id="drop">
       <h2 class="groupbox-label">2. Bring them here</h2>
       <div class="start-go"><button class="btn big" id="choose">Choose my files</button><span class="drop-hint">or drop them here</span></div>
-      <input type="file" id="files" accept=".csv,.zip,.xml,text/csv,application/zip,text/xml" multiple hidden>
+      <input type="file" id="files" accept=".csv,.zip,.xml,.html,text/csv,application/zip,text/xml,text/html" multiple hidden>
+      <p class="start-note saved-hint">If you saved a diary before, choose its file to open it.</p>
       <ul id="playlists"></ul>
       <p id="fileProblem" role="alert"></p>
     </section>
@@ -29,6 +30,6 @@
       <div id="progress" hidden><div class="start-bar"><div id="bar"></div></div><p class="mono" id="progressText" aria-live="polite"></p></div>
       <div id="result" aria-live="polite"></div>
     </section>
-    <p class="start-note">Your files and diary stay in this browser. Song IDs are sent to <a href="https://reccobeats.com" target="_blank" rel="noopener">ReccoBeats</a> to look up each song's energy, tempo, key and other measurements. Songs it can't find that way are looked up on <a href="https://www.deezer.com" target="_blank" rel="noopener">Deezer</a> by title and artist.</p>
+    <p class="start-note">Your files and diary stay in this browser, which may clear them after a while, so save the diary once it's made. Song IDs are sent to <a href="https://reccobeats.com" target="_blank" rel="noopener">ReccoBeats</a> to look up each song's energy, tempo, key and other measurements. Songs it can't find that way are looked up on <a href="https://www.deezer.com" target="_blank" rel="noopener">Deezer</a> by title and artist.</p>
   </div>
 </div>

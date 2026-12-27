@@ -35,14 +35,19 @@
 #result summary { cursor: pointer; min-height: var(--target); }
 #result ul { max-height: 260px; overflow: auto; margin: 0 0 16px; padding-left: 20px; }
 .start-note { color: var(--muted-ink); }
-#changePlaylists { font-size: 14px; }
+.diary-actions { display: flex; gap: 8px 20px; }
+.diary-actions button { font-size: 14px; white-space: nowrap; }
+#saveDiary { font-weight: 700; }
+#savedNote:not([hidden]) { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 12px 40px; border-bottom: 1px dashed var(--ink); }
+.saved-hint { margin-top: 12px; }
 .start-page .btn.primary:disabled { background: var(--paper); color: var(--muted-ink); box-shadow: none; }
 @media (max-width: 900px) {
   .start-page { padding-top: 32px; }
   .start-page h1 { font-size: 32px; line-height: 36px; }
   .topbar:has(#changePlaylists) { flex-wrap: wrap; gap: 0 16px; }
-  #changePlaylists { padding: 0; text-decoration: underline; text-underline-offset: 3px; }
-  #changePlaylists::before, #changePlaylists::after { display: none; }
+  .diary-actions button { padding: 0; text-decoration: underline; text-underline-offset: 3px; }
+  .diary-actions button::before, .diary-actions button::after { display: none; }
+  #savedNote:not([hidden]) { margin: 12px 20px 0; padding: 8px 12px; border: 1px solid var(--ink); }
 }
 #copied { margin-bottom: 20px; padding-bottom: 20px; border-bottom: 1px dotted var(--rule-strong); }
 #copied p:not(:empty) { margin: 12px 0 8px; }

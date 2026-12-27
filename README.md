@@ -144,6 +144,8 @@ python3 scripts/build_site.py
 
 In the diary maker, a song's details show its closest moods with percentages, and people can choose another one. The percentages come from scoring the song 300 times with slightly different measurements (`chances` in `maker/score.js`), tuned on 40 random songs Josie judged. Changed moods are kept in the browser.
 
+"Save my diary" makes a copy of the page with the diary's data in it (`diaryFile` in `maker/start.js`). It opens on its own on a computer, or through "Choose my files" on any device.
+
 ## Notes
 
 - Spotify's audio-features and artist-genre endpoints are closed to new apps, so missing features came from ReccoBeats and genres from MusicBrainz.
