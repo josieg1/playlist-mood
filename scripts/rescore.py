@@ -60,6 +60,7 @@ DRIVEN = 0.63, 0.90  # with at least the second energy, an Exuberance song needs
 CHEERLESS = 0.65  # a lively Energetic or Exuberance song with less valence than this and less danceability than STIFF counts as Frantic; also in pipeline.py and src/weighed.js
 WIRED = 0.798, 0.85  # a fast Energetic song with a valence under 0.50 counts as Frantic with at least the first energy on the wheel, or the second Spotify energy in a minor key; also in pipeline.py and src/weighed.js
 BURDEN_FREE = 0.12  # the most stress a Happy song can have; also in pipeline.py and src/weighed.js
+TOO_ENERGETIC = 0.585  # the energy score that makes a Happy song Exuberance; also in pipeline.py and src/weighed.js
 SWAYING = 0.575  # with at least this danceability and less energy than GENTLE, a Frantic song in a Contentment key counts as Contentment; also in pipeline.py and src/weighed.js
 DRIVING_BEAT = 0.55, 0.69, 0.785, 95  # danceability, energy, loudness and beats per minute that keep a slow, stressed song Frantic; also in pipeline.py and src/weighed.js
 BARELY = 0.06  # with less strength than this, an Anxious/Sad song in a Contentment key stays; also in pipeline.py and src/weighed.js
@@ -256,9 +257,11 @@ def settle(scale, s, stress_axis, key, placed):
 
 
 def lighten(scale, s, stress_axis, placed):
-    """Happy has to sound burden-free, as Josie put it on 2026-12-27. With more stress than that, a song is Exuberance or Contentment by its energy."""
+    """Happy has to sound burden-free, as Josie put it on 2026-12-27. With more stress than that, a song is Exuberance or Contentment by its energy. An energetic one is Exuberance anyway, from the 28 Happy songs Josie judged the same day."""
     if placed["mood"] == "Happy" and round(stress_axis, 3) > BURDEN_FREE:
         placed["mood"] = "Exuberance" if energy(s) > scale[0] else "Contentment"
+    elif placed["mood"] == "Happy" and round(energy(s), 3) >= TOO_ENERGETIC:
+        placed["mood"] = "Exuberance"
     return placed
 
 
