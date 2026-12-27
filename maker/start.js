@@ -1,20 +1,25 @@
-const CHANGED = "music-mood-changed-v1"; // where the browser keeps the moods someone changed: song id -> mood
+const PAGE = "<!DOCTYPE html>\n" + document.documentElement.outerHTML; // this page before anything changes it, to save a diary with
+// A diary saved as a file is this page with the diary's data in it, under its own names in the browser's storage.
+const IN_FILE = JSON.parse(document.getElementById("savedDiary")?.textContent || "null"), OWN = IN_FILE ? "-" + IN_FILE.stamp : "";
+const CHANGED = "music-mood-changed-v1" + OWN; // where the browser keeps the moods someone changed: song id -> mood
 // Reads playlist files, gets each song's measurements, scores them, and opens the diary with the result.
 (() => {
   const $ = id => document.getElementById(id);
   const API = "https://api.reccobeats.com/v1/audio-features?ids=";
+  const MAKER = "https://josieg1.github.io/playlist-mood/make/";
   const BATCH = 40; // the most songs ReccoBeats takes at once
-  const SAVED = "music-mood-diary-v1", MEASURED = "music-mood-measured-v1";
+  const SAVED = "music-mood-diary-v1" + OWN, MEASURED = "music-mood-measured-v1" + OWN;
   const load = (key, or) => { try { return JSON.parse(localStorage.getItem(key)) || or; } catch (e) { return or; } };
   const save = (key, value) => { try { localStorage.setItem(key, JSON.stringify(value)); return true; } catch (e) { return false; } };
   const plural = (n, w) => `${n.toLocaleString("en-US")} ${w}${n === 1 ? "" : "s"}`;
 
   // playlists: [{ name, songs: [{ id, isrc, track, artist, lead, album, cover, added, ms, m }] }], m being measurements from the file
-  let { playlists, owner, unmade } = load(SAVED, { playlists: [], owner: "" });
+  let { playlists, owner, unmade } = load(SAVED, IN_FILE || { playlists: [], owner: "" });
   // Spotify id, or an Apple Music song's own id below -> ReccoBeats' measurements
-  const measured = load(MEASURED, {});
+  const measured = load(MEASURED, IN_FILE ? IN_FILE.measured : {});
   // The same ids -> what looking a song up by name gave: { id (Spotify's), cover, album }, or 0 if nothing did
-  const NAMED = "music-mood-named-v1", named = load(NAMED, {});
+  const NAMED = "music-mood-named-v1" + OWN, named = load(NAMED, IN_FILE ? IN_FILE.named : {});
+  if (IN_FILE && !load(CHANGED, null)) save(CHANGED, IN_FILE.changed);
 
   // ---- reading files ----
   function parseCsv(text) {
@@ -120,6 +125,69 @@ const CHANGED = "music-mood-changed-v1"; // where the browser keeps the moods so
     return out;
   }
 
+  // ---- a diary saved as a file ----
+  const FILE_DATA = /<script type="application\/json" id="savedDiary">([\s\S]*?)<\/script>/;
+  const picture = url => /^https:\/\/[a-z0-9.-]+\/[\w\/.-]+$/i.test(url || "") ? url : "";
+  const numbers = m => Array.isArray(m) && m.length === 7 && [0, 1, 3, 5, 6].every(i => Number.isFinite(m[i])) ? m.map(n => Number.isFinite(n) ? n : null) : undefined;
+  const goodId = id => typeof id === "string" && /^([A-Za-z0-9]{22}|apple:[^"'<>&\s]*)$/.test(id);
+
+  // Adds a saved diary to what's here. The file could come from anyone, so only what a diary needs is taken from it.
+  function readSaved(text) {
+    let data;
+    try { data = JSON.parse(FILE_DATA.exec(text)[1]); } catch (e) { return false; }
+    if (!Array.isArray(data.playlists)) return false;
+    const word = s => typeof s === "string" ? s : "", lists = data.playlists.map(p => ({
+      name: word(p.name), skipped: Number(p.skipped) || 0, ...(p.from === "Apple Music" ? { from: p.from } : {}),
+      songs: (p.songs || []).filter(s => goodId(s.id) && /^\d{4}-\d\d-\d\dT[\d:.]+Z$/.test(s.added) && !isNaN(new Date(s.added))).map(s => {
+        const m = numbers(s.m), cover = picture(s.cover);
+        return { id: s.id, track: word(s.track), artist: word(s.artist), lead: word(s.lead) || word(s.artist), added: s.added, ms: Number(s.ms) || 0,
+          ...(s.isrc ? { isrc: word(s.isrc) } : {}), ...(s.album ? { album: word(s.album) } : {}), ...(cover ? { cover } : {}), ...(m ? { m } : {}) };
+      }),
+    })).filter(p => p.songs.length);
+    if (!lists.length) return false;
+    const first = !playlists.length, changed = load(CHANGED, {});
+    lists.forEach(put);
+    Object.entries(data.measured || {}).forEach(([id, m]) => { if (goodId(id) && numbers(m)) measured[id] = numbers(m); });
+    Object.entries(data.named || {}).forEach(([id, n]) => {
+      if (goodId(id) && (n === 0 || goodId(n.id))) named[id] = n && { id: n.id, cover: picture(n.cover), album: word(n.album) };
+    });
+    Object.entries(data.changed || {}).forEach(([id, mood]) => { if (goodId(id) && Score.MOODS.includes(mood)) changed[id] = mood; });
+    save(MEASURED, measured); save(NAMED, named); save(CHANGED, changed);
+    if (first) { owner = word(data.owner).slice(0, 40); $("ownerName").value = owner; }
+    return first ? "alone" : "added";
+  }
+
+  // The whole diary as a page of its own. It opens by itself on a computer, or here with Choose my files.
+  function diaryFile() {
+    const ids = new Set(playlists.flatMap(p => p.songs.map(s => s.id))), only = o => Object.fromEntries(Object.entries(o).filter(([id]) => ids.has(id)));
+    const changed = {};
+    TRACKS.forEach(t => { if (t.scored_mood) changed[t.id] = t.mood; });
+    const data = JSON.stringify({ stamp: Date.now().toString(36), owner, playlists, measured: only(measured), named: only(named), changed }).replace(/</g, "\\u003c");
+    const page = (IN_FILE ? PAGE.replace(FILE_DATA, "").replace(/<noscript>[\s\S]*?<\/noscript>/, "") : PAGE)
+      .replace("<title>Make a Music Mood Diary</title>", "<title>Music Mood Diary</title>")
+      // Phones preview the file without running it, so it says where to open it.
+      .replace(/<body[^>]*>/, () => `<body><noscript><style>#start { display: none; }</style><p style="padding: 24px 20px; font-size: 18px">This is your saved Music Mood Diary. To open it, go to <a href="${MAKER}">${MAKER.replace("https://", "")}</a>, press Choose my files, and pick this file.</p></noscript><script type="application/json" id="savedDiary">${data}</` + "script>");
+    const by = owner.replace(/[\\/:*?"<>|]/g, "").trim();
+    return new File([page], `Music Mood Diary${by ? " - " + by : ""}.html`, { type: "text/html" });
+  }
+
+  async function saveDiary() {
+    const file = diaryFile(), said = $("savedNote");
+    let shared = false;
+    if (device === "phone" && navigator.canShare && navigator.canShare({ files: [file] })) {
+      try { await navigator.share({ files: [file] }); shared = true; } catch (e) { if (e.name === "AbortError") return; }
+    }
+    if (!shared) {
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(file); a.download = file.name;
+      document.body.append(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+    }
+    said.querySelector("p").textContent = device === "phone" ? "To open your diary from the file, come back to this page, press Choose my files, and pick it. After changing a mood, save it again."
+      : "To open your diary later, open the file. You can also pick it with Choose my files on this page. After changing a mood, save it again.";
+    said.hidden = false;
+  }
+
   function put(list) { // the same playlist again replaces the older one
     const same = playlists.findIndex(p => p.name === list.name && p.from === list.from);
     if (same >= 0) playlists[same] = list; else playlists.push(list);
@@ -129,10 +197,16 @@ const CHANGED = "music-mood-changed-v1"; // where the browser keeps the moods so
 
   async function addFiles(files) {
     const failed = [];
+    let opened = false; // a saved diary by itself opens right away
     for (const file of files) {
       let texts = [];
       if (/\.(txt|m3u8?)$/i.test(file.name)) { failed.push(file.name + " (in the Music app, choose XML as the format)"); continue; }
       try { texts = /\.zip$/i.test(file.name) ? await unzip(file) : [[file.name, await file.text()]]; } catch (e) { /* reported below */ }
+      if (texts.length === 1 && /\.html?$/i.test(file.name)) {
+        const got = readSaved(texts[0][1]);
+        if (!got) failed.push(file.name); else if (got === "alone" && files.length === 1) opened = true;
+        continue;
+      }
       if (!texts.length) failed.push(file.name);
       for (const [name, text] of texts) {
         const label = name.split("/").pop().replace(/\.(csv|xml)$/i, "").replace(/_/g, " ");
@@ -142,7 +216,8 @@ const CHANGED = "music-mood-changed-v1"; // where the browser keeps the moods so
         put(list);
       }
     }
-    $("fileProblem").textContent = failed.length ? `Couldn't find any songs with dates in ${failed.join(", ")}. Playlist files from Exportify and XML files from Apple's Music app work.` : "";
+    $("fileProblem").textContent = failed.length ? `Couldn't find any songs with dates in ${failed.join(", ")}. Playlist files from Exportify and XML files from Apple's Music app work, and so do diaries saved here.` : "";
+    if (opened) { const songs = merged(), { tracks } = score(songs); if (tracks.length) { save(SAVED, { playlists, owner }); open(songs, tracks); return; } }
     keepList(); show();
     if (!$("finish").hidden) $("make").scrollIntoView({ block: "center" });
   }
@@ -262,6 +337,8 @@ const CHANGED = "music-mood-changed-v1"; // where the browser keeps the moods so
     document.body.append($("diary").content);
     const tag = document.querySelector(".owner-tag");
     if (owner) tag.querySelector("b").textContent = owner; else tag.remove();
+    $("saveDiary").addEventListener("click", saveDiary);
+    $("savedNoteClose").addEventListener("click", () => { $("savedNote").hidden = true; $("saveDiary").focus(); });
     $("changePlaylists").addEventListener("click", () => { sessionStorage.setItem("edit", "1"); location.reload(); });
     const script = document.createElement("script");
     script.textContent = $("diaryCode").textContent;
@@ -293,7 +370,7 @@ const CHANGED = "music-mood-changed-v1"; // where the browser keeps the moods so
       ul.append(...left.map(s => { const li = document.createElement("li"); li.textContent = `${s.track}, ${s.artist}`; return li; }));
       d.append(sum, ul); box.append(d);
     }
-    if (!saved) box.append(p("There's too much to save in this browser, so you'll need to add the files again next time."));
+    if (!saved) box.append(p("There's too much to save in this browser, so save the diary as a file once it's open."));
     const go = document.createElement("button");
     go.className = "btn big primary"; go.id = "open"; go.textContent = "Open my diary";
     go.addEventListener("click", () => open(songs, tracks));
@@ -414,7 +491,7 @@ const CHANGED = "music-mood-changed-v1"; // where the browser keeps the moods so
     let picked;
     try {
       picked = await showOpenFilePicker({ startIn: "downloads", multiple: true,
-        types: [{ description: "Playlists", accept: { "text/csv": [".csv"], "application/zip": [".zip"], "text/xml": [".xml"] } }] });
+        types: [{ description: "Playlists", accept: { "text/csv": [".csv"], "application/zip": [".zip"], "text/xml": [".xml"], "text/html": [".html"] } }] });
     } catch (e) { if (e.name !== "AbortError") $("files").click(); return; }
     addFiles(await Promise.all(picked.map(h => h.getFile())));
   });

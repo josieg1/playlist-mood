@@ -30,7 +30,8 @@ const weighed = change(src("weighed.js"), [
   ["It uses the playlist's average instead.", "It counts with an average key."],
 ]);
 const body = change(src("body.html"), [
-  ["<b>Josie G</b></span></a>", '<b></b></span></a>\n  <button class="textlink" id="changePlaylists">Change playlists</button>'],
+  ["<b>Josie G</b></span></a>", '<b></b></span></a>\n  <span class="diary-actions"><button class="textlink" id="saveDiary">Save my diary</button><button class="textlink" id="changePlaylists">Change playlists</button></span>'],
+  ["</header>", '</header>\n<div id="savedNote" role="status" hidden><p></p><button class="textlink" id="savedNoteClose">Close</button></div>'],
   ['<div class="weigh-more">', '<p class="weighed-lede">The rules were tuned on Josie\'s diary of 1,786 songs, and your songs are measured on the same scale. A mood is a starting point: you can change it in a song\'s details. The notes below describe Josie\'s diary.</p>\n  <div class="weigh-more">'],
 ]);
 const faces = new Function(`const document = { getElementById: () => null };${/const MOOD_ORDER[\s\S]*?\n\};/.exec(app)[0]}
