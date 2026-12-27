@@ -554,14 +554,14 @@ button.cal-day:hover .face, .cal-day.current .face { filter: none; }
 .start-note { color: var(--muted-ink); }
 .diary-actions { display: flex; gap: 8px 20px; }
 .diary-actions button { font-size: 14px; white-space: nowrap; }
-#saveDiary { font-weight: 700; }
+#shareDiary, .diary-actions:not(:has(#shareDiary)) #saveDiary { font-weight: 700; }
 #savedNote:not([hidden]) { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 12px 40px; border-bottom: 1px dashed var(--ink); }
 .saved-hint { margin-top: 12px; }
 .start-page .btn.primary:disabled { background: var(--paper); color: var(--muted-ink); box-shadow: none; }
 @media (max-width: 900px) {
   .start-page { padding-top: 32px; }
   .start-page h1 { font-size: 32px; line-height: 36px; }
-  .topbar:has(#changePlaylists) { flex-wrap: wrap; gap: 0 16px; }
+  .topbar:has(.diary-actions) { flex-wrap: wrap; gap: 0 16px; }
   .diary-actions button { padding: 0; text-decoration: underline; text-underline-offset: 3px; }
   .diary-actions button::before, .diary-actions button::after { display: none; }
   #savedNote:not([hidden]) { margin: 12px 20px 0; padding: 8px 12px; border: 1px solid var(--ink); }
@@ -575,6 +575,23 @@ button.cal-day:hover .face, .cal-day.current .face { filter: none; }
 #route .start-go { margin-top: 0; }
 #route details { margin-top: 12px; }
 #route summary { cursor: pointer; min-height: var(--target); display: flex; align-items: center; }
+/* a diary shared by link */
+#loading { display: none; }
+.loading #loading { display: grid; justify-items: start; gap: 20px; max-width: 640px; margin: 0 auto; padding: 48px 20px; font-size: 18px; }
+.loading .start-page { display: none; }
+#loadingMake[hidden] { display: none; }
+#shareBox:not([hidden]) { display: grid; gap: 12px; margin: 16px 40px 0; padding: 16px; border: 1px solid var(--ink); }
+#shareBox .start-go { margin: 0; }
+#shareBox p:empty { display: none; }
+#shareBox .field { flex: 1 1 260px; min-width: 0; max-width: 480px; }
+#shareBox summary { cursor: pointer; min-height: var(--target); display: flex; align-items: center; text-decoration: underline; text-underline-offset: 3px; }
+#shareBox details p { margin: 4px 0 12px; }
+@media (max-width: 900px) { #shareBox:not([hidden]) { margin: 12px 20px 0; } }
+/* three buttons don't fit beside the views on most laptops, so they get their own line */
+@media (min-width: 901px) and (max-width: 1400px) {
+  .topbar:has(#shareDiary) { flex-wrap: wrap; gap: 4px 16px; }
+  .topbar:has(#shareDiary) .diary-actions { order: 3; flex-basis: 100%; margin-left: -8px; }
+}
 
 /* ---------- choosing another mood in a song's details ---------- */
 .mood-choices-note { margin-bottom: 12px; }
@@ -605,6 +622,7 @@ button.cal-day:hover .face, .cal-day.current .face { filter: none; }
 <body>
 <div id="start">
   <header class="topbar"><span class="brand"><span class="brand-name">Music Mood Diary</span></span></header>
+  <div id="loading"><p id="loadingText" role="status">Opening the diary</p><a class="btn big primary" id="loadingMake" hidden>Make a diary</a></div>
   <div class="start-page">
     <div class="start-faces" aria-hidden="true"><svg class="face face-on" width="42" height="42" viewBox="0 0 42 42" shape-rendering="crispEdges"><g transform="scale(2)" style="--face:#FFD93D;--on-face:#000"><path class="face-tile" d="M3 0h15v1h2v2h1v15h-1v2h-2v1h-15v-1h-2v-2h-1v-15h1v-2h2z"/>
     <path class="face-edge" d="M3 0h15v1h-15zM3 20h15v1h-15zM0 3h1v15h-1zM20 3h1v15h-1zM1 1h2v1h-1v1h-1zM18 1h2v2h-1v-1h-1zM1 18h1v1h1v1h-2zM19 18h1v2h-2v-1h1z"/><path class="face-lines" d="M6 6h1v1h-1zM14 6h1v1h-1zM5 7h1v1h-1zM7 7h1v1h-1zM13 7h1v1h-1zM15 7h1v1h-1zM4 8h1v1h-1zM8 8h1v1h-1zM12 8h1v1h-1zM16 8h1v1h-1zM4 12h1v1h-1zM16 12h1v1h-1zM5 13h1v1h-1zM15 13h1v1h-1zM6 14h2v1h-2zM13 14h2v1h-2zM8 15h5v1h-5z"/></g></svg><svg class="face face-on" width="42" height="42" viewBox="0 0 42 42" shape-rendering="crispEdges"><g transform="scale(2)" style="--face:#FF9F40;--on-face:#000"><path class="face-tile" d="M3 0h15v1h2v2h1v15h-1v2h-2v1h-15v-1h-2v-2h-1v-15h1v-2h2z"/>
@@ -650,7 +668,7 @@ button.cal-day:hover .face, .cal-day.current .face { filter: none; }
 <template id="diary">
 <header class="topbar">
   <a class="brand" href="#" id="brandLink"><span id="brandFace" aria-hidden="true"></span><span class="brand-name">Music Mood Diary</span> <span class="owner-tag">Belongs to: <b></b></span></a>
-  <span class="diary-actions"><button class="textlink" id="saveDiary">Save my diary</button><button class="textlink" id="changePlaylists">Change playlists</button></span>
+  <span class="diary-actions"><button class="textlink" id="shareDiary">Share</button><button class="textlink" id="saveDiary">Save my diary</button><button class="textlink" id="changePlaylists">Change playlists</button></span>
   <nav id="viewSwitch" aria-label="Views">
     <button id="btnSongsView" data-icon="vinyl">Songs</button>
     <button id="btnCalendarView" data-icon="calendar">Calendar</button>
@@ -658,6 +676,7 @@ button.cal-day:hover .face, .cal-day.current .face { filter: none; }
     <button id="btnWeighedView" data-icon="scale" aria-label="How it's weighed"><span class="wide">How it's weighed</span><span class="narrow">Weighed</span></button>
   </nav>
 </header>
+<section id="shareBox" aria-label="Share your diary" hidden></section>
 <div id="savedNote" role="status" hidden><p></p><button class="textlink" id="savedNoteClose">Close</button></div>
 
 <div class="layout">
@@ -753,7 +772,7 @@ button.cal-day:hover .face, .cal-day.current .face { filter: none; }
   </div>
   <div id="weighed"></div>
 
-  <p class="weighed-lede">The rules were tuned on Josie's diary of 1,786 songs, and your songs are measured on the same scale. A mood is a starting point: you can change it in a song's details. The notes below describe Josie's diary.</p>
+  <p class="weighed-lede">The rules were tuned on Josie's diary of 1,786 songs, and these songs are measured on the same scale. <span class="owner-only">A mood is a starting point: you can change it in a song's details.</span> The notes below describe Josie's diary.</p>
   <div class="weigh-more">
     <details>
       <summary data-icon="scale">How the scores work</summary>
@@ -1504,7 +1523,7 @@ function buildBreakdownHtml(t) {
 }
 
 function openSongDetailPanel(t, date, extra, nav) {
-  openPanel(songHeadHTML(t, date), lyricsButtonHTML() + moodChoicesHTML(t) + buildBreakdownHtml(t) + (extra || ""), nav);
+  openPanel(songHeadHTML(t, date), lyricsButtonHTML() + (VIEWING ? "" : moodChoicesHTML(t)) + buildBreakdownHtml(t) + (extra || ""), nav);
   lyricsFollow(t);
 }
 const niceDay = key => new Date(key + "T00:00:00Z").toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
@@ -2230,7 +2249,7 @@ function weighedReason(t) {
   const level = v => v > .4 ? "high" : v < -.4 ? "low" : "middling";
   const energy = level(y), stress = level(x);
   const both = energy === stress ? `Both energy and stress are ${energy}` : `${energy[0].toUpperCase()}${energy.slice(1)} energy and ${stress} stress`;
-  if (t.scored_mood && t.scored_mood !== t.mood) return `The numbers say ${scored}. You changed its mood to ${t.mood}, and the scores stay as calculated.`;
+  if (t.scored_mood && t.scored_mood !== t.mood) return `The numbers say ${scored}. ${VIEWING ? "Its mood was changed to" : "You changed its mood to"} ${t.mood}, and the scores stay as calculated.`;
   const first = energy === "middling" && stress === "middling" ? `Energy and stress are both near the middle, leaning toward ${scored}.` : energy === stress ? `${both}, which points to ${scored}.` : `${both} point to ${scored}.`;
   const moved = movedBy(t), key = hasKey(t) ? `${KEY_NAMES_WHEEL[t.key]} ${t.mode === 1 ? "major" : "minor"}` : "", own = hasKey(t) ? keyMood(t.key, t.mode) : "";
   const strength = `${Math.round(t.intensity * 100)}% strength`;
@@ -2584,7 +2603,7 @@ listenWindow.addEventListener("click", e => { if (e.target === listenWindow || e
 listenWindow.addEventListener("keydown", e => e.stopPropagation());
 
 // Lets someone change a song's mood in their own diary, with the formula's closest moods first.
-// The changes stay in the browser (CHANGED in start.js) and count for every day the song is on.
+// The changes are kept by keepMood in start.js and count for every day the song is on.
 const MOODS_SHOWN = 3; // the formula's mood and the next two; the others fold away
 const percent = share => share < .05 ? "under 5%" : `${Math.round(share * 100)}%`;
 
@@ -2603,15 +2622,14 @@ function moodChoicesHTML(t) {
 }
 
 function changeMood(id, mood) {
-  let changed = {};
-  try { changed = JSON.parse(localStorage.getItem(CHANGED)) || {}; } catch (e) { /* no storage: the change lasts until the page closes */ }
+  let scoredMood = mood;
   TRACKS.filter(t => t.id === id).forEach(t => {
-    const scored = t.scored_mood || t.mood;
+    const scored = scoredMood = t.scored_mood || t.mood;
     t.mood = mood;
-    if (mood === scored) { delete t.scored_mood; delete changed[id]; } else { t.scored_mood = scored; changed[id] = mood; }
+    if (mood === scored) delete t.scored_mood; else t.scored_mood = scored;
     if (DAILY[t.date].count === 1) DAILY[t.date].mood = mood;
   });
-  try { localStorage.setItem(CHANGED, JSON.stringify(changed)); } catch (e) { /* the same */ }
+  keepMood(id, mood, scoredMood);
   redrawMoods();
 }
 
@@ -2872,19 +2890,59 @@ const Match = (() => {
   return { find, same, plain };
 })();
 
+// Talks to the service that keeps shared diaries (store/). A diary's link holds its id. Its editing key stays in the maker's browser.
+const Shared = (() => {
+  const STORE = ""; // the service's address; without one, sharing isn't offered
+  const random = bytes => btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(bytes)))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  const through = (body, stream) => new Response(new Blob([body]).stream().pipeThrough(stream));
+  async function call(id, options, patience = 20000) {
+    const answer = await fetch(`${STORE}/${id}`, { cache: "no-store", signal: AbortSignal.timeout(patience), ...options });
+    if (!answer.ok) throw Object.assign(new Error(`the diary service answered ${answer.status}`), { status: answer.status });
+    return answer;
+  }
+  const signed = (share, more) => ({ Authorization: `Bearer ${share.key}`, ...more });
+  return {
+    on: !!STORE,
+    create: () => ({ id: random(12), key: random(32), version: 0 }), // 16 and 43 characters
+    async pull(id, patience) { // { version, data }, or null if there's no such diary
+      try {
+        const answer = await call(id, {}, patience);
+        return { version: Number(answer.headers.get("X-Version")), data: await through(await answer.blob(), new DecompressionStream("gzip")).json() };
+      } catch (e) { if (e.status === 404) return null; throw e; }
+    },
+    async push(share, data) { // the new version
+      const body = await through(JSON.stringify(data), new CompressionStream("gzip")).blob();
+      const answer = await call(share.id, { method: "PUT", headers: signed(share, { "X-Version": String(share.version) }), body });
+      return Number(answer.headers.get("X-Version"));
+    },
+    async remove(share) {
+      try { await call(share.id, { method: "DELETE", headers: signed(share) }); } catch (e) { if (e.status !== 404) throw e; }
+    },
+  };
+})();
+
 const PAGE = "<!DOCTYPE html>\n" + document.documentElement.outerHTML; // this page before anything changes it, to save a diary with
 // A diary saved as a file is this page with the diary's data in it, under its own names in the browser's storage.
-const IN_FILE = JSON.parse(document.getElementById("savedDiary")?.textContent || "null"), OWN = IN_FILE ? "-" + IN_FILE.stamp : "";
-const CHANGED = "music-mood-changed-v1" + OWN; // where the browser keeps the moods someone changed: song id -> mood
+const IN_FILE = JSON.parse(document.getElementById("savedDiary")?.textContent || "null");
+let VIEWING = false; // looking at someone else's diary through its link
 // Reads playlist files, gets each song's measurements, scores them, and opens the diary with the result.
 (() => {
   const $ = id => document.getElementById(id);
   const API = "https://api.reccobeats.com/v1/audio-features?ids=";
   const MAKER = "https://josieg1.github.io/playlist-mood/make/";
   const BATCH = 40; // the most songs ReccoBeats takes at once
-  const SAVED = "music-mood-diary-v1" + OWN, MEASURED = "music-mood-measured-v1" + OWN;
-  const load = (key, or) => { try { return JSON.parse(localStorage.getItem(key)) || or; } catch (e) { return or; } };
-  const save = (key, value) => { try { localStorage.setItem(key, JSON.stringify(value)); return true; } catch (e) { return false; } };
+  // A shared diary's link: #d=<id>, and &key=<key> to edit it on another device.
+  const LINK = Shared.on ? /^#d=([\w-]{16})(?:&key=([\w-]{43}))?$/.exec(location.hash) : null;
+  const read = key => { try { return JSON.parse(localStorage.getItem(key)); } catch (e) { return null; } };
+  // Diaries from a file or a link are kept apart from the browser's own one.
+  let OWN = IN_FILE ? "-" + IN_FILE.stamp : "";
+  if (LINK && (read("music-mood-share-v1") || {}).id !== LINK[1]) {
+    if (!LINK[2] || read("music-mood-diary-v1")) OWN = "-" + LINK[1];
+    VIEWING = !LINK[2] && !read("music-mood-share-v1" + OWN);
+  }
+  const SAVED = "music-mood-diary-v1" + OWN, MEASURED = "music-mood-measured-v1" + OWN, CHANGED = "music-mood-changed-v1" + OWN, SHARE = "music-mood-share-v1" + OWN;
+  const load = (key, or) => VIEWING ? or : read(key) || or;
+  const save = (key, value) => { if (VIEWING) return true; try { localStorage.setItem(key, JSON.stringify(value)); return true; } catch (e) { return false; } };
   const plural = (n, w) => `${n.toLocaleString("en-US")} ${w}${n === 1 ? "" : "s"}`;
 
   // playlists: [{ name, songs: [{ id, isrc, track, artist, lead, album, cover, added, ms, m }] }], m being measurements from the file
@@ -2893,7 +2951,11 @@ const CHANGED = "music-mood-changed-v1" + OWN; // where the browser keeps the mo
   const measured = load(MEASURED, IN_FILE ? IN_FILE.measured : {});
   // The same ids -> what looking a song up by name gave: { id (Spotify's), cover, album }, or 0 if nothing did
   const NAMED = "music-mood-named-v1" + OWN, named = load(NAMED, IN_FILE ? IN_FILE.named : {});
-  if (IN_FILE && !load(CHANGED, null)) save(CHANGED, IN_FILE.changed);
+  const changed = load(CHANGED, IN_FILE ? IN_FILE.changed : {}); // the moods someone changed: song id -> mood
+  // { id, key, version, edits: moods changed since the last save there, whole: true if the playlists changed too }
+  let share = load(SHARE, null);
+  if (LINK && LINK[2] && !(share && share.id === LINK[1])) { share = { id: LINK[1], key: LINK[2], version: 0, edits: {} }; save(SHARE, share); }
+  if (LINK && LINK[2]) history.replaceState(null, "", `${location.pathname}#d=${LINK[1]}`); // so the key isn't copied with the address
 
   // ---- reading files ----
   function parseCsv(text) {
@@ -3005,11 +3067,12 @@ const CHANGED = "music-mood-changed-v1" + OWN; // where the browser keeps the mo
   const numbers = m => Array.isArray(m) && m.length === 7 && [0, 1, 3, 5, 6].every(i => Number.isFinite(m[i])) ? m.map(n => Number.isFinite(n) ? n : null) : undefined;
   const goodId = id => typeof id === "string" && /^([A-Za-z0-9]{22}|apple:[^"'<>&\s]*)$/.test(id);
 
-  // Adds a saved diary to what's here. The file could come from anyone, so only what a diary needs is taken from it.
   function readSaved(text) {
-    let data;
-    try { data = JSON.parse(FILE_DATA.exec(text)[1]); } catch (e) { return false; }
-    if (!Array.isArray(data.playlists)) return false;
+    try { return addSaved(JSON.parse(FILE_DATA.exec(text)[1])); } catch (e) { return false; }
+  }
+  // Adds a saved or shared diary to what's here. It could come from anyone, so only what a diary needs is taken from it.
+  function addSaved(data) {
+    if (!data || !Array.isArray(data.playlists)) return false;
     const word = s => typeof s === "string" ? s : "", lists = data.playlists.map(p => ({
       name: word(p.name), skipped: Number(p.skipped) || 0, ...(p.from === "Apple Music" ? { from: p.from } : {}),
       songs: (p.songs || []).filter(s => goodId(s.id) && /^\d{4}-\d\d-\d\dT[\d:.]+Z$/.test(s.added) && !isNaN(new Date(s.added))).map(s => {
@@ -3019,7 +3082,7 @@ const CHANGED = "music-mood-changed-v1" + OWN; // where the browser keeps the mo
       }),
     })).filter(p => p.songs.length);
     if (!lists.length) return false;
-    const first = !playlists.length, changed = load(CHANGED, {});
+    const first = !playlists.length;
     lists.forEach(put);
     Object.entries(data.measured || {}).forEach(([id, m]) => { if (goodId(id) && numbers(m)) measured[id] = numbers(m); });
     Object.entries(data.named || {}).forEach(([id, n]) => {
@@ -3031,12 +3094,15 @@ const CHANGED = "music-mood-changed-v1" + OWN; // where the browser keeps the mo
     return first ? "alone" : "added";
   }
 
+  function diaryData() {
+    const ids = new Set(playlists.flatMap(p => p.songs.map(s => s.id))), only = o => Object.fromEntries(Object.entries(o).filter(([id]) => ids.has(id)));
+    const shown = new Set(merged().map(spotifyId));
+    return { owner, playlists, measured: only(measured), named: only(named), changed: Object.fromEntries(Object.entries(changed).filter(([id]) => shown.has(id))) };
+  }
+
   // The whole diary as a page of its own. It opens by itself on a computer, or here with Choose my files.
   function diaryFile() {
-    const ids = new Set(playlists.flatMap(p => p.songs.map(s => s.id))), only = o => Object.fromEntries(Object.entries(o).filter(([id]) => ids.has(id)));
-    const changed = {};
-    TRACKS.forEach(t => { if (t.scored_mood) changed[t.id] = t.mood; });
-    const data = JSON.stringify({ stamp: Date.now().toString(36), owner, playlists, measured: only(measured), named: only(named), changed }).replace(/</g, "\\u003c");
+    const data = JSON.stringify({ stamp: Date.now().toString(36), ...diaryData() }).replace(/</g, "\\u003c");
     const page = (IN_FILE ? PAGE.replace(FILE_DATA, "").replace(/<noscript>[\s\S]*?<\/noscript>/, "") : PAGE)
       .replace("<title>Make a Music Mood Diary</title>", "<title>Music Mood Diary</title>")
       // Phones preview the file without running it, so it says where to open it.
@@ -3060,6 +3126,115 @@ const CHANGED = "music-mood-changed-v1" + OWN; // where the browser keeps the mo
     said.querySelector("p").textContent = device === "phone" ? "To open your diary from the file, come back to this page, press Choose my files, and pick it. After changing a mood, save it again."
       : "To open your diary later, open the file. You can also pick it with Choose my files on this page. After changing a mood, save it again.";
     said.hidden = false;
+  }
+
+  // ---- a diary shared by link ----
+  const linkTo = s => `${/^https?:$/.test(location.protocol) ? location.origin + location.pathname : MAKER}#d=${s.id}`;
+  let sending = false, again = false, timer = 0, tries = 0;
+  const say = text => { if ($("shareState")) $("shareState").textContent = text; };
+  const later = ms => { clearTimeout(timer); timer = setTimeout(send, ms); };
+
+  // The moods someone changes are saved right away in the browser, and a moment later in the shared diary.
+  window.keepMood = (id, mood, scored) => {
+    if (mood === scored) delete changed[id]; else changed[id] = mood;
+    save(CHANGED, changed);
+    if (share) { share.edits[id] = mood === scored ? null : mood; save(SHARE, share); say("Saving your changes"); later(800); }
+  };
+  async function send() {
+    if (!share) return;
+    if (sending) { again = true; return; }
+    sending = true;
+    const now = share, edits = { ...now.edits }, whole = now.whole, data = diaryData();
+    now.whole = false;
+    try {
+      now.version = await Shared.push(now, data);
+      Object.keys(edits).forEach(id => { if (now.edits[id] === edits[id]) delete now.edits[id]; });
+      tries = 0; say("All changes are saved.");
+    } catch (e) {
+      now.whole = whole || now.whole;
+      if (share === now) save(SHARE, share);
+      if (e.status === 409) { location.reload(); return; } // changed on another device: start from that version, with these edits
+      if (e.status === 404 || e.status === 403) { share = null; save(SHARE, null); shareBox("This link was turned off on another device. Your diary is still in this browser."); }
+      else { say(e.status === 413 ? "This diary is too big to share. Your changes are only in this browser." : "Couldn't save to the link. Trying again soon."); if (e.status !== 413) later(Math.min(60, 3 * 2 ** tries++) * 1000); }
+      return;
+    } finally { sending = false; }
+    if (share === now) save(SHARE, share);
+    if (again) { again = false; send(); }
+  }
+
+  // Brings in the shared version, then the edits that hadn't reached it. Says what to tell someone if it can't.
+  async function receive() {
+    let there;
+    try { there = await Shared.pull(share ? share.id : LINK[1], share && playlists.length ? 6000 : 30000); }
+    catch (e) { return playlists.length ? "" : "The diary didn't load. Check your connection, then reload the page."; }
+    if (!there) {
+      if (share && playlists.length) { share = null; save(SHARE, null); return ""; }
+      return "This diary isn't shared anymore, or the link is incomplete.";
+    }
+    if (share) share.version = there.version;
+    if (!share || !share.whole) {
+      const old = { playlists, measured: { ...measured }, named: { ...named }, changed: { ...changed } };
+      const clear = o => Object.keys(o).forEach(k => delete o[k]);
+      playlists = []; [measured, named, changed].forEach(clear);
+      if (!addSaved(there.data)) {
+        playlists = old.playlists; Object.assign(measured, old.measured); Object.assign(named, old.named); Object.assign(changed, old.changed);
+        return playlists.length ? "" : "This diary couldn't be read.";
+      }
+      if (share) {
+        Object.entries(share.edits).forEach(([id, mood]) => { if (mood) changed[id] = mood; else delete changed[id]; });
+        save(CHANGED, changed); save(SAVED, { playlists, owner });
+      }
+    }
+    if (share) { save(SHARE, share); if (share.whole || Object.keys(share.edits).length) later(0); }
+    return "";
+  }
+
+  // The box under the top bar, for making the link and everything about it.
+  function shareBox(note = "") {
+    const box = $("shareBox"), button = (id, label, act, main) => {
+      const b = document.createElement("button");
+      b.id = id; b.className = "btn" + (main ? " primary" : ""); b.textContent = label; b.addEventListener("click", () => act(b));
+      return b;
+    }, p = (text, id) => { const el = document.createElement("p"); el.textContent = text; if (id) { el.id = id; el.setAttribute("role", "status"); } return el; };
+    const row = (...items) => { const d = document.createElement("div"); d.className = "start-go"; d.append(...items); return d; };
+    const give = async (url, b) => {
+      if (device === "phone" && navigator.share) { try { await navigator.share({ url }); return; } catch (e) { if (e.name === "AbortError") return; } }
+      try { await navigator.clipboard.writeText(url); say("Link copied."); } catch (e) { $("shareLink").value = url; $("shareLink").select(); say("Copy the link above."); }
+    };
+    box.hidden = false;
+    const close = button("shareClose", "Close", () => { box.hidden = true; $("shareDiary").focus(); });
+    if (!share) {
+      box.replaceChildren(p("Anyone with the link can see your songs, dates, moods and name. Only you can change them. The diary is kept online until you stop sharing it."),
+        row(button("shareCreate", "Create a link", async b => {
+          b.disabled = true; say("Creating the link");
+          const made = { ...Shared.create(), edits: {} };
+          try { made.version = await Shared.push(made, diaryData()); } catch (e) {
+            b.disabled = false; say(e.status === 413 ? "This diary is too big to share." : "The link couldn't be created. Try again in a minute."); return;
+          }
+          share = made;
+          const kept = save(SHARE, share);
+          shareBox(kept ? "Your link is ready. Changes you make are saved to it." : "Your link is ready, but this browser can't remember that it's yours. Copy your editing link now.");
+        }, true), close), p(note, "shareState"));
+      return;
+    }
+    const field = document.createElement("input");
+    field.id = "shareLink"; field.className = "field"; field.readOnly = true; field.value = linkTo(share); field.setAttribute("aria-label", "Link to your diary");
+    field.addEventListener("focus", () => field.select());
+    const more = document.createElement("details"), sum = document.createElement("summary");
+    sum.textContent = "Edit on another device, or stop sharing";
+    let sure = false;
+    more.append(sum, p("Your editing link lets you change the diary anywhere. Keep it to yourself, because anyone who has it can change the diary too."),
+      row(button("shareEdit", "Get my editing link", b => give(`${linkTo(share)}&key=${share.key}`, b)),
+        button("shareStop", "Stop sharing", async b => {
+          if (!sure) { sure = true; b.textContent = "Yes, turn the link off"; return; }
+          b.disabled = true;
+          const old = share;
+          clearTimeout(timer);
+          try { await Shared.remove(old); } catch (e) { b.disabled = false; say("The link couldn't be turned off. Try again in a minute."); return; }
+          share = null; save(SHARE, null); shareBox("The link is off. Your diary is still in this browser.");
+        })));
+    box.replaceChildren(p("Anyone with this link can see your diary. Only you can change it."), row(field, button("shareCopy", device === "phone" && navigator.share ? "Send the link" : "Copy the link", b => give(linkTo(share), b), true), close),
+      p(note || (tries ? "Couldn't save to the link. Trying again soon." : Object.keys(share.edits).length ? "Saving your changes" : "All changes are saved."), "shareState"), more);
   }
 
   function put(list) { // the same playlist again replaces the older one
@@ -3196,7 +3371,6 @@ const CHANGED = "music-mood-changed-v1" + OWN; // where the browser keeps the mo
   }
 
   function open(songs, tracks) {
-    const changed = load(CHANGED, {});
     tracks.forEach(t => { if (Object.hasOwn(changed, t.id) && changed[t.id] !== t.mood) { t.scored_mood = t.mood; t.mood = changed[t.id]; } });
     const { daily, monthly } = Score.diary(tracks), covers = {}, lookup = {};
     songs.forEach(s => {
@@ -3211,9 +3385,16 @@ const CHANGED = "music-mood-changed-v1" + OWN; // where the browser keeps the mo
     document.body.append($("diary").content);
     const tag = document.querySelector(".owner-tag");
     if (owner) tag.querySelector("b").textContent = owner; else tag.remove();
-    $("saveDiary").addEventListener("click", saveDiary);
+    if (VIEWING) {
+      const own = document.createElement("a");
+      own.className = "textlink"; own.id = "makeOwn"; own.href = location.pathname; own.textContent = "Make your own";
+      document.querySelector(".diary-actions").replaceChildren(own);
+      document.querySelectorAll(".owner-only").forEach(el => el.remove());
+    } else if (Shared.on) $("shareDiary").addEventListener("click", () => { if ($("shareBox").hidden) shareBox(); else $("shareBox").hidden = true; });
+    else $("shareDiary").remove();
+    if (!VIEWING) $("saveDiary").addEventListener("click", saveDiary);
     $("savedNoteClose").addEventListener("click", () => { $("savedNote").hidden = true; $("saveDiary").focus(); });
-    $("changePlaylists").addEventListener("click", () => { sessionStorage.setItem("edit", "1"); location.reload(); });
+    if (!VIEWING) $("changePlaylists").addEventListener("click", () => { sessionStorage.setItem("edit", "1"); location.reload(); });
     const script = document.createElement("script");
     script.textContent = $("diaryCode").textContent;
     document.body.append(script);
@@ -3265,6 +3446,7 @@ const CHANGED = "music-mood-changed-v1" + OWN; // where the browser keeps the mo
     $("progress").hidden = true;
     if (failed) { $("result").textContent = "The song lookup stopped answering. What it found so far is kept, so choose Make my diary again in a minute."; return; }
     saved = save(SAVED, { playlists, owner });
+    if (share) { share.whole = true; save(SHARE, share); later(0); }
     const made = score(songs);
     // Nothing to tell: straight to the diary
     if (saved && made.tracks.length && !made.left.length && !lumped(made.tracks)) open(songs, made.tracks); else report(songs, made);
@@ -3347,7 +3529,7 @@ const CHANGED = "music-mood-changed-v1" + OWN; // where the browser keeps the mo
     });
     add.scrollIntoView({ block: "center" });
   }
-  addEventListener("hashchange", () => { if (location.hash === "#apple") { if ($("start")) arrive(); else location.reload(); } });
+  addEventListener("hashchange", () => { if (location.hash === "#apple") { if ($("start")) arrive(); else location.reload(); } else if (location.hash.startsWith("#d=")) location.reload(); });
 
   // Back from the other side: the next button to press stands out.
   function back() {
@@ -3376,12 +3558,22 @@ const CHANGED = "music-mood-changed-v1" + OWN; // where the browser keeps the mo
     if (n === "drop") addFiles([...e.dataTransfer.files]);
   }));
 
+  async function begin() {
+  if (Shared.on && (LINK || share) && location.hash !== "#apple") {
+    $("start").classList.add("loading");
+    const problem = await receive();
+    if (problem) { $("loadingText").textContent = problem; $("loadingMake").hidden = false; return; }
+    $("start").classList.remove("loading");
+  }
   $("ownerName").value = owner;
   show();
   let editing = null;
   try { editing = sessionStorage.getItem("edit"); sessionStorage.removeItem("edit"); } catch (e) { /* no storage */ }
   if (location.hash === "#apple") arrive();
   else if (playlists.length && !editing && !unmade) { const songs = merged(), { tracks } = score(songs); if (tracks.length) open(songs, tracks); }
+  }
+  $("loadingMake").href = location.pathname;
+  begin();
 })();
 
 </script>

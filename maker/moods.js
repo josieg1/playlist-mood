@@ -1,5 +1,5 @@
 // Lets someone change a song's mood in their own diary, with the formula's closest moods first.
-// The changes stay in the browser (CHANGED in start.js) and count for every day the song is on.
+// The changes are kept by keepMood in start.js and count for every day the song is on.
 const MOODS_SHOWN = 3; // the formula's mood and the next two; the others fold away
 const percent = share => share < .05 ? "under 5%" : `${Math.round(share * 100)}%`;
 
@@ -18,15 +18,14 @@ function moodChoicesHTML(t) {
 }
 
 function changeMood(id, mood) {
-  let changed = {};
-  try { changed = JSON.parse(localStorage.getItem(CHANGED)) || {}; } catch (e) { /* no storage: the change lasts until the page closes */ }
+  let scoredMood = mood;
   TRACKS.filter(t => t.id === id).forEach(t => {
-    const scored = t.scored_mood || t.mood;
+    const scored = scoredMood = t.scored_mood || t.mood;
     t.mood = mood;
-    if (mood === scored) { delete t.scored_mood; delete changed[id]; } else { t.scored_mood = scored; changed[id] = mood; }
+    if (mood === scored) delete t.scored_mood; else t.scored_mood = scored;
     if (DAILY[t.date].count === 1) DAILY[t.date].mood = mood;
   });
-  try { localStorage.setItem(CHANGED, JSON.stringify(changed)); } catch (e) { /* the same */ }
+  keepMood(id, mood, scoredMood);
   redrawMoods();
 }
 

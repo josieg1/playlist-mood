@@ -141,10 +141,13 @@ python3 scripts/build_site.py
 | `index.html` | the built site |
 | `maker/` | the diary maker: start page, the scoring in JavaScript, and its build |
 | `make/index.html` | the built diary maker |
+| `store/` | the service that keeps shared diaries |
 
 In the diary maker, a song's details show its closest moods with percentages, and people can choose another one. The percentages come from scoring the song 300 times with slightly different measurements (`chances` in `maker/score.js`), tuned on 40 random songs Josie judged. Changed moods are kept in the browser.
 
 "Save my diary" makes a copy of the page with the diary's data in it (`diaryFile` in `maker/start.js`). It opens on its own on a computer, or through "Choose my files" on any device.
+
+Diaries can also be shared by link, with changes saved as they are made, once the service in `store/` is set up (see `store/README.md`). `maker/share.js` holds its address.
 
 ## Notes
 

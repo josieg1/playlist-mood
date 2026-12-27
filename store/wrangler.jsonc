@@ -1,0 +1,9 @@
+{
+  // Keeps the diaries people share by link. Setup: README.md in this folder.
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "music-mood-diaries",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-01",
+  "d1_databases": [{ "binding": "DB", "database_name": "music-mood-diaries", "database_id": "00000000-0000-0000-0000-000000000000" }],
+  "ratelimits": [{ "name": "WRITES", "namespace_id": "1001", "simple": { "limit": 60, "period": 60 } }]
+}
