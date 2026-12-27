@@ -29,6 +29,12 @@ const weighed = change(src("weighed.js"), [
   ["function weighSong(t) {", "let weighedNow = null; // the song on the page\nfunction weighSong(t) {\n  weighedNow = t;"],
   ["It uses the playlist's average instead.", "It counts with an average key."],
 ]);
+// Songs only Apple Music or Deezer has come without a Spotify id, so Spotify opens a search for those.
+const listen = change(src("listen.js"), [
+  ['song: t => spotifyTrackUrl(t.id) }', 'song: t => !t.id.startsWith("apple:") && spotifyTrackUrl(t.id), search: "https://open.spotify.com/search/" }'],
+  ['song: t => "https://song.link/s/" + t.id', 'song: t => !t.id.startsWith("apple:") && "https://song.link/s/" + t.id'],
+  ['STREAMING.map(s => {', 'STREAMING.filter(s => s.search || s.song(t)).map(s => {'],
+]);
 const body = change(src("body.html"), [
   ["<b>Josie G</b></span></a>", '<b></b></span></a>\n  <span class="diary-actions"><button class="textlink" id="shareDiary">Share</button><button class="textlink" id="saveDiary">Save my diary</button><button class="textlink" id="changePlaylists">Change playlists</button></span>'],
   ["</header>", '</header>\n<section id="shareBox" aria-label="Share your diary" hidden></section>\n<div id="savedNote" role="status" hidden><p></p><button class="textlink" id="savedNoteClose">Close</button></div>'],
@@ -62,12 +68,13 @@ ${here("start.html").replace("{{FACES}}", () => faces).replace("{{SPOTIFY}}", ()
 ${body}
 </template>
 <script type="text/plain" id="diaryCode">
-${inline([src("icons.js"), app, weighed, src("lyrics.js"), src("listen.js"), here("moods.js")].join("\n"))}
+${inline([src("icons.js"), app, weighed, src("lyrics.js"), listen, here("moods.js")].join("\n"))}
 </script>
 <script>
 const REFERENCE = ${reference};
 ${inline(here("score.js"))}
 ${inline(here("match.js"))}
+${inline(here("clip.js"))}
 ${inline(here("share.js"))}
 ${inline(here("start.js"))}
 </script>
