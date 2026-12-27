@@ -59,6 +59,7 @@ UNDANCEABLE = 0.62  # a danceability under this also puts an Exuberance song und
 DRIVEN = 0.63, 0.90  # with at least the second energy, an Exuberance song needs the first valence to stay there; also in pipeline.py and src/weighed.js
 CHEERLESS = 0.65  # a lively Energetic or Exuberance song with less valence than this and less danceability than STIFF counts as Frantic; also in pipeline.py and src/weighed.js
 WIRED = 0.798, 0.85  # a fast Energetic song with a valence under 0.50 counts as Frantic with at least the first energy on the wheel, or the second Spotify energy in a minor key; also in pipeline.py and src/weighed.js
+SWAYING = 0.575  # with at least this danceability and less energy than GENTLE, a Frantic song in a Contentment key counts as Contentment; also in pipeline.py and src/weighed.js
 DRIVING_BEAT = 0.55, 0.69, 0.785, 95  # danceability, energy, loudness and beats per minute that keep a slow, stressed song Frantic; also in pipeline.py and src/weighed.js
 BARELY = 0.06  # with less strength than this, an Anxious/Sad song in a Contentment key stays; also in pipeline.py and src/weighed.js
 EASED = 0.30  # a song that comes out Depression in a Contentment key needs this much strength to stay there; also in pipeline.py and src/weighed.js
@@ -248,6 +249,8 @@ def settle(scale, s, stress_axis, key, placed):
         placed["mood"] = "Anxious/Sad"  # "Hamptons"
     elif mood == "Frantic" and is_slow(s) and stress >= 0.66 and not beat:
         placed["mood"] = "Anxious/Sad"  # "Schism", but not "Speed Demon", which has a driving beat
+    elif mood == "Frantic" and own == "Contentment" and s["danceability"] >= SWAYING and s["energy"] < GENTLE:
+        placed["mood"] = "Contentment"  # "Manhattan" and two songs like it, from Josie's verdicts on 2026-12-27
     return placed
 
 

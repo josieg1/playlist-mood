@@ -83,6 +83,7 @@ const Score = (() => {
     else if (mood === "Energetic" && isFast(s) && stress >= .595 && s.valence < CHEERFUL) placed.mood = "Frantic";
     else if (mood === "Frantic" && landed === "Frantic" && !dark && isSlow(s) && stress >= .53 && stress < .59 && s.seconds > 150) placed.mood = "Anxious/Sad";
     else if (mood === "Frantic" && isSlow(s) && stress >= .66 && !beat) placed.mood = "Anxious/Sad";
+    else if (mood === "Frantic" && own === "Contentment" && s.danceability >= .575 && s.energy < GENTLE) placed.mood = "Contentment";
     return placed;
   }
 
