@@ -118,7 +118,7 @@ const lyricsNote = (iconName, title, text, button) => `<div class="empty-state">
 
 function showLyrics(found) {
   lyricsBody.innerHTML = found.choices ? noLyricsHTML(found)
-    : hasWords(found) ? `<div class="lyrics">${lyricsHTML(found)}</div><p class="lyrics-source">${found.own ? "Lyrics added by hand" : `${found.from ? `Words from ${esc(found.from)}&rsquo;s version, on` : "Lyrics from"} <a href="https://lrclib.net" target="_blank" rel="noopener">LRCLIB</a>`}</p>`
+    : hasWords(found) ? `<div class="lyrics">${lyricsHTML(found)}</div><p class="lyrics-source">${found.own ? "Lyrics added by hand" : `${found.from ? `Words from the version by ${esc(found.from)}, on` : "Lyrics from"} <a href="https://lrclib.net" target="_blank" rel="noopener">LRCLIB</a>`}</p>`
     : lyricsNote("notes", "Instrumental", "LRCLIB lists this song as having no words.");
 }
 
