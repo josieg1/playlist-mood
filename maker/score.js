@@ -110,6 +110,30 @@ const Score = (() => {
     return Object.assign(s, lighten(s, stress, settle(s, stress, own, placeSong(s, stress, own, sounds))));
   }
 
+  // How likely each mood is, the formula's own first and then the closest. Small changes to a song's measurements are scored
+  // 300 times, and the share of each mood is mixed with the formula's answer and an even chance. The amounts were set on
+  // 2026-12-27 from 40 random songs Josie judged without seeing the formula's mood: it matched 20, and the first three
+  // moods here included Josie's for 30.
+  const NUDGE = .22, OWN_WEIGHT = .3, EVEN = .2, NUDGED = ["valence", "energy", "danceability", "norm_loudness", "norm_tempo"];
+  let nudges = null; // the same every time, so a song's percentages don't change
+  function chances(track) {
+    if (!nudges) {
+      let seed = 7;
+      const random = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+      nudges = Array.from({ length: 300 }, () => NUDGED.map(() => NUDGE * Math.sqrt(-2 * Math.log(random())) * Math.cos(2 * Math.PI * random())));
+    }
+    const own = song({ ...track }).mood, share = Object.fromEntries(MOODS.map(m => [m, 0]));
+    nudges.forEach(n => {
+      const s = { ...track };
+      NUDGED.forEach((f, i) => { s[f] = Math.max(0, Math.min(1, s[f] + n[i])); });
+      share[song(s).mood] += 1 / nudges.length;
+    });
+    MOODS.forEach(m => { share[m] = (1 - EVEN) * ((m === own ? OWN_WEIGHT : 0) + (1 - OWN_WEIGHT) * share[m]) + EVEN / MOODS.length; });
+    share[own] = Math.max(...Object.values(share)); // a few songs sit so close to a limit that a neighbor comes out ahead
+    const total = Object.values(share).reduce((a, b) => a + b, 0);
+    return MOODS.map(mood => ({ mood, share: share[mood] / total })).sort((a, b) => (b.mood === own) - (a.mood === own) || b.share - a.share);
+  }
+
   // Spotify-style measurements (ReccoBeats uses the same names and units) in the form the rules use.
   function measured(m, seconds) {
     const known = m.key !== null && m.key !== undefined && m.key >= 0 && (m.mode === 0 || m.mode === 1);
@@ -131,5 +155,5 @@ const Score = (() => {
       avg_research_valence: avg(months[month], "research_valence"), avg_happiness_score: avg(months[month], "happiness_score") }));
     return { daily, monthly };
   }
-  return { song, measured, diary };
+  return { song, measured, diary, chances };
 })();

@@ -73,23 +73,17 @@ with open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
     LENGTHS = json.load(f)  # seconds, by Spotify id
 FAINT = 0.25  # a song that comes out Happy with less strength than this counts as Calm, and a peaceful song needs it before a dark key makes it Depression; pipeline.py and src/weighed.js use the same limit
 STRESSED = 0.39  # a song that comes out Exuberance with this much stress or more counts as Energetic; same places
-MIDDLE = 0.5  # how far the middle of energy moves from 0.5 toward the playlist's average; pipeline.py uses the same share
-
-
 def energy(s):
     return 0.45 * s["energy"] + 0.25 * s["norm_loudness"] + 0.20 * s["norm_tempo"] + 0.10 * s["danceability"]
 
 
-def energy_middle(tracks):
-    return 0.5 + MIDDLE * (mean(energy(t) for t in tracks) - 0.5)
-
-
-STRESS_SPREAD = 1.0816  # stress counts as this much more spread out than it is, the scale the rules were tuned on; also in pipeline.py and src/weighed.js
-
-
-def wheel(tracks):
-    """The middle of energy, and how widely energy and stress spread across the playlist, before the pull of a dark key."""
-    return energy_middle(tracks), statistics.stdev(energy(t) for t in tracks), STRESS_SPREAD * statistics.stdev(t["stress_axis"] - t.get("stress_lift", 0) for t in tracks)
+# The mood wheel: the middle of energy, and how widely energy and stress spread. Every song is placed on this fixed scale, so its
+# mood depends on nothing but the song. The numbers came from this playlist: the middle is halfway from 0.5 to its average, and
+# stress counts as 1.0816 times as spread out as it was, before the pull of dark keys. Until 2026-12-27 they were worked out
+# again with every new song. Josie: "I want it to be a song-by-song basis, not measured by a playlist's mood".
+# Also in src/app.js and src/weighed.js.
+SCALE = 0.5455652715565509, 0.13103695364001974, 0.20432429449745101
+AVERAGE_SEVERITY = 0.33184076792772443  # what a song without a key counts with, fixed the same way
 
 
 def place(scale, energy_axis, stress_axis):
@@ -313,13 +307,12 @@ def place_all(data):
     """Score everything again. Songs with no key count with the average severity."""
     tracks = data["tracks"]
     songs = tracks + [s for day in data["daily"].values() for s in day["songs"]]
-    average = mean(KEY_SEVERITY[t["key"], t["mode"]] for t in tracks if t["key_has_data"])
-    middle = energy_middle(tracks)
+    middle = SCALE[0]
     for s in songs:
-        s["key_severity"] = KEY_SEVERITY[s["key"], s["mode"]] if s["key_has_data"] else average
+        s["key_severity"] = KEY_SEVERITY[s["key"], s["mode"]] if s["key_has_data"] else AVERAGE_SEVERITY
         base = base_stress(s, middle)
         set_stress(s, base, base)
-    scale = wheel(tracks)
+    scale = SCALE
     for s in songs:
         score_song(scale, s, s["stress_axis"])
     for day in data["daily"].values():
@@ -333,13 +326,13 @@ def rescore_song(data, song_id, new):
     """Change one song's measurements on every date, and score those dates and months again."""
     tracks = data["tracks"]
     for t in [t for t in tracks if t["id"] == song_id]:
-        scale = wheel(tracks)
+        scale = SCALE
         day = data["daily"][t["date"]]
         for s in [t] + [s for s in day["songs"] if s["id"] == song_id]:
             s.update(new)
             s["energy_axis"] = round(energy(s), 3)
             score_song(scale, s, base_stress(s, scale[0]))
-        place_day(wheel(tracks), day)
+        place_day(SCALE, day)
         month = next(m for m in data["monthly"] if m["month"] == t["date"][:7])
         place_month(tracks, month)
         average_happiness(data, day, month)

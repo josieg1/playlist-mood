@@ -1,4 +1,5 @@
 import pandas as pd
+from rescore import AVERAGE_SEVERITY, SCALE, TEMPO_RANGE
 import numpy as np
 import glob
 import math
@@ -50,7 +51,7 @@ DOWNCAST, HUSHED = 0.40, 0.10  # a Calm song at least UNEASY with less valence t
 SOFT = 0.40  # a Calm song in a Contentment key with less energy than this and under 25% strength counts as Contentment; same as in rescore.py
 HEAVY, LONG = 0.565, 230  # a sad song like that stays Calm with less stress than the first, if it is no longer than this many seconds; same as in rescore.py
 EASED = 0.30  # a song that comes out Depression in a Contentment key needs this much strength to stay there; same as in rescore.py
-STRESS_SPREAD = 1.0816  # stress counts as this much more spread out than it is; same as in rescore.py
+LOUDNESS_RANGE = -28.714, -1.464  # the quietest and loudest songs in the raw exports, in decibels; also in maker/reference.py
 MILD = 0.34  # an Energetic song with less strength than this counts as its key's mood; same as in rescore.py
 CHEERFUL, CHEERFUL_MINOR, DARK_STRESS = 0.75, 0.60, 0.70
 DARK_PULL = 0.25  # how far every other song in a dark key moves; same as in rescore.py
@@ -69,11 +70,11 @@ def run_pipeline(csv_files):
     full["Added At"] = pd.to_datetime(full["Added At"])
     full = full.sort_values("Added At").reset_index(drop=True)
 
-    min_loud, max_loud = full["Loudness"].min(), full["Loudness"].max()
-    min_tempo, max_tempo = full["Tempo"].min(), full["Tempo"].max()
+    min_loud, max_loud = LOUDNESS_RANGE
+    min_tempo, max_tempo = TEMPO_RANGE
 
-    full["norm_loudness"] = (full["Loudness"] - min_loud) / (max_loud - min_loud)
-    full["norm_tempo"] = (full["Tempo"] - min_tempo) / (max_tempo - min_tempo)
+    full["norm_loudness"] = ((full["Loudness"] - min_loud) / (max_loud - min_loud)).clip(0, 1)
+    full["norm_tempo"] = ((full["Tempo"] - min_tempo) / (max_tempo - min_tempo)).clip(0, 1)
 
     full["energy_axis"] = (0.45*full["Energy"] + 0.25*full["norm_loudness"] +
                             0.20*full["norm_tempo"] + 0.10*full["Danceability"])
@@ -83,11 +84,7 @@ def run_pipeline(csv_files):
     # Key/Mode is unknown (e.g. recovered via direct audio-file analysis rather than a
     # catalog lookup, which doesn't return key/mode at all). Documented transparently via
     # key_has_data.
-    known = full[full["Key"].notna() & full["Mode"].notna()]
-    mean_key_severity = (
-        known.apply(lambda r: KEY_SEVERITY[(int(r["Key"]), int(r["Mode"]))], axis=1).mean()
-        if len(known) else 0.283
-    )
+    mean_key_severity = AVERAGE_SEVERITY
 
     def _key_severity(r):
         if pd.isna(r["Key"]) or pd.isna(r["Mode"]):
@@ -107,14 +104,12 @@ def run_pipeline(csv_files):
     # still counted 70% of the playlist as high energy. A half move does push a few upbeat songs
     # the other way; those are corrected by hand in data/mood_overrides.json.
     # Keep in step with export_data.py, rescore.py, src/app.js and src/weighed.js.
-    mean_energy = full["energy_axis"].mean()
-    energy_center = 0.5 + 0.5 * (mean_energy - 0.5)
+    # Fixed since 2026-12-27, like both spreads, so a song's mood doesn't depend on the others (SCALE in rescore.py).
+    energy_center, std_energy, std_stress = SCALE
 
     stress_raw = 0.75*(1-full["Valence"]) + 0.25*full["key_severity"]
     stress_raw += ENERGY_SHARE * (full["energy_axis"] - energy_center)
     full["stress_axis"] = stress_raw.clip(0.0, 1.0).round(3)
-    std_energy = full["energy_axis"].std()
-    std_stress = STRESS_SPREAD * full["stress_axis"].std()  # before the pull of a dark key, so it doesn't shift the other songs
 
     base = full["stress_axis"].copy()
     minor = full["Mode"] == 0

@@ -1,3 +1,4 @@
+const CHANGED = "music-mood-changed-v1"; // where the browser keeps the moods someone changed: song id -> mood
 // Reads playlist files, gets each song's measurements, scores them, and opens the diary with the result.
 (() => {
   const $ = id => document.getElementById(id);
@@ -246,6 +247,8 @@
   }
 
   function open(songs, tracks) {
+    const changed = load(CHANGED, {});
+    tracks.forEach(t => { if (Object.hasOwn(changed, t.id) && changed[t.id] !== t.mood) { t.scored_mood = t.mood; t.mood = changed[t.id]; } });
     const { daily, monthly } = Score.diary(tracks), covers = {}, lookup = {};
     songs.forEach(s => {
       const size = code => s.cover.replace(/^(.*\/ab67616d)0000[a-z0-9]{4}/i, `$1${code}`);

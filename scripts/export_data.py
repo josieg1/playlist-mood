@@ -1,4 +1,5 @@
 import pandas as pd
+from rescore import SCALE
 import numpy as np
 import json
 import math
@@ -112,10 +113,7 @@ def build_exports(full, std_e, std_s, energy_center=0.5):
 
 if __name__ == "__main__":
     full = pd.read_pickle("/home/claude/full_20months.pkl")
-    std_e = full["energy_axis"].std()
-    std_s = full["stress_axis"].std()
-    mean_e = full["energy_axis"].mean()
-    energy_center = 0.5 + 0.5 * (mean_e - 0.5)
+    energy_center, std_e, std_s = SCALE
     TRACKS, MONTHLY, DAILY = build_exports(full, std_e, std_s, energy_center)
     print("tracks:", len(TRACKS), "months:", len(MONTHLY), "days:", len(DAILY))
     with open("/home/claude/data_v13.json", "w") as f:

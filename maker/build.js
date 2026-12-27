@@ -17,21 +17,21 @@ function change(text, pairs) {
 }
 const app = change(src("app.js"), [
   ['[f, mean(f)]', '[f, REFERENCE.features[f]]'],
-  ['const ENERGY_CENTER = 0.5 + (mean("energy_axis") - 0.5) / 2;', 'const ENERGY_CENTER = REFERENCE.middle;'],
   ['const STRESS_FEELS = TRACKS.map(stressFeel).sort((a, b) => a - b);', 'const STRESS_FEELS = REFERENCE.stressFeels;'],
   ['weighSong(WEIGH_FIRST[3])', 'weighSong(WEIGH_FIRST[0])'],
+  ['lyricsButtonHTML() + buildBreakdownHtml(t)', 'lyricsButtonHTML() + moodChoicesHTML(t) + buildBreakdownHtml(t)'],
   ["This song was analyzed from its audio, which doesn't give a key, so its stress severity is the playlist's average.", "This song's key isn't known, so it counts with an average key."],
 ]);
 const weighed = change(src("weighed.js"), [
   [/const WEIGH_FIRST = \[[\s\S]*?\.filter\(Boolean\);/.exec(src("weighed.js"))[0],
-    'const WEIGH_FIRST = MOOD_ORDER.map(m => TRACKS.filter(t => t.mood === m).sort((a, b) => b.intensity - a.intensity)[0]).filter(Boolean); // the strongest of each mood'],
-  [/const WHEEL_SCALE = \(\(\) => \{[\s\S]*?\}\)\(\);/.exec(src("weighed.js"))[0],
-    'const WHEEL_SCALE = { energy: REFERENCE.energySpread, stress: REFERENCE.stressSpread, middle: REFERENCE.middle };'],
+    'const WEIGH_FIRST = MOOD_ORDER.map(m => TRACKS.filter(t => (t.scored_mood || t.mood) === m).sort((a, b) => b.intensity - a.intensity)[0]).filter(Boolean); // the strongest of each mood'],
+  ["Its mood was changed to ${t.mood} by hand, and the scores stay as calculated.", "You changed its mood to ${t.mood}, and the scores stay as calculated."],
+  ["function weighSong(t) {", "let weighedNow = null; // the song on the page\nfunction weighSong(t) {\n  weighedNow = t;"],
   ["It uses the playlist's average instead.", "It counts with an average key."],
 ]);
 const body = change(src("body.html"), [
   ["<b>Josie G</b></span></a>", '<b></b></span></a>\n  <button class="textlink" id="changePlaylists">Change playlists</button>'],
-  ['<div class="weigh-more">', '<p class="weighed-lede">The rules were tuned on Josie\'s diary of 1,786 songs, and your songs are measured on the same scale. The notes below describe that diary.</p>\n  <div class="weigh-more">'],
+  ['<div class="weigh-more">', '<p class="weighed-lede">The rules were tuned on Josie\'s diary of 1,786 songs, and your songs are measured on the same scale. A mood is a starting point: you can change it in a song\'s details. The notes below describe Josie\'s diary.</p>\n  <div class="weigh-more">'],
 ]);
 const faces = new Function(`const document = { getElementById: () => null };${/const MOOD_ORDER[\s\S]*?\n\};/.exec(app)[0]}
   const moodColor = mood => MOOD_META[mood].color;${/const FACE_ART[\s\S]*?(?=\nfunction moodFaceGroup)/.exec(app)[0]}
@@ -52,6 +52,7 @@ ${favicon}
 <style>
 ${src("style.css")}
 ${here("start.css")}
+${here("moods.css")}
 </style>
 </head>
 <body>
@@ -60,7 +61,7 @@ ${here("start.html").replace("{{FACES}}", () => faces).replace("{{SPOTIFY}}", ()
 ${body}
 </template>
 <script type="text/plain" id="diaryCode">
-${inline([src("icons.js"), app, weighed, src("lyrics.js"), src("listen.js")].join("\n"))}
+${inline([src("icons.js"), app, weighed, src("lyrics.js"), src("listen.js"), here("moods.js")].join("\n"))}
 </script>
 <script>
 const REFERENCE = ${reference};

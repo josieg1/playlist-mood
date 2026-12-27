@@ -390,7 +390,7 @@ function meterRow(label, value, color, opts = {}) {
 // A score takes the color of the mood it leans toward: the pole of the mood wheel on its side of the middle.
 const mean = f => TRACKS.reduce((a, t) => a + t[f], 0) / TRACKS.length;
 const FEATURE_AVG = Object.fromEntries(["energy", "norm_loudness", "norm_tempo", "danceability"].map(f => [f, mean(f)]));
-const ENERGY_CENTER = 0.5 + (mean("energy_axis") - 0.5) / 2; // same center the scoring uses
+const ENERGY_CENTER = 0.5455652715565509; // the middle of energy, from SCALE in scripts/rescore.py
 // How stressful a song feels next to the others, 0 to 1. Energy adds to the stress axis, so Frantic ranks above
 // Anxious/Sad, and the sum is the share of songs below it. Moods still come from the stress axis alone.
 const ENERGY_IN_STRESS = 0.75;

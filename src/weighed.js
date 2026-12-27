@@ -20,12 +20,7 @@ const ENERGY_SHARE = .1; // of the energy above or below the middle, added to st
 
 // The same corrections as scripts/pipeline.py: each score is divided by its spread (1.0816 times it for stress, the scale the rules were tuned on), and
 // the middle of energy sits halfway from 0.5 to the playlist's average.
-const WHEEL_SCALE = (() => {
-  const mean = a => a.reduce((x, y) => x + y, 0) / a.length;
-  const spread = a => { const m = mean(a); return Math.sqrt(a.reduce((x, y) => x + (y - m) ** 2, 0) / (a.length - 1)); };
-  const energy = TRACKS.map(t => t.energy_axis), stress = TRACKS.map(t => t.stress_axis - (t.stress_lift || 0));
-  return { energy: spread(energy), stress: 1.0816 * spread(stress), middle: .5 + .5 * (mean(energy) - .5) };
-})();
+const WHEEL_SCALE = { energy: 0.13103695364001974, stress: 0.20432429449745101, middle: ENERGY_CENTER }; // SCALE in scripts/rescore.py
 const wheelPoint = (energy, stress) => {
   const x = (stress - .5) / WHEEL_SCALE.stress, y = (energy - WHEEL_SCALE.middle) / WHEEL_SCALE.energy;
   return { x, y, angle: Math.atan2(y, x) * 180 / Math.PI };

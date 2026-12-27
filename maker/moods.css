@@ -1,0 +1,23 @@
+/* ---------- choosing another mood in a song's details ---------- */
+.mood-choices-note { margin-bottom: 12px; }
+.mood-undo { min-height: 24px; text-decoration: underline; text-underline-offset: 3px; font-weight: 700; }
+.mood-choice { display: grid; grid-template-columns: 21px 104px 1fr 64px; align-items: center; gap: 10px; width: 100%; min-height: 48px; padding: 0 10px; border: 1px solid transparent; clip-path: var(--notch); }
+.mood-choice:hover { background: var(--secondary); }
+.mood-choice[aria-pressed="true"] { background: var(--mood); color: var(--on-mood); }
+.mood-choice:focus-visible { outline-offset: -4px; outline-color: currentColor; }
+.mood-choice-name { font-weight: 700; }
+.mood-choice .mono { text-align: right; white-space: nowrap; }
+.mood-choice[aria-pressed="true"] .mono { color: inherit; }
+.mood-choice .panel-meter-track, .mood-choice .panel-meter-fill { display: block; }
+.mood-choice .panel-meter-fill { color: var(--mood); }
+.mood-choice[aria-pressed="true"] .panel-meter-track { border-color: var(--on-mood); background: none; }
+.mood-choice[aria-pressed="true"] .panel-meter-fill { color: var(--on-mood); }
+#moodChoices summary { display: flex; align-items: center; min-height: 48px; padding: 0 10px; cursor: pointer; font-weight: 500; }
+#moodChoices details:not(.info) summary::before { content: "+"; width: 21px; margin-right: 10px; text-align: center; font-family: var(--font-mono); font-size: 18px; }
+#moodChoices details[open]:not(.info) summary::before { content: "\2212"; }
+#moodChoices summary > span { text-decoration: underline; text-underline-offset: 3px; }
+#moodChoices .info summary { min-height: 0; padding: 0 6px; }
+@media (max-width: 359px) {
+  .mood-choice { grid-template-columns: 21px 1fr 64px; }
+  .mood-choice .panel-meter-bar { display: none; }
+}
