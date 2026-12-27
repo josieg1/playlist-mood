@@ -457,7 +457,7 @@ let VIEWING = false; // looking at someone else's diary through its link
       else if (by && by.cover && !covers[id]) covers[id] = { s: by.cover, c: by.cover, a: s.album || by.album };
       lookup[id] = [Math.round(s.ms / 1000), ...(s.lead !== s.artist ? [s.lead] : [])];
     });
-    Object.assign(window, { TRACKS: tracks, DAILY: daily, MONTHLY: monthly, COVERS: covers, SONG_LOOKUP: lookup, STREAM_LINKS: { apple: {}, deezer: {} }, OWN_LYRICS: {} });
+    Object.assign(window, { TRACKS: tracks, DAILY: daily, MONTHLY: monthly, COVERS: covers, SONG_LOOKUP: lookup, STREAM_LINKS: { apple: {}, deezer: {} }, OWN_LYRICS: {}, COVER_OF: {} });
     $("start").remove();
     document.body.append($("diary").content);
     const tag = document.querySelector(".owner-tag");

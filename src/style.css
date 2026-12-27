@@ -262,6 +262,12 @@ input[type="checkbox"]:checked { background: linear-gradient(45deg, transparent 
 #lyricsBody .empty-state { margin-top: 24px; }
 .lyrics-why { max-width: 34ch; margin: 0 auto; }
 .lyrics-why + .btn { margin-top: 16px; }
+.lyrics-choices { display: flex; flex-direction: column; gap: 8px; margin: 24px 14px 0; }
+.lyrics-choices > .btn { flex-direction: column; align-items: flex-start; gap: 0; padding: 8px 12px; white-space: normal; text-align: left; overflow-wrap: anywhere; }
+.lyrics-choices > .btn span { font-weight: 400; }
+#lyricsArtist { margin-top: 12px; }
+#lyricsArtist > span { display: flex; gap: 8px; margin: 6px 0; }
+#lyricsArtist .field { flex: 1; min-width: 0; width: auto; }
 .lyrics-wait { padding: 28px 14px; font-family: var(--font-mono); font-size: 14px; color: var(--muted-ink); }
 .lyrics-wait span::after { content: "..."; display: inline-block; overflow: hidden; vertical-align: bottom; width: 3ch; animation: dots 1.2s steps(4, jump-none) infinite; }
 @keyframes dots { from { width: 0; } }
