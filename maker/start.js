@@ -141,7 +141,8 @@ let VIEWING = false; // looking at someone else's diary through its link
   // ---- a diary saved as a file ----
   const FILE_DATA = /<script type="application\/json" id="savedDiary">([\s\S]*?)<\/script>/;
   const picture = url => /^https:\/\/[a-z0-9.-]+\/[\w\/.-]+$/i.test(url || "") ? url : "";
-  const numbers = m => Array.isArray(m) && m.length === 7 && [0, 1, 3, 5, 6].every(i => Number.isFinite(m[i])) ? m.map(n => Number.isFinite(n) ? n : null) : undefined;
+  const HOW = ["clip", "other"]; // an eighth value, for songs measured from a clip or from another version
+  const numbers = m => Array.isArray(m) && (m.length === 7 || (m.length === 8 && HOW.includes(m[7]))) && [0, 1, 3, 5, 6].every(i => Number.isFinite(m[i])) ? m.map((n, i) => i === 7 || Number.isFinite(n) ? n : null) : undefined;
   const goodId = id => typeof id === "string" && /^([A-Za-z0-9]{22}|apple:[^"'<>&\s]*)$/.test(id);
 
   function readSaved(text) {
@@ -388,8 +389,8 @@ let VIEWING = false; // looking at someone else's diary through its link
   const usable = m => [m.danceability, m.energy, m.loudness, m.valence, m.tempo].every(Number.isFinite);
   async function measure(songs, progress) {
     const need = new Map();
-    songs.forEach(s => { if (!s.m && !measured[s.id] && named[s.id] !== 0) need.set(s.id, s); });
-    const spotify = [...need.keys()].filter(id => !id.startsWith("apple:"));
+    songs.forEach(s => { if (!s.m && !measured[s.id]) need.set(s.id, s); });
+    const missing = () => [...need.values()].filter(s => !measured[s.id]), isApple = id => id.startsWith("apple:");
     const run = async (keys, use, from, share, size = BATCH) => { // a code can have several recordings, so those go in smaller groups
       const batches = [];
       for (let i = 0; i < keys.length; i += size) batches.push(keys.slice(i, i + size));
@@ -398,30 +399,49 @@ let VIEWING = false; // looking at someone else's diary through its link
       await Promise.all([worker(), worker()]);
     };
     try {
-      await run(spotify, m => { const id = m.href.split("/").pop(); if (need.has(id)) measured[id] = keep(m); }, 0, .2);
+      await run([...need.keys()].filter(id => !isApple(id)), m => { const id = m.href.split("/").pop(); if (need.has(id)) measured[id] = keep(m); }, 0, .2);
       // ReccoBeats may know the same recording under another Spotify id. The ISRC is the recording's own number.
       const byCode = new Map();
       need.forEach((s, id) => { if (!measured[id] && s.isrc) byCode.set(s.isrc, [...(byCode.get(s.isrc) || []), id]); });
       await run([...byCode.keys()], m => (byCode.get(m.isrc) || []).forEach(id => { measured[id] = measured[id] || keep(m); }), .2, .05);
       // The rest are looked up by title, artist and length.
-      const rest = [...need.values()].filter(s => !measured[s.id]), found = new Map();
+      const rest = missing(), found = new Map();
       let next = 0, done = 0, lost = 0;
       const look = async () => {
         while (next < rest.length) {
           const s = rest[next++];
-          try { const f = await Match.find(s); if (f) found.set(s.id, f); else named[s.id] = 0; } catch (e) { if (++lost > 8) throw e; }
-          progress(.25 + .65 * ++done / rest.length);
+          try { const f = await Match.find(s); if (f) found.set(s.id, f); } catch (e) { if (++lost > 8) throw e; }
+          progress(.25 + .35 * ++done / rest.length);
         }
       };
       await Promise.all(Array.from({ length: 8 }, look));
       const codes = [...new Set([...found.values()].flatMap(f => f.codes))], known = new Map();
-      await run(codes, m => { if (m.isrc && !known.has(m.isrc)) known.set(m.isrc, m); }, .9, .1, 20);
-      found.forEach((f, id) => {
-        const m = f.codes.map(c => known.get(c)).find(Boolean);
-        if (!m) { named[id] = 0; return; }
-        measured[id] = keep(m);
-        named[id] = { id: m.href.split("/").pop(), cover: f.cover, album: f.album };
-      });
+      await run(codes, m => { if (m.isrc && !known.has(m.isrc)) known.set(m.isrc, m); }, .6, .05, 20);
+      // `how` is "clip" or "other" for numbers that aren't this recording's own from ReccoBeats
+      const settle = (id, m, how) => {
+        const f = found.get(id) || {};
+        measured[id] = how ? [...keep(m), how] : keep(m);
+        named[id] = { id: m.href && (!how || isApple(id)) ? m.href.split("/").pop() : id, cover: f.cover || "", album: f.album || "" };
+      };
+      const coded = f => f.codes.map(c => known.get(c)).find(Boolean);
+      found.forEach((f, id) => { if (!f.other && coded(f)) settle(id, coded(f)); });
+      const listed = await Match.catalog(missing(), part => progress(.65 + .15 * part)), numbered = new Map();
+      await run([...new Set([...listed.values()].flat())], m => numbered.set(m.id, m), .8, .02);
+      listed.forEach((ids, s) => { const m = ids.map(id => numbered.get(id)).find(Boolean); if (m) settle(s.id, m); });
+      found.forEach((f, id) => { if (!measured[id] && coded(f)) settle(id, coded(f), "other"); });
+      // Nobody has numbers for the ones still missing, so their 30-second clips are measured here.
+      const clips = missing().filter(s => found.has(s.id) && found.get(s.id).clip), all = clips.length;
+      let measuredClips = 0;
+      const listen = async () => { while (clips.length) {
+        const s = clips.shift(), f = found.get(s.id);
+        let m = null;
+        try { m = await Clip.from(f.clip).catch(async () => Clip.from((await Match.find(s)).clip)); } catch (e) { /* listed as left out */ } // a clip's address stops working after 15 minutes
+        if (m) settle(s.id, m, f.other ? "other" : "clip");
+        progress(.82 + .18 * ++measuredClips / all);
+        await wait(0); // lets the page show how far it is
+      } };
+      await Promise.all([listen(), listen(), listen(), listen()]);
+      missing().forEach(s => { named[s.id] = 0; });
     } finally { save(MEASURED, measured); save(NAMED, named); } // so a second try only asks for the rest
   }
 
@@ -439,10 +459,10 @@ let VIEWING = false; // looking at someone else's diary through its link
       if (twin) left.splice(left.indexOf(twin.song), 1); else day.push({ id, title, who, from: from(s), track: !!m, song: s });
       if (twin) Object.assign(twin, { id, track: true, song: s });
       if (!m) { left.push(s); return; }
-      const [danceability, energy, key, loudness, mode, valence, tempo] = m, when = new Date(s.added);
+      const [danceability, energy, key, loudness, mode, valence, tempo, how] = m, when = new Date(s.added);
       tracks.push(Score.song({ id, track: s.track, artist: s.artist, date: s.added.slice(0, 10), datetime: s.added,
         time: when.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: "UTC" }) + " UTC",
-        ...Score.measured({ danceability, energy, key, loudness, mode, valence, tempo }, Math.round(s.ms / 1000)) }));
+        ...Score.measured({ danceability, energy, key, loudness, mode, valence, tempo }, Math.round(s.ms / 1000)), ...(how ? { how } : {}) }));
     });
     return { tracks, left };
   }
@@ -496,12 +516,17 @@ let VIEWING = false; // looking at someone else's diary through its link
       const [day, most] = lump;
       box.append(p(`${plural(most, "song")} were added on ${new Date(day).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" })}. A diary works best with playlists you add to over time.`));
     }
-    if (left.length) {
+    const listing = (title, list) => {
+      if (!list.length) return;
       const d = document.createElement("details"), sum = document.createElement("summary"), ul = document.createElement("ul");
-      sum.textContent = `${plural(left.length, "song")} left out, because there are no measurements for ${left.length === 1 ? "it" : "them"}`;
-      ul.append(...left.map(s => { const li = document.createElement("li"); li.textContent = `${s.track}, ${s.artist}`; return li; }));
+      sum.textContent = title;
+      ul.append(...[...new Set(list.map(s => `${s.track}, ${s.artist}`))].map(text => { const li = document.createElement("li"); li.textContent = text; return li; }));
       d.append(sum, ul); box.append(d);
-    }
+    };
+    const how = name => tracks.filter(t => t.how === name), clip = how("clip"), other = how("other");
+    listing(`${plural(clip.length, "song")} measured from a 30-second clip, so ${clip.length === 1 ? "its mood is a rougher estimate" : "their moods are rougher estimates"}`, clip);
+    listing(`${plural(other.length, "song")} measured from another version, such as a live one`, other);
+    listing(`${plural(left.length, "song")} left out, because ${left.length === 1 ? "it" : "they"} couldn't be found or measured`, left);
     if (!saved) box.append(p("There's too much to save in this browser, so save the diary as a file once it's open."));
     const go = document.createElement("button");
     go.className = "btn big primary"; go.id = "open"; go.textContent = "Open my diary";
@@ -526,7 +551,7 @@ let VIEWING = false; // looking at someone else's diary through its link
     if (share) { share.whole = true; save(SHARE, share); later(0); }
     const made = score(songs);
     // Nothing to tell: straight to the diary
-    if (saved && made.tracks.length && !made.left.length && !lumped(made.tracks)) open(songs, made.tracks); else report(songs, made);
+    if (saved && made.tracks.length && !made.left.length && !made.tracks.some(t => t.how) && !lumped(made.tracks)) open(songs, made.tracks); else report(songs, made);
   });
 
   // ---- buttons that open the place each playlist file comes from ----
