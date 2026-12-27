@@ -37,14 +37,14 @@
 .start-note { color: var(--muted-ink); }
 .diary-actions { display: flex; gap: 8px 20px; }
 .diary-actions button { font-size: 14px; white-space: nowrap; }
-#saveDiary { font-weight: 700; }
+#shareDiary, .diary-actions:not(:has(#shareDiary)) #saveDiary { font-weight: 700; }
 #savedNote:not([hidden]) { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 12px 40px; border-bottom: 1px dashed var(--ink); }
 .saved-hint { margin-top: 12px; }
 .start-page .btn.primary:disabled { background: var(--paper); color: var(--muted-ink); box-shadow: none; }
 @media (max-width: 900px) {
   .start-page { padding-top: 32px; }
   .start-page h1 { font-size: 32px; line-height: 36px; }
-  .topbar:has(#changePlaylists) { flex-wrap: wrap; gap: 0 16px; }
+  .topbar:has(.diary-actions) { flex-wrap: wrap; gap: 0 16px; }
   .diary-actions button { padding: 0; text-decoration: underline; text-underline-offset: 3px; }
   .diary-actions button::before, .diary-actions button::after { display: none; }
   #savedNote:not([hidden]) { margin: 12px 20px 0; padding: 8px 12px; border: 1px solid var(--ink); }
@@ -58,3 +58,20 @@
 #route .start-go { margin-top: 0; }
 #route details { margin-top: 12px; }
 #route summary { cursor: pointer; min-height: var(--target); display: flex; align-items: center; }
+/* a diary shared by link */
+#loading { display: none; }
+.loading #loading { display: grid; justify-items: start; gap: 20px; max-width: 640px; margin: 0 auto; padding: 48px 20px; font-size: 18px; }
+.loading .start-page { display: none; }
+#loadingMake[hidden] { display: none; }
+#shareBox:not([hidden]) { display: grid; gap: 12px; margin: 16px 40px 0; padding: 16px; border: 1px solid var(--ink); }
+#shareBox .start-go { margin: 0; }
+#shareBox p:empty { display: none; }
+#shareBox .field { flex: 1 1 260px; min-width: 0; max-width: 480px; }
+#shareBox summary { cursor: pointer; min-height: var(--target); display: flex; align-items: center; text-decoration: underline; text-underline-offset: 3px; }
+#shareBox details p { margin: 4px 0 12px; }
+@media (max-width: 900px) { #shareBox:not([hidden]) { margin: 12px 20px 0; } }
+/* three buttons don't fit beside the views on most laptops, so they get their own line */
+@media (min-width: 901px) and (max-width: 1400px) {
+  .topbar:has(#shareDiary) { flex-wrap: wrap; gap: 4px 16px; }
+  .topbar:has(#shareDiary) .diary-actions { order: 3; flex-basis: 100%; margin-left: -8px; }
+}
