@@ -598,6 +598,7 @@ button.cal-day:hover .face, .cal-day.current .face { filter: none; }
   .topbar:has(#shareDiary) { flex-wrap: wrap; gap: 4px 16px; }
   .topbar:has(#shareDiary) .diary-actions { order: 3; flex-basis: 100%; margin-left: -8px; }
 }
+#result details + .btn { margin-top: 12px; }
 
 /* ---------- choosing another mood in a song's details ---------- */
 .mood-choices-note { margin-bottom: 12px; }
@@ -667,7 +668,7 @@ button.cal-day:hover .face, .cal-day.current .face { filter: none; }
       <div id="progress" hidden><div class="start-bar"><div id="bar"></div></div><p class="mono" id="progressText" aria-live="polite"></p></div>
       <div id="result" aria-live="polite"></div>
     </section>
-    <p class="start-note">Your files and diary stay in this browser, which may clear them after a while, so save the diary once it's made. Song IDs are sent to <a href="https://reccobeats.com" target="_blank" rel="noopener">ReccoBeats</a> to look up each song's energy, tempo, key and other measurements. Songs it can't find that way are looked up on <a href="https://www.deezer.com" target="_blank" rel="noopener">Deezer</a> by title and artist.</p>
+    <p class="start-note">Your files and diary stay in this browser, which may clear them after a while, so save the diary once it's made. Song IDs are sent to <a href="https://reccobeats.com" target="_blank" rel="noopener">ReccoBeats</a> to look up each song's energy, tempo, key and other measurements. Songs it can't find that way are looked up on <a href="https://www.deezer.com" target="_blank" rel="noopener">Deezer</a> by title and artist. If nobody has measurements for a song, this page works them out from Deezer's 30-second clip, with fixed formulas and no AI.</p>
   </div>
 </div>
 
@@ -2626,14 +2627,14 @@ lyricsCover.addEventListener("change", syncLyrics);
 // Otherwise the service opens a search for the title and artist, without tags such as "Remastered 2010".
 // =================================================================
 const STREAMING = [
-  { name: "Spotify", icon: "spotify", song: t => spotifyTrackUrl(t.id) },
+  { name: "Spotify", icon: "spotify", song: t => !t.id.startsWith("apple:") && spotifyTrackUrl(t.id), search: "https://open.spotify.com/search/" },
   { name: "Apple Music", icon: "appleMusic", song: t => STREAM_LINKS.apple[t.id] && "https://music.apple.com/us/" + STREAM_LINKS.apple[t.id], search: "https://music.apple.com/us/search?term=" },
   { name: "YouTube Music", icon: "youtubeMusic", search: "https://music.youtube.com/search?q=" },
   { name: "Amazon Music", icon: "amazonMusic", search: "https://music.amazon.com/search/" },
   { name: "Tidal", icon: "tidal", search: "https://listen.tidal.com/search?q=" },
   { name: "Deezer", icon: "deezer", song: t => STREAM_LINKS.deezer[t.id] && "https://www.deezer.com/track/" + STREAM_LINKS.deezer[t.id], search: "https://www.deezer.com/search/" },
   // Songlink's page for the Spotify song links straight to it on Tidal, Amazon Music, Pandora and others.
-  { name: "All services", icon: "link", song: t => "https://song.link/s/" + t.id, note: "Songlink" },
+  { name: "All services", icon: "link", song: t => !t.id.startsWith("apple:") && "https://song.link/s/" + t.id, note: "Songlink" },
 ];
 const listenWindow = document.getElementById("listenWindow");
 
@@ -2665,7 +2666,7 @@ function openListen(t) {
 function listServices(t) {
   const words = encodeURIComponent(`${plainTitle(t.track)} ${SONG_LOOKUP[t.id][1] || t.artist}`);
   document.getElementById("listenSong").innerHTML = `<strong>${esc(t.track)}</strong><span>${esc(t.artist)}</span>`;
-  document.getElementById("listenList").innerHTML = STREAMING.map(s => {
+  document.getElementById("listenList").innerHTML = STREAMING.filter(s => s.search || s.song(t)).map(s => {
     const song = s.song && s.song(t);
     return `<a href="${esc(song || s.search + words)}" target="_blank" rel="noopener">${icon(s.icon)}<strong>${s.name}</strong><span class="mono">${s.note || (song ? "Song" : "Search")} &nearr;</span></a>`;
   }).join("");
@@ -2696,6 +2697,7 @@ function moodChoicesHTML(t) {
   const rest = all.slice(MOODS_SHOWN), folded = !rest.some(c => c.mood === t.mood);
   return `<div class="groupbox" id="moodChoices" data-song="${esc(t.id)}"><h3 class="groupbox-label">${icon("scale")}Closest moods</h3>
     ${infoNote("About these percentages", "<p>Each percentage estimates how likely that mood is. It comes from scoring the song again with slightly different measurements, and was set from 40 songs one person judged by ear, so take it loosely.</p><p>A day with several songs keeps its average mood, because that comes from their scores.</p>")}
+    ${t.how ? `<p class="mood-choices-note">${t.how === "clip" ? "This song was measured from a 30-second clip, so its mood is a rougher estimate." : "This song was measured from another version, such as a live one."}</p>` : ""}
     <p class="mood-choices-note">${t.scored_mood ? `You changed this from ${scored}. <button class="mood-undo" data-choose="${scored}">Undo</button>` : "The mood is a starting point. If another one fits better, choose it."}</p>
     ${all.slice(0, MOODS_SHOWN).map(choice).join("")}
     <details${folded ? "" : " open"}><summary><span>Other moods</span></summary>${rest.map(choice).join("")}</details></div>`;
@@ -2953,21 +2955,162 @@ const Match = (() => {
     }
   }
 
-  // The same recording, closest in length first: { codes, cover, album }, or null.
+  // The same recording, closest in length first: { codes, clip, cover, album }, or null. The clip is Deezer's 30-second preview.
+  // If Deezer doesn't have the recording, another version by the same artist will do, and says so: { other: its title }.
   async function find(s) {
     const title = plain(s.track), want = same(title), who = name(s.lead), seconds = s.ms / 1000, off = d => Math.abs(d.duration - seconds);
     const lead = who && s.lead.replace(/"/g, "");
     if (!want || !who) return null;
+    const seen = new Map();
+    const answer = (hits, other) => ({ codes: [...new Set(hits.map(d => d.isrc.toUpperCase()))].slice(0, 4), clip: (hits.find(d => d.preview) || {}).preview || "",
+      cover: hits[0].album.cover_big, album: hits[0].album.title, ...(other ? { other: hits[0].title } : {}) });
     for (const q of [`artist:"${lead}" track:"${title.replace(/"/g, "")}"`, `${lead} ${title}`]) {
-      const hits = (await search(q)).filter(d => {
-        const theirs = name(d.artist.name);
-        return d.isrc && same(plain(d.title)) === want && theirs && (theirs.includes(who) || who.includes(theirs)) && takes(d.title) === takes(s.track) && (!seconds || off(d) <= 4);
-      }).sort((a, b) => off(a) - off(b));
-      if (hits.length) return { codes: [...new Set(hits.map(d => d.isrc.toUpperCase()))].slice(0, 4), cover: hits[0].album.cover_big, album: hits[0].album.title };
+      const theirs = (await search(q)).filter(d => { const n = name(d.artist.name); return d.isrc && n && (n.includes(who) || who.includes(n)); });
+      theirs.forEach(d => seen.set(d.id, d));
+      const hits = theirs.filter(d => same(plain(d.title)) === want && takes(d.title) === takes(s.track) && (!seconds || off(d) <= 4)).sort((a, b) => off(a) - off(b));
+      if (hits.length) return answer(hits);
     }
-    return null;
+    // Titles that only partly agree, such as "Song / Other Song", must share a good part of their length.
+    const like = d => { const t = same(plain(d.title)), [short, long] = t.length < want.length ? [t, want] : [want, t]; return t === want ? 2 : short.length >= 4 && long.includes(short) && short.length * 2 >= long.length ? 1 : 0; };
+    const others = [...seen.values()].filter(like).sort((a, b) => like(b) - like(a) || (takes(b.title) === takes(s.track)) - (takes(a.title) === takes(s.track)) || off(a) - off(b));
+    return others.length ? answer(others.slice(0, 4), true) : null;
   }
-  return { find, same, plain };
+  // ReccoBeats sometimes has a recording under another number. Its list of the artist's songs shows it.
+  // Gives a map: song -> ReccoBeats' ids for that recording.
+  const CATALOG = "https://api.reccobeats.com/v1/artist/", PAGES = 6;
+  async function catalog(songs, progress) {
+    const found = new Map(), artists = new Map();
+    songs.forEach(s => { const who = name(s.lead); if (who) artists.set(who, [...(artists.get(who) || []), s]); });
+    const get = async url => {
+      for (let tries = 0; tries < 4; tries++) {
+        try { const r = await fetch(url); if (r.ok) return await r.json(); if (r.status !== 429) return null; await wait((Number(r.headers.get("Retry-After")) || 3) * 1000); } catch (e) { await wait(1000); }
+      }
+      return null;
+    };
+    const queue = [...artists.entries()];
+    let done = 0;
+    const worker = async () => {
+      while (queue.length) {
+        const [who, theirs] = queue.shift(), hits = await get(CATALOG + "search?" + new URLSearchParams({ size: 5, searchText: theirs[0].lead }));
+        const artist = ((hits && hits.content) || []).find(a => name(a.name) === who);
+        for (let page = 0, pages = artist ? 1 : 0; page < Math.min(pages, PAGES) && theirs.some(s => !found.has(s)); page++) {
+          const list = await get(`${CATALOG}${artist.id}/track?size=50&page=${page}`);
+          if (!list) break;
+          pages = list.totalPages;
+          theirs.forEach(s => list.content.forEach(d => {
+            if (s.ms && Math.abs(d.durationMs - s.ms) <= 4000 && same(plain(d.trackTitle)) === same(plain(s.track)) && takes(d.trackTitle) === takes(s.track)) found.set(s, [...(found.get(s) || []), d.id]);
+          }));
+        }
+        progress(++done / artists.size);
+      }
+    };
+    await Promise.all(Array.from({ length: 6 }, worker));
+    return found;
+  }
+  return { find, catalog, same, plain };
+})();
+
+// Measures a 30-second clip of a song in the browser, for songs ReccoBeats has no measurements for. There is no AI in it:
+// it works out the sound's loudness, treble, beat and notes, and adds them up with set weights.
+const Clip = (() => {
+  const RATE = 22050, HOP = 512;
+  const mean = l => { let t = 0; for (const v of l) t += v; return t / (l.length || 1); };
+  const spreadOf = l => { const m = mean(l); let t = 0; for (const v of l) t += (v - m) ** 2; return Math.sqrt(t / (l.length || 1)); };
+
+  // How strong each frequency is in one stretch of sound (a fast Fourier transform)
+  const plans = {};
+  function plan(n) {
+    if (plans[n]) return plans[n];
+    const p = { window: new Float32Array(n), cos: new Float32Array(n / 2), sin: new Float32Array(n / 2), flip: new Uint32Array(n) };
+    for (let i = 0; i < n; i++) p.window[i] = .5 - .5 * Math.cos(2 * Math.PI * i / n);
+    for (let i = 0; i < n / 2; i++) { p.cos[i] = Math.cos(2 * Math.PI * i / n); p.sin[i] = -Math.sin(2 * Math.PI * i / n); }
+    for (let i = 1; i < n; i++) p.flip[i] = (p.flip[i >> 1] >> 1) | (i & 1 ? n >> 1 : 0);
+    return plans[n] = p;
+  }
+  function spectrum(samples, at, n) {
+    const p = plan(n), re = new Float32Array(n), im = new Float32Array(n), out = new Float32Array(n / 2);
+    for (let i = 0; i < n; i++) re[p.flip[i]] = samples[at + i] * p.window[i];
+    for (let half = 1; half < n; half <<= 1) {
+      const step = n / (2 * half);
+      for (let i = 0; i < n; i += 2 * half) for (let k = 0; k < half; k++) {
+        const a = i + k, b = a + half, c = p.cos[k * step], s = p.sin[k * step], x = re[b] * c - im[b] * s, y = re[b] * s + im[b] * c;
+        re[b] = re[a] - x; im[b] = im[a] - y; re[a] += x; im[a] += y;
+      }
+    }
+    for (let i = 0; i < n / 2; i++) out[i] = Math.hypot(re[i], im[i]) * 4 / n;
+    return out;
+  }
+
+  // How much each of the 12 notes is heard in a minor and a major key, from the home note up
+  // (Albrecht and Shanahan, "The Use of Large Corpora to Train a New Type of Key-Finding Algorithm", 2013)
+  const KEYS = [[.22, .006, .104, .123, .019, .103, .012, .214, .062, .022, .061, .052], [.238, .006, .111, .006, .137, .094, .016, .214, .009, .08, .008, .081]];
+  const level = l => { const m = mean(l), d = [...l].map(v => v - m), size = Math.hypot(...d) || 1; return d.map(v => v / size); };
+  function key(samples) {
+    const N = 16384, notes = new Float64Array(12);
+    for (let at = 0; at + N <= samples.length; at += N / 2) {
+      const mag = spectrum(samples, at, N), here = new Float64Array(12);
+      for (let i = Math.ceil(65 * N / RATE); i < 2100 * N / RATE; i++) {
+        if (mag[i] <= mag[i - 1] || mag[i] < mag[i + 1]) continue; // only peaks: the notes themselves
+        const shift = .5 * (mag[i - 1] - mag[i + 1]) / (mag[i - 1] - 2 * mag[i] + mag[i + 1] || 1);
+        const note = 69 + 12 * Math.log2((i + shift) * RATE / N / 440), near = Math.round(note);
+        here[((near % 12) + 12) % 12] += mag[i] * Math.cos(Math.PI * (note - near)) ** 2;
+      }
+      const top = Math.max(...here);
+      if (top > 0) here.forEach((v, i) => { notes[i] += v / top; });
+    }
+    const heard = level(notes), scores = [];
+    KEYS.forEach((pattern, mode) => { const want = level(pattern); for (let k = 0; k < 12; k++) scores.push({ key: k, mode, score: want.reduce((sum, v, i) => sum + v * heard[(i + k) % 12], 0) + .06 * mode }); });
+    const top = scores.reduce((a, b) => b.score > a.score ? b : a);
+    return { key: top.score > 0 ? top.key : null, mode: top.score > 0 ? top.mode : null };
+  }
+
+  // What the formulas are made of
+  function listen(samples) {
+    const N = 2048, frames = Math.floor((samples.length - N) / HOP) + 1, high = [], onset = [];
+    const BANDS = 24, edge = i => Math.round(40 * (10000 / 40) ** (i / BANDS) * N / RATE);
+    let before = null;
+    for (let f = 0; f < frames; f++) {
+      const mag = spectrum(samples, f * HOP, N), power = mag.map(v => v * v);
+      let all = 0, treble = 0;
+      for (let i = 2; i < N / 2; i++) { all += power[i]; if (i * RATE / N > 3000) treble += power[i]; }
+      if (all > 1e-8) high.push(Math.log10(treble / all + 1e-6));
+      const bands = Array.from({ length: BANDS }, (_, b) => { let t = 0; const a = Math.max(1, edge(b)), z = Math.max(a + 1, edge(b + 1)); for (let i = a; i < z && i < N / 2; i++) t += power[i]; return Math.log10(t + 1e-6); });
+      onset.push(before ? mean(bands.map((v, i) => Math.max(0, v - before[i]))) : 0);
+      before = bands;
+    }
+    // The beat: how well the hits line up with themselves a beat later
+    const around = onset.map((v, i) => Math.max(0, v - mean(onset.slice(Math.max(0, i - 8), i + 9)))), zero = around.reduce((t, v) => t + v * v, 0) || 1;
+    const perMinute = 60 * RATE / HOP, line = lag => { let t = 0; for (let i = lag; i < around.length; i++) t += around[i] * around[i - lag]; return t / zero * around.length / (around.length - lag); };
+    const lines = Array.from({ length: Math.ceil(perMinute / 40) * 2 + 2 }, (_, lag) => lag < 8 ? 0 : line(lag)), at = lag => { const i = Math.floor(lag); return lines[i] + (lag - i) * ((lines[i + 1] || 0) - lines[i]); };
+    let beat = { score: -1 };
+    for (let bpm = 55; bpm <= 200; bpm += .5) { const lag = perMinute / bpm, s = (at(lag) + .5 * at(2 * lag) + (lag / 2 >= 8 ? .25 * at(lag / 2) : 0)) * Math.exp(-.5 * (Math.log2(bpm / 120) / .9) ** 2); if (s > beat.score) beat = { bpm, score: s }; }
+    const total = samples.reduce((t, v) => t + v * v, 0) / samples.length;
+    return { ...key(samples), tempo: beat.bpm, loud: 10 * Math.log10(total + 1e-9), beat: beat.score, treble: mean(high), onset: mean(onset), hits: spreadOf(onset) };
+  }
+
+  // Set weights, chosen once by comparing the clips of 294 songs in Josie's diary with their real measurements:
+  // start, then loudness, steadiness of the beat, treble, how much is always starting, how sharp the hits are.
+  const WEIGHTS = { energy: [0.958, 0.0165, 0.165, 0.225, 1.19, -0.139], valence: [-0.361, -0.016, 0.23, 0.131, 6.1, -0.00703],
+    danceability: [-0.0338, -0.00337, 0.178, -0.0134, 0.71, 2.11], loudness: [1.37, 0.0261, -0.0339, 0.1, -1.89, 0.796] };
+  // samples: one channel at RATE. The same measurements as ReccoBeats', or null for silence.
+  function measure(samples) {
+    const c = listen(samples);
+    if (samples.length < RATE * 10 || c.loud < -60) return null;
+    const sum = ([start, ...w]) => Math.max(0, Math.min(1, start + [c.loud, c.beat, c.treble, c.onset, c.hits].reduce((t, v, i) => t + v * w[i], 0)));
+    const [quietest, loudest] = REFERENCE.loudness;
+    return { danceability: sum(WEIGHTS.danceability), energy: sum(WEIGHTS.energy), key: c.key, loudness: quietest + sum(WEIGHTS.loudness) * (loudest - quietest), mode: c.mode, valence: sum(WEIGHTS.valence), tempo: c.tempo };
+  }
+
+  // The sound at a web address, measured. Browsers turn the MP3 into samples themselves.
+  async function from(url) {
+    const r = await fetch(url);
+    if (!r.ok) throw new Error("no clip");
+    const Offline = window.OfflineAudioContext || window.webkitOfflineAudioContext, sound = await new Offline(1, RATE, RATE).decodeAudioData(await r.arrayBuffer());
+    const one = new Float32Array(sound.length);
+    for (let c = 0; c < sound.numberOfChannels; c++) { const d = sound.getChannelData(c); for (let i = 0; i < one.length; i++) one[i] += d[i] / sound.numberOfChannels; }
+    return measure(one);
+  }
+  return { from, measure, RATE };
 })();
 
 // Talks to the service that keeps shared diaries (store/). A diary's link holds its id. Its editing key stays in the maker's browser.
@@ -3144,7 +3287,8 @@ let VIEWING = false; // looking at someone else's diary through its link
   // ---- a diary saved as a file ----
   const FILE_DATA = /<script type="application\/json" id="savedDiary">([\s\S]*?)<\/script>/;
   const picture = url => /^https:\/\/[a-z0-9.-]+\/[\w\/.-]+$/i.test(url || "") ? url : "";
-  const numbers = m => Array.isArray(m) && m.length === 7 && [0, 1, 3, 5, 6].every(i => Number.isFinite(m[i])) ? m.map(n => Number.isFinite(n) ? n : null) : undefined;
+  const HOW = ["clip", "other"]; // an eighth value, for songs measured from a clip or from another version
+  const numbers = m => Array.isArray(m) && (m.length === 7 || (m.length === 8 && HOW.includes(m[7]))) && [0, 1, 3, 5, 6].every(i => Number.isFinite(m[i])) ? m.map((n, i) => i === 7 || Number.isFinite(n) ? n : null) : undefined;
   const goodId = id => typeof id === "string" && /^([A-Za-z0-9]{22}|apple:[^"'<>&\s]*)$/.test(id);
 
   function readSaved(text) {
@@ -3391,8 +3535,8 @@ let VIEWING = false; // looking at someone else's diary through its link
   const usable = m => [m.danceability, m.energy, m.loudness, m.valence, m.tempo].every(Number.isFinite);
   async function measure(songs, progress) {
     const need = new Map();
-    songs.forEach(s => { if (!s.m && !measured[s.id] && named[s.id] !== 0) need.set(s.id, s); });
-    const spotify = [...need.keys()].filter(id => !id.startsWith("apple:"));
+    songs.forEach(s => { if (!s.m && !measured[s.id]) need.set(s.id, s); });
+    const missing = () => [...need.values()].filter(s => !measured[s.id]), isApple = id => id.startsWith("apple:");
     const run = async (keys, use, from, share, size = BATCH) => { // a code can have several recordings, so those go in smaller groups
       const batches = [];
       for (let i = 0; i < keys.length; i += size) batches.push(keys.slice(i, i + size));
@@ -3401,30 +3545,49 @@ let VIEWING = false; // looking at someone else's diary through its link
       await Promise.all([worker(), worker()]);
     };
     try {
-      await run(spotify, m => { const id = m.href.split("/").pop(); if (need.has(id)) measured[id] = keep(m); }, 0, .2);
+      await run([...need.keys()].filter(id => !isApple(id)), m => { const id = m.href.split("/").pop(); if (need.has(id)) measured[id] = keep(m); }, 0, .2);
       // ReccoBeats may know the same recording under another Spotify id. The ISRC is the recording's own number.
       const byCode = new Map();
       need.forEach((s, id) => { if (!measured[id] && s.isrc) byCode.set(s.isrc, [...(byCode.get(s.isrc) || []), id]); });
       await run([...byCode.keys()], m => (byCode.get(m.isrc) || []).forEach(id => { measured[id] = measured[id] || keep(m); }), .2, .05);
       // The rest are looked up by title, artist and length.
-      const rest = [...need.values()].filter(s => !measured[s.id]), found = new Map();
+      const rest = missing(), found = new Map();
       let next = 0, done = 0, lost = 0;
       const look = async () => {
         while (next < rest.length) {
           const s = rest[next++];
-          try { const f = await Match.find(s); if (f) found.set(s.id, f); else named[s.id] = 0; } catch (e) { if (++lost > 8) throw e; }
-          progress(.25 + .65 * ++done / rest.length);
+          try { const f = await Match.find(s); if (f) found.set(s.id, f); } catch (e) { if (++lost > 8) throw e; }
+          progress(.25 + .35 * ++done / rest.length);
         }
       };
       await Promise.all(Array.from({ length: 8 }, look));
       const codes = [...new Set([...found.values()].flatMap(f => f.codes))], known = new Map();
-      await run(codes, m => { if (m.isrc && !known.has(m.isrc)) known.set(m.isrc, m); }, .9, .1, 20);
-      found.forEach((f, id) => {
-        const m = f.codes.map(c => known.get(c)).find(Boolean);
-        if (!m) { named[id] = 0; return; }
-        measured[id] = keep(m);
-        named[id] = { id: m.href.split("/").pop(), cover: f.cover, album: f.album };
-      });
+      await run(codes, m => { if (m.isrc && !known.has(m.isrc)) known.set(m.isrc, m); }, .6, .05, 20);
+      // `how` is "clip" or "other" for numbers that aren't this recording's own from ReccoBeats
+      const settle = (id, m, how) => {
+        const f = found.get(id) || {};
+        measured[id] = how ? [...keep(m), how] : keep(m);
+        named[id] = { id: m.href && (!how || isApple(id)) ? m.href.split("/").pop() : id, cover: f.cover || "", album: f.album || "" };
+      };
+      const coded = f => f.codes.map(c => known.get(c)).find(Boolean);
+      found.forEach((f, id) => { if (!f.other && coded(f)) settle(id, coded(f)); });
+      const listed = await Match.catalog(missing(), part => progress(.65 + .15 * part)), numbered = new Map();
+      await run([...new Set([...listed.values()].flat())], m => numbered.set(m.id, m), .8, .02);
+      listed.forEach((ids, s) => { const m = ids.map(id => numbered.get(id)).find(Boolean); if (m) settle(s.id, m); });
+      found.forEach((f, id) => { if (!measured[id] && coded(f)) settle(id, coded(f), "other"); });
+      // Nobody has numbers for the ones still missing, so their 30-second clips are measured here.
+      const clips = missing().filter(s => found.has(s.id) && found.get(s.id).clip), all = clips.length;
+      let measuredClips = 0;
+      const listen = async () => { while (clips.length) {
+        const s = clips.shift(), f = found.get(s.id);
+        let m = null;
+        try { m = await Clip.from(f.clip).catch(async () => Clip.from((await Match.find(s)).clip)); } catch (e) { /* listed as left out */ } // a clip's address stops working after 15 minutes
+        if (m) settle(s.id, m, f.other ? "other" : "clip");
+        progress(.82 + .18 * ++measuredClips / all);
+        await wait(0); // lets the page show how far it is
+      } };
+      await Promise.all([listen(), listen(), listen(), listen()]);
+      missing().forEach(s => { named[s.id] = 0; });
     } finally { save(MEASURED, measured); save(NAMED, named); } // so a second try only asks for the rest
   }
 
@@ -3442,10 +3605,10 @@ let VIEWING = false; // looking at someone else's diary through its link
       if (twin) left.splice(left.indexOf(twin.song), 1); else day.push({ id, title, who, from: from(s), track: !!m, song: s });
       if (twin) Object.assign(twin, { id, track: true, song: s });
       if (!m) { left.push(s); return; }
-      const [danceability, energy, key, loudness, mode, valence, tempo] = m, when = new Date(s.added);
+      const [danceability, energy, key, loudness, mode, valence, tempo, how] = m, when = new Date(s.added);
       tracks.push(Score.song({ id, track: s.track, artist: s.artist, date: s.added.slice(0, 10), datetime: s.added,
         time: when.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: "UTC" }) + " UTC",
-        ...Score.measured({ danceability, energy, key, loudness, mode, valence, tempo }, Math.round(s.ms / 1000)) }));
+        ...Score.measured({ danceability, energy, key, loudness, mode, valence, tempo }, Math.round(s.ms / 1000)), ...(how ? { how } : {}) }));
     });
     return { tracks, left };
   }
@@ -3499,12 +3662,17 @@ let VIEWING = false; // looking at someone else's diary through its link
       const [day, most] = lump;
       box.append(p(`${plural(most, "song")} were added on ${new Date(day).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" })}. A diary works best with playlists you add to over time.`));
     }
-    if (left.length) {
+    const listing = (title, list) => {
+      if (!list.length) return;
       const d = document.createElement("details"), sum = document.createElement("summary"), ul = document.createElement("ul");
-      sum.textContent = `${plural(left.length, "song")} left out, because there are no measurements for ${left.length === 1 ? "it" : "them"}`;
-      ul.append(...left.map(s => { const li = document.createElement("li"); li.textContent = `${s.track}, ${s.artist}`; return li; }));
+      sum.textContent = title;
+      ul.append(...[...new Set(list.map(s => `${s.track}, ${s.artist}`))].map(text => { const li = document.createElement("li"); li.textContent = text; return li; }));
       d.append(sum, ul); box.append(d);
-    }
+    };
+    const how = name => tracks.filter(t => t.how === name), clip = how("clip"), other = how("other");
+    listing(`${plural(clip.length, "song")} measured from a 30-second clip, so ${clip.length === 1 ? "its mood is a rougher estimate" : "their moods are rougher estimates"}`, clip);
+    listing(`${plural(other.length, "song")} measured from another version, such as a live one`, other);
+    listing(`${plural(left.length, "song")} left out, because ${left.length === 1 ? "it" : "they"} couldn't be found or measured`, left);
     if (!saved) box.append(p("There's too much to save in this browser, so save the diary as a file once it's open."));
     const go = document.createElement("button");
     go.className = "btn big primary"; go.id = "open"; go.textContent = "Open my diary";
@@ -3529,7 +3697,7 @@ let VIEWING = false; // looking at someone else's diary through its link
     if (share) { share.whole = true; save(SHARE, share); later(0); }
     const made = score(songs);
     // Nothing to tell: straight to the diary
-    if (saved && made.tracks.length && !made.left.length && !lumped(made.tracks)) open(songs, made.tracks); else report(songs, made);
+    if (saved && made.tracks.length && !made.left.length && !made.tracks.some(t => t.how) && !lumped(made.tracks)) open(songs, made.tracks); else report(songs, made);
   });
 
   // ---- buttons that open the place each playlist file comes from ----

@@ -20,7 +20,7 @@ python3 scripts/build_site.py     # src/ + data/ -> index.html
 
 ## Diaries for other people
 
-https://josieg1.github.io/playlist-mood/make/ makes a diary from anyone's playlists: Spotify playlists saved with Exportify (CSV or ZIP), or Apple Music playlists exported as XML. Everything runs in the browser. Missing measurements come from ReccoBeats, and songs without a usable id are looked up on Deezer.
+https://josieg1.github.io/playlist-mood/make/ makes a diary from anyone's playlists: Spotify playlists saved with Exportify (CSV or ZIP), or Apple Music playlists exported as XML. Everything runs in the browser. Missing measurements come from ReccoBeats, and songs without a usable id are looked up on Deezer. If nobody has measurements for a song, `maker/clip.js` works them out from Deezer's 30-second clip with fixed formulas and no AI. Those moods are rougher, and the diary labels them.
 
 ```
 node maker/build.js     # maker/ + src/ + data/ -> make/index.html

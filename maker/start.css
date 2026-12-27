@@ -75,3 +75,4 @@
   .topbar:has(#shareDiary) { flex-wrap: wrap; gap: 4px 16px; }
   .topbar:has(#shareDiary) .diary-actions { order: 3; flex-basis: 100%; margin-left: -8px; }
 }
+#result details + .btn { margin-top: 12px; }

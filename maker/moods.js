@@ -12,6 +12,7 @@ function moodChoicesHTML(t) {
   const rest = all.slice(MOODS_SHOWN), folded = !rest.some(c => c.mood === t.mood);
   return `<div class="groupbox" id="moodChoices" data-song="${esc(t.id)}"><h3 class="groupbox-label">${icon("scale")}Closest moods</h3>
     ${infoNote("About these percentages", "<p>Each percentage estimates how likely that mood is. It comes from scoring the song again with slightly different measurements, and was set from 40 songs one person judged by ear, so take it loosely.</p><p>A day with several songs keeps its average mood, because that comes from their scores.</p>")}
+    ${t.how ? `<p class="mood-choices-note">${t.how === "clip" ? "This song was measured from a 30-second clip, so its mood is a rougher estimate." : "This song was measured from another version, such as a live one."}</p>` : ""}
     <p class="mood-choices-note">${t.scored_mood ? `You changed this from ${scored}. <button class="mood-undo" data-choose="${scored}">Undo</button>` : "The mood is a starting point. If another one fits better, choose it."}</p>
     ${all.slice(0, MOODS_SHOWN).map(choice).join("")}
     <details${folded ? "" : " open"}><summary><span>Other moods</span></summary>${rest.map(choice).join("")}</details></div>`;

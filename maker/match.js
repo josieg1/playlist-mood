@@ -39,19 +39,57 @@ const Match = (() => {
     }
   }
 
-  // The same recording, closest in length first: { codes, cover, album }, or null.
+  // The same recording, closest in length first: { codes, clip, cover, album }, or null. The clip is Deezer's 30-second preview.
+  // If Deezer doesn't have the recording, another version by the same artist will do, and says so: { other: its title }.
   async function find(s) {
     const title = plain(s.track), want = same(title), who = name(s.lead), seconds = s.ms / 1000, off = d => Math.abs(d.duration - seconds);
     const lead = who && s.lead.replace(/"/g, "");
     if (!want || !who) return null;
+    const seen = new Map();
+    const answer = (hits, other) => ({ codes: [...new Set(hits.map(d => d.isrc.toUpperCase()))].slice(0, 4), clip: (hits.find(d => d.preview) || {}).preview || "",
+      cover: hits[0].album.cover_big, album: hits[0].album.title, ...(other ? { other: hits[0].title } : {}) });
     for (const q of [`artist:"${lead}" track:"${title.replace(/"/g, "")}"`, `${lead} ${title}`]) {
-      const hits = (await search(q)).filter(d => {
-        const theirs = name(d.artist.name);
-        return d.isrc && same(plain(d.title)) === want && theirs && (theirs.includes(who) || who.includes(theirs)) && takes(d.title) === takes(s.track) && (!seconds || off(d) <= 4);
-      }).sort((a, b) => off(a) - off(b));
-      if (hits.length) return { codes: [...new Set(hits.map(d => d.isrc.toUpperCase()))].slice(0, 4), cover: hits[0].album.cover_big, album: hits[0].album.title };
+      const theirs = (await search(q)).filter(d => { const n = name(d.artist.name); return d.isrc && n && (n.includes(who) || who.includes(n)); });
+      theirs.forEach(d => seen.set(d.id, d));
+      const hits = theirs.filter(d => same(plain(d.title)) === want && takes(d.title) === takes(s.track) && (!seconds || off(d) <= 4)).sort((a, b) => off(a) - off(b));
+      if (hits.length) return answer(hits);
     }
-    return null;
+    // Titles that only partly agree, such as "Song / Other Song", must share a good part of their length.
+    const like = d => { const t = same(plain(d.title)), [short, long] = t.length < want.length ? [t, want] : [want, t]; return t === want ? 2 : short.length >= 4 && long.includes(short) && short.length * 2 >= long.length ? 1 : 0; };
+    const others = [...seen.values()].filter(like).sort((a, b) => like(b) - like(a) || (takes(b.title) === takes(s.track)) - (takes(a.title) === takes(s.track)) || off(a) - off(b));
+    return others.length ? answer(others.slice(0, 4), true) : null;
   }
-  return { find, same, plain };
+  // ReccoBeats sometimes has a recording under another number. Its list of the artist's songs shows it.
+  // Gives a map: song -> ReccoBeats' ids for that recording.
+  const CATALOG = "https://api.reccobeats.com/v1/artist/", PAGES = 6;
+  async function catalog(songs, progress) {
+    const found = new Map(), artists = new Map();
+    songs.forEach(s => { const who = name(s.lead); if (who) artists.set(who, [...(artists.get(who) || []), s]); });
+    const get = async url => {
+      for (let tries = 0; tries < 4; tries++) {
+        try { const r = await fetch(url); if (r.ok) return await r.json(); if (r.status !== 429) return null; await wait((Number(r.headers.get("Retry-After")) || 3) * 1000); } catch (e) { await wait(1000); }
+      }
+      return null;
+    };
+    const queue = [...artists.entries()];
+    let done = 0;
+    const worker = async () => {
+      while (queue.length) {
+        const [who, theirs] = queue.shift(), hits = await get(CATALOG + "search?" + new URLSearchParams({ size: 5, searchText: theirs[0].lead }));
+        const artist = ((hits && hits.content) || []).find(a => name(a.name) === who);
+        for (let page = 0, pages = artist ? 1 : 0; page < Math.min(pages, PAGES) && theirs.some(s => !found.has(s)); page++) {
+          const list = await get(`${CATALOG}${artist.id}/track?size=50&page=${page}`);
+          if (!list) break;
+          pages = list.totalPages;
+          theirs.forEach(s => list.content.forEach(d => {
+            if (s.ms && Math.abs(d.durationMs - s.ms) <= 4000 && same(plain(d.trackTitle)) === same(plain(s.track)) && takes(d.trackTitle) === takes(s.track)) found.set(s, [...(found.get(s) || []), d.id]);
+          }));
+        }
+        progress(++done / artists.size);
+      }
+    };
+    await Promise.all(Array.from({ length: 6 }, worker));
+    return found;
+  }
+  return { find, catalog, same, plain };
 })();
