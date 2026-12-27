@@ -317,10 +317,10 @@ panelOverlay.addEventListener("click", closePanel);
 document.addEventListener("keydown", (e) => { if (e.key === "Escape" && sidePanel.classList.contains("open")) lyricsOpen() ? closeLyrics() : closePanel(); });
 sidePanel.addEventListener("keydown", (e) => { 
   const arrow = { ArrowLeft: "prev", ArrowRight: "next" }[e.key];
-  if (arrow && panelNav[arrow]) { e.preventDefault(); panelNav[arrow].go(); return; }
+  if (arrow && panelNav[arrow] && !e.target.matches("input")) { e.preventDefault(); panelNav[arrow].go(); return; }
   // keep Tab inside the open panel
   if (e.key !== "Tab") return;
-  const f = [...sidePanel.querySelectorAll("button:not(:disabled), a[href], summary, [role='button']")].filter(el => !el.closest("[inert]") && el.offsetParent), first = f[0], last = f[f.length - 1];
+  const f = [...sidePanel.querySelectorAll("button:not(:disabled), a[href], input, summary, [role='button']")].filter(el => !el.closest("[inert]") && el.offsetParent), first = f[0], last = f[f.length - 1];
   if (e.shiftKey && (document.activeElement === first || document.activeElement === sidePanel)) { e.preventDefault(); last.focus(); }
   else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
 });

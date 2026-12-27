@@ -109,6 +109,8 @@ Credentials are read from the environment (or a local, git-ignored `spotify_cred
 
 **Show lyrics** in a song's details slides in a panel with the words. The browser asks [LRCLIB](https://lrclib.net) for them at that moment, first by exact title, artist, album and length, then by a search that ignores tags such as "Remastered 2010". No key or server is needed, and LRCLIB's lyrics are never saved in the page or this repo.
 
+When LRCLIB doesn't have a song, the page asks [MusicBrainz](https://musicbrainz.org) whether it is a cover, and shows the words of the original with its performer's name. If that doesn't settle it, the reader can pick from songs with the same title or type the original artist. This works the same in the diary maker. Originals already known are in `data/cover_originals.json`, as `{Spotify id: [title, artist]}`.
+
 To add the words for a song LRCLIB doesn't have, put them in `data/lyrics/<Spotify id>.txt` and rebuild. Leave a blank line between verses, and put labels such as `[Chorus]` on their own line.
 
 `data/track_lengths.json` holds the song lengths used for matching. After adding a month, update it from the CSVs and rebuild:

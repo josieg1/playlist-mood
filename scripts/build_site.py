@@ -39,9 +39,13 @@ lyrics_dir = os.path.join(root, "data/lyrics")
 own_lyrics = {f[:-4]: rd(f"data/lyrics/{f}").strip() for f in sorted(os.listdir(lyrics_dir)) if f.endswith(".txt")} if os.path.isdir(lyrics_dir) else {}
 if bad := own_lyrics.keys() - lookup.keys():
     sys.exit(f"data/lyrics: no song with id {', '.join(sorted(bad))}")
+# Covers LRCLIB doesn't have, and the original whose words they share: {Spotify id: [title, artist]}.
+cover_of = json.loads(rd("data/cover_originals.json"))
+if bad := cover_of.keys() - lookup.keys():
+    sys.exit(f"data/cover_originals.json: no song with id {', '.join(sorted(bad))}")
 j = lambda o: json.dumps(o, separators=(",", ":"), ensure_ascii=False).replace("</", "<\\/")
 data_js = (f"const TRACKS = {j(d['tracks'])};\nconst MONTHLY = {j(d['monthly'])};\n"
-           f"const DAILY = {j(d['daily'])};\nconst COVERS = {j(covers)};\nconst SONG_LOOKUP = {j(lookup)};\nconst STREAM_LINKS = {j(links)};\nconst OWN_LYRICS = {j(own_lyrics)};\n")
+           f"const DAILY = {j(d['daily'])};\nconst COVERS = {j(covers)};\nconst SONG_LOOKUP = {j(lookup)};\nconst STREAM_LINKS = {j(links)};\nconst OWN_LYRICS = {j(own_lyrics)};\nconst COVER_OF = {j(cover_of)};\n")
 html = f"""<!DOCTYPE html>
 <html lang="en">
 <head>
