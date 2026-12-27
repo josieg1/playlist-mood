@@ -1,13 +1,12 @@
 // =================================================================
 // HOW IT'S WEIGHED: one song's sums, and where it lands on the wheel
 // =================================================================
-// The songs to start with: one for each mood, and one whose mood was changed by hand.
+// The songs to start with: one for each mood.
 const WEIGH_FIRST = [
   "1kSWrMDt439cT64WpjJigW", // 19-2000, Happy
   "4ccM2xBxicGigjLqt6A0YY", // Accidentally In Love, Exuberance
-  "0knbMPVHpFbsx38pLoYSRs", // Hysteria, Energetic
+  "383QXk8nb2YrARMUwDdjQS", // Psycho, Energetic
   "2nLtzopw4rPReszdYBJU6h", // Numb, Frantic
-  "383QXk8nb2YrARMUwDdjQS", // Psycho, changed by hand
   "2mxPSHEwjJWOQS7lGw6btF", // Lucky Man, Anxious/Sad
   "0uOeAmfdyaekD2RIGwCDwq", // Glass Eyes, Depression
   "0VNzEY1G4GLqcNx5qaaTl6", // Vincent, Calm

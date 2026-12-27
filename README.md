@@ -81,7 +81,7 @@ Exportify CSVs ──► scripts/pipeline.py ──► scripts/export_data.py �
 
 ## Correcting a mood
 
-When the scores get a song wrong, its mood is set by hand, one song at a time, in `data/mood_overrides.json`. The scoring rules and the song's scores don't change, and the page says when a mood was set by hand. Rebuild with `scripts/build_site.py` afterwards.
+If the scores get a song wrong, its mood can be set by hand, one song at a time, in `data/mood_overrides.json`. The scoring rules and the song's scores don't change, and the page says when a mood was set by hand. Rebuild with `scripts/build_site.py` afterwards.
 
 A song whose data came without a key can be given one in `data/song_keys.json` (`key` counts up from C = 0, `mode` is 1 for major and 0 for minor). The build then redoes that song's scores and mood, and its day's and month's averages, with the pipeline's rules (`scripts/rescore.py`). Run `scripts/rescore.py` on its own to place every song again after changing where the middle of energy sits.
 
