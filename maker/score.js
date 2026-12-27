@@ -87,10 +87,9 @@ const Score = (() => {
     return placed;
   }
 
-  // Happy has to sound burden-free, and not too energetic ("lighten" in rescore.py).
+  // Happy has to sound burden-free ("lighten" in rescore.py).
   function lighten(s, stressAxis, placed) {
     if (placed.mood === "Happy" && r3(stressAxis) > .12) placed.mood = energy(s) > R.middle ? "Exuberance" : "Contentment";
-    else if (placed.mood === "Happy" && r3(energy(s)) >= .585) placed.mood = "Exuberance";
     return placed;
   }
 

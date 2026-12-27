@@ -261,7 +261,6 @@ def run_pipeline(csv_files):
     mood = mood.mask((first == "Frantic") & key_mood.notna() & ~fast & (full["Energy"] < LIVELY) & (level >= 0.66) & ~beat, "Anxious/Sad")
     # Happy has to sound burden-free, as Josie put it on 2026-12-27. Same as lighten in rescore.py.
     mood = mood.mask((mood == "Happy") & (level > 0.12), high.map({True: "Exuberance", False: "Contentment"}))
-    mood = mood.mask((mood == "Happy") & (full["energy_axis"].round(3) >= 0.585), "Exuberance")
     full["stress_axis"] = stress
     full["stress_lift"] = (stress - base).round(3)
     full["happiness_score"] = (1 - stress).round(3)
