@@ -37,10 +37,10 @@ Exportify CSVs ──► scripts/pipeline.py ──► scripts/export_data.py �
                                        data/spotify_meta.json ───────► scripts/build_site.py ──► index.html
 ```
 
-- `energy_axis = 0.45·Energy + 0.25·loudness + 0.20·tempo + 0.10·Danceability` (loudness and tempo normalized), with its middle at ≈0.546, halfway from 0.5 to the playlist's average.
+- `energy_axis = 0.45·Energy + 0.25·loudness + 0.20·tempo + 0.10·Danceability` (loudness and tempo normalized), with its middle at 0.546. That was halfway from 0.5 to the playlist's average, and it's fixed, so a song's mood never depends on the other songs (`SCALE` in `scripts/rescore.py`).
 - `stress_axis = 0.75·(1 − Valence) + 0.25·key_severity + 0.10·(energy_axis − its middle)`, kept between 0 and 1.
 - Genre is not part of the score.
-- Both axes are z-scored (with the stress spread times 1.0816, the scale the rules were tuned on), the angle picks one of eight 45° sectors, and the distance from center is the intensity. The angle also gives the research valence, which is pulled toward 0.5 as the intensity drops.
+- Both axes are divided by a fixed spread, the angle picks one of eight 45° sectors, and the distance from center is the intensity. The angle also gives the research valence, which is pulled toward 0.5 as the intensity drops.
 - A key colored Frantic, Anxious/Sad or Depression pulls the stress toward 0.70: a quarter of the way, or halfway for a cheerful song (valence of 0.75 or more, 0.60 in a minor key). A cheerful song in a minor key that would still come out Calm or Contentment moves three quarters of the way. `stress_lift` is the amount added.
 - When only that pull turns a Calm or Contentment song into Depression, it needs an intensity of 0.25. A weaker one stays as it was.
 - A song that comes out Happy with an intensity under 0.25 counts as Calm.
@@ -141,6 +141,8 @@ python3 scripts/build_site.py
 | `index.html` | the built site |
 | `maker/` | the diary maker: start page, the scoring in JavaScript, and its build |
 | `make/index.html` | the built diary maker |
+
+In the diary maker, a song's details show its closest moods with percentages, and people can choose another one. The percentages come from scoring the song 300 times with slightly different measurements (`chances` in `maker/score.js`), tuned on 40 random songs Josie judged. Changed moods are kept in the browser.
 
 ## Notes
 

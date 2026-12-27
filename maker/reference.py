@@ -4,11 +4,11 @@ repo = sys.argv[1]
 sys.path.insert(0, os.path.join(repo, "scripts"))
 import rescore as r
 tracks = json.load(open(os.path.join(repo, "data/mood_data.json"), encoding="utf-8"))["tracks"]
-middle, energy_spread, stress_spread = r.wheel(tracks)
+middle, energy_spread, stress_spread = r.SCALE
 name = lambda k: f"{k[0]},{k[1]}"
 print(json.dumps({
     "middle": middle, "energySpread": energy_spread, "stressSpread": stress_spread,
-    "averageSeverity": statistics.mean(t["key_severity"] for t in tracks if t["key_has_data"]),
+    "averageSeverity": r.AVERAGE_SEVERITY,
     "keySeverity": {name(k): v for k, v in r.KEY_SEVERITY.items()}, "keyMoods": {name(k): v for k, v in r.KEY_MOODS.items()},
     "loudness": [-28.714, -1.464],  # the quietest and loudest songs in Josie's exports, in decibels
     "tempo": r.TEMPO_RANGE, "driven": r.DRIVEN, "undanceable": r.UNDANCEABLE, "pleased": r.PLEASED,
