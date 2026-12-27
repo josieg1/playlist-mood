@@ -87,6 +87,12 @@ const Score = (() => {
     return placed;
   }
 
+  // Happy has to sound burden-free ("lighten" in rescore.py).
+  function lighten(s, stressAxis, placed) {
+    if (placed.mood === "Happy" && r3(stressAxis) > .12) placed.mood = energy(s) > R.middle ? "Exuberance" : "Contentment";
+    return placed;
+  }
+
   // Adds the scores and the mood to a song that has its measurements.
   function song(s) {
     s.key_name = s.key_has_data ? KEY_NAMES[s.key] : "Unknown";
@@ -102,7 +108,7 @@ const Score = (() => {
     s.stress_axis = stress; s.happiness_score = r3(1 - stress);
     delete s.stress_lift;
     if (r3(stress - base)) s.stress_lift = r3(stress - base);
-    return Object.assign(s, settle(s, stress, own, placeSong(s, stress, own, sounds)));
+    return Object.assign(s, lighten(s, stress, settle(s, stress, own, placeSong(s, stress, own, sounds))));
   }
 
   // Spotify-style measurements (ReccoBeats uses the same names and units) in the form the rules use.
