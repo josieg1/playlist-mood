@@ -76,6 +76,7 @@ Exportify CSVs ──► scripts/pipeline.py ──► scripts/export_data.py �
   - Energetic counts as Frantic if its tempo is at least 125, its stress at least 0.595 and its valence under 0.75.
   - Frantic counts as Anxious/Sad if its tempo is under 125, its energy under 0.80, its stress from 0.53 to 0.59 and it lasts over 2:30, unless its key is dark.
   - Frantic also counts as Anxious/Sad in any key if its tempo is under 125, its energy under 0.80 and its stress at least 0.66, unless its danceability is at least 0.55, its energy 0.69, its loudness 0.785 and its tempo 95.
+  - What is left of Frantic in a key colored Contentment counts as Contentment if its danceability is at least 0.575 and its energy under 0.65.
 - The *How it's weighed* page inside the app (`src/weighed.js`) shows these sums for any song, and documents every constant and source (Thayer, Schubart's key characteristics, ReccoBeats).
 
 ## Correcting a mood

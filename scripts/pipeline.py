@@ -256,6 +256,8 @@ def run_pipeline(csv_files):
     weary = (landed == "Frantic") & key_mood.notna() & ~in_dark_key & ~fast & (full["Energy"] < LIVELY) & (level >= 0.53) & (level < 0.59) & (seconds > 150)
     mood = mood.mask((first == "Frantic") & weary, "Anxious/Sad")
     beat = (full["Danceability"] >= 0.55) & (full["Energy"] >= 0.69) & (full["norm_loudness"].round(3) >= 0.785) & (full["Tempo"] >= 95)
+    swaying = (key_mood == "Contentment") & (full["Danceability"] >= 0.575) & (full["Energy"] < GENTLE)
+    mood = mood.mask((first == "Frantic") & (mood == "Frantic") & swaying, "Contentment")
     mood = mood.mask((first == "Frantic") & key_mood.notna() & ~fast & (full["Energy"] < LIVELY) & (level >= 0.66) & ~beat, "Anxious/Sad")
     full["stress_axis"] = stress
     full["stress_lift"] = (stress - base).round(3)
