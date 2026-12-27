@@ -766,7 +766,7 @@ button.cal-day:hover .face, .cal-day.current .face { filter: none; }
           <p>This is the stress score with 0.75 of the energy above or below the middle added, ranked against every other song from 0 to 1. It's only for reading and doesn't change any mood. Frantic comes out highest, which is Josie's judgment: Thayer's model puts anxious and sad at the top.</p>
           <h3>Corrections</h3>
           <p>Spotify sometimes hears a song at half its speed. "Runaway" by Del Shannon came as 79 beats per minute and is really about 151, so its tempo is corrected and the formula does the rest.</p>
-          <p>When a mood sounds wrong, the rules are tuned so that similar songs improve too. Only a few moods are set by hand, and the reason above says so when you pick one of those songs.</p>
+          <p>When a mood sounds wrong, the rules are tuned so that similar songs improve too. Every mood here comes from these rules, and none is changed by hand.</p>
         </div>
       </div>
     </details>
@@ -2007,7 +2007,7 @@ setView(HOME_VIEW);
 // =================================================================
 // HOW IT'S WEIGHED: one song's sums, and where it lands on the wheel
 // =================================================================
-// The songs to start with: one for each mood, and one whose mood was changed by hand.
+// The songs to start with: one for each mood.
 const WEIGH_FIRST = MOOD_ORDER.map(m => TRACKS.filter(t => t.mood === m).sort((a, b) => b.intensity - a.intensity)[0]).filter(Boolean); // the strongest of each mood
 
 // The wheel's slices, counterclockwise from high stress.
