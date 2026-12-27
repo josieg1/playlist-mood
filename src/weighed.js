@@ -80,6 +80,7 @@ const wheelMood = angle => WHEEL_MOODS[(Math.round(angle / 45) + 8) % 8];
 //             an energy of 0.69, a loudness of 0.785 and a tempo of 95
 //   swaying   Frantic in a Contentment key counts as Contentment with a danceability of 0.575 or more and an energy under 0.65
 //   burdened  Happy with a stress over 0.12 counts as Exuberance if its energy is above the middle, or else as Contentment
+//   unmoved    the same for Happy with a danceability under 0.70
 // A mildly Energetic song in a Calm key also stays Energetic if it is fast and not faint.
 const FAINT = .25, STRESSED = .39, MILD = .34, FAST = 124.5, LIVELY = .797, GENTLE = .65, TENSE = .3, LOUD = .8, EASED = .3, PLODDING = 110, UNEASY = .465, STIFF = .5, DOWNCAST = .4, HUSHED = .1, HEAVY = .565;
 const DARK_MOODS = ["Frantic", "Anxious/Sad", "Depression"];
@@ -122,6 +123,7 @@ function movedBy(t) {
   const settled = settledBy(t, from, scored);
   if (settled) return { from, rule: settled };
   if (from === "Happy" && t.stress_axis > .12 && t.intensity >= FAINT && scored === (t.energy_axis > WHEEL_SCALE.middle ? "Exuberance" : "Contentment")) return { from, rule: "burdened" };
+  if (from === "Happy" && t.stress_axis <= .12 && t.danceability < .7 && scored === (t.energy_axis > WHEEL_SCALE.middle ? "Exuberance" : "Contentment")) return { from, rule: "unmoved" };
   const mood = landedMood(t, t.stress_axis), sounds = soundsLike(t);
   if (from === "Calm" && scored === "Contentment" && hasKey(t) && keyMood(t.key, t.mode) === "Contentment" && t.intensity < FAINT) return { from, rule: "settled" };
   if (mood === "Calm" && scored === "Depression" && hasKey(t) && !inDarkKey(t) && t.valence < DOWNCAST && t.energy >= HUSHED && t.stress_axis >= UNEASY) return { from, rule: "downcast" };
@@ -241,6 +243,7 @@ function weighedReason(t) {
       charged: `It leans toward ${moved.from}, but it's fast (about ${Math.round(beatsPerMinute(t))} beats per minute) and a stress of ${t.stress_axis.toFixed(2)} is high for that mood, so it counts as Frantic.`,
       weary: `It leans toward Frantic, but at about ${Math.round(beatsPerMinute(t))} beats per minute and an energy of ${t.energy.toFixed(2)} it's neither fast nor lively, and a stress of ${t.stress_axis.toFixed(2)} is mild for that mood. It counts as Anxious/Sad.`,
       heavy: `It leans toward Frantic, but at about ${Math.round(beatsPerMinute(t))} beats per minute and an energy of ${t.energy.toFixed(2)} it's neither fast nor lively, and a stress of ${t.stress_axis.toFixed(2)} is heavy. It counts as Anxious/Sad.`,
+      unmoved: `It leans toward Happy, but a danceability of ${t.danceability.toFixed(2)} is low for that mood. Its energy is ${scored === "Exuberance" ? "above" : "below"} the middle, so it counts as ${scored}.`,
       burdened: `It leans toward Happy, but Happy has to sound burden-free, and a stress of ${t.stress_axis.toFixed(2)} is more than that allows. Its energy is ${scored === "Exuberance" ? "above" : "below"} the middle, so it counts as ${scored}.`,
       swaying: `It leans toward Frantic, but its energy is only ${t.energy.toFixed(2)}, and a danceability of ${t.danceability.toFixed(2)} gives it an easy sway. ${key} is a key of Contentment, so it counts as Contentment.`,
       mild: `It leans toward Energetic, but at only ${strength}. When it's this mild the key decides, and ${key} is ${own === "Happy" ? "Happy, which counts as Calm when faint" : own}.`,
