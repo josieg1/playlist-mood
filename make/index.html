@@ -668,7 +668,7 @@ button.cal-day:hover .face, .cal-day.current .face { filter: none; }
       <div id="progress" hidden><div class="start-bar"><div id="bar"></div></div><p class="mono" id="progressText" aria-live="polite"></p></div>
       <div id="result" aria-live="polite"></div>
     </section>
-    <p class="start-note">Your files and diary stay in this browser, which may clear them after a while, so save the diary once it's made. Song IDs are sent to <a href="https://reccobeats.com" target="_blank" rel="noopener">ReccoBeats</a> to look up each song's energy, tempo, key and other measurements. Songs it can't find that way are looked up on <a href="https://www.deezer.com" target="_blank" rel="noopener">Deezer</a> by title and artist. If nobody has measurements for a song, this page works them out from Deezer's 30-second clip, with fixed formulas and no AI.</p>
+    <p class="start-note">Your files and diary stay in this browser unless you share the diary by link. The browser may clear them after a while, so save the diary once it's made. Song IDs are sent to <a href="https://reccobeats.com" target="_blank" rel="noopener">ReccoBeats</a> to look up each song's energy, tempo, key and other measurements. Songs it can't find that way are looked up on <a href="https://www.deezer.com" target="_blank" rel="noopener">Deezer</a> by title and artist. If nobody has measurements for a song, this page works them out from Deezer's 30-second clip, with fixed formulas and no AI.</p>
   </div>
 </div>
 
@@ -3115,7 +3115,7 @@ const Clip = (() => {
 
 // Talks to the service that keeps shared diaries (store/). A diary's link holds its id. Its editing key stays in the maker's browser.
 const Shared = (() => {
-  const STORE = ""; // the service's address; without one, sharing isn't offered
+  const STORE = "https://music-mood-diary.ccatalog.fun"; // the service in store/; without an address, sharing isn't offered
   const random = bytes => btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(bytes)))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
   const through = (body, stream) => new Response(new Blob([body]).stream().pipeThrough(stream));
   async function call(id, options, patience = 20000) {
