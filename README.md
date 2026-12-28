@@ -149,7 +149,7 @@ In the diary maker, a song's details show its closest moods with percentages, an
 
 "Save my diary" makes a copy of the page with the diary's data in it (`diaryFile` in `maker/start.js`). It opens on its own on a computer, or through "Choose my files" on any device.
 
-Diaries can also be shared by link, with changes saved as they are made, once the service in `store/` is set up (see `store/README.md`). `maker/share.js` holds its address.
+Diaries can also be shared by link, with changes saved as they are made, by the service in `store/` (see `store/README.md`). `maker/share.js` holds its address.
 
 ## Notes
 

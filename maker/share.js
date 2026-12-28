@@ -1,6 +1,6 @@
 // Talks to the service that keeps shared diaries (store/). A diary's link holds its id. Its editing key stays in the maker's browser.
 const Shared = (() => {
-  const STORE = ""; // the service's address; without one, sharing isn't offered
+  const STORE = "https://music-mood-diary.ccatalog.fun"; // the service in store/; without an address, sharing isn't offered
   const random = bytes => btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(bytes)))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
   const through = (body, stream) => new Response(new Blob([body]).stream().pipeThrough(stream));
   async function call(id, options, patience = 20000) {
