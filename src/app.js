@@ -408,19 +408,25 @@ const colorKey = `<div class="color-key">${[["Higher energy", "Energetic"], ["Lo
 // Background notes fold into the information icon at the corner of their box.
 const infoNote = (label, text) => `<details class="info"><summary aria-label="${label}">${icon("info")}</summary><div class="info-text">${text}</div></details>`;
 
+// A score that opens to show what it is made of. Once opened it stays open from song to song.
+const openScores = new Set();
+const scoreDetails = (name, score, parts) => `<details class="score" data-score="${name}"${openScores.has(name) ? " open" : ""}><summary>${score}</summary><div class="score-parts">${parts}</div></details>`;
+panelBody.addEventListener("toggle", e => {
+  const name = e.target.dataset.score;
+  if (name) openScores[e.target.open ? "add" : "delete"](name);
+}, true); // toggle events don't bubble
+
 function buildBreakdownHtml(t) {
   const part = (name, label, f) => meterRow(icon(name) + label, t[f], energyColor(t[f], FEATURE_AVG[f]), { sub: true });
   let html = `<div class="groupbox"><h3 class="groupbox-label">${icon("heartbeat")}Mood breakdown</h3>`
     + infoNote("Color key and stress level", colorKey + "<p>Stress level compares this song with all the others, and energy adds to it. 0.80 means more stressful than 80% of them. The mood comes from the stress axis.</p>");
-  html += '<div class="panel-meter-group">'
-    + meterRow("Energy axis", t.energy_axis, energyColor(t.energy_axis, ENERGY_CENTER), { composite: true })
-    + part("flash", "Energy", "energy") + part("sound", "Loudness", "norm_loudness")
-    + part("clock", "Tempo", "norm_tempo") + part("dancer", "Danceability", "danceability") + '</div>';
-  html += '<div class="panel-meter-group">'
-    + meterRow("Stress level", stressLevel(t), stressColor(stressLevel(t)), { composite: true })
-    + meterRow(icon("heartbeat") + "Stress axis", t.stress_axis, stressColor(t.stress_axis), { sub: true })
-    + meterRow(icon("notes") + "Valence (inverted)", 1 - t.valence, stressColor(1 - t.valence), { sub: true });
-  html += '</div></div>';
+  html += scoreDetails("energy", meterRow("Energy axis", t.energy_axis, energyColor(t.energy_axis, ENERGY_CENTER), { composite: true }),
+    part("flash", "Energy", "energy") + part("sound", "Loudness", "norm_loudness")
+    + part("clock", "Tempo", "norm_tempo") + part("dancer", "Danceability", "danceability"));
+  html += scoreDetails("stress", meterRow("Stress level", stressLevel(t), stressColor(stressLevel(t)), { composite: true }),
+    meterRow(icon("heartbeat") + "Stress axis", t.stress_axis, stressColor(t.stress_axis), { sub: true })
+    + meterRow(icon("notes") + "Valence (inverted)", 1 - t.valence, stressColor(1 - t.valence), { sub: true }));
+  html += '</div>';
   html += `<div class="groupbox"><h3 class="groupbox-label">${icon("scale")}Scores compared</h3>`
     + infoNote("About the happiness score", "Happiness score = 1 &minus; Stress axis &mdash; energy-independent, so an energetic-happy song and a calm-happy song can score the same.")
     + '<div class="panel-meter-group">'
