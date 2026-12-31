@@ -67,6 +67,7 @@ DRIVING_BEAT = 0.55, 0.69, 0.785, 95  # danceability, energy, loudness and beats
 BARELY = 0.06  # with less strength than this, an Anxious/Sad song in a Contentment key stays; also in pipeline.py and src/weighed.js
 EASED = 0.30  # a song that comes out Depression in a Contentment key needs this much strength to stay there; also in pipeline.py and src/weighed.js
 ENERGY_SHARE = 0.10  # how much of a song's energy above or below the middle is added to its stress; also in src/weighed.js
+TIME_ZONE = "America/Chicago"  # Josie's; a song belongs to the day it was there when Josie added it
 TEMPO_RANGE = 64.043, 210.495  # the slowest and fastest songs in the raw exports, in beats per minute
 mean = statistics.mean
 with open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "track_lengths.json")) as f:

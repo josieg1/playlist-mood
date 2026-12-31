@@ -25,7 +25,7 @@ def build_exports(full, std_e, std_s, energy_center=0.5):
     full = full.copy()
     full["date_str"] = full["Added At"].dt.strftime("%Y-%m-%d")
     full["month_str"] = full["Added At"].dt.strftime("%Y-%m")
-    full["time_str"] = full["Added At"].dt.strftime("%-I:%M %p UTC")
+    full["time_str"] = full["Added At"].dt.strftime("%-I:%M %p")
 
     TRACKS = []
     for _, r in full.iterrows():

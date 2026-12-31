@@ -466,11 +466,9 @@ const chartWrap = document.querySelector("#iconView .chart-wrap");
 const dayMs = key => Date.parse(key + "T00:00:00Z");
 const fmtDay = (ms, opts) => new Date(ms).toLocaleDateString("en-US", { timeZone: "UTC", ...opts });
 
-const dates = TRACKS.map(t => new Date(t.datetime));
-const minDate = new Date(Math.min(...dates));
-const maxDate = new Date(Math.max(...dates));
-const firstDay = Math.floor(minDate / DAY) * DAY;
-const lastDay = Math.floor(maxDate / DAY) * DAY + DAY; // exclusive end
+const dates = TRACKS.map(t => dayMs(t.date));
+const firstDay = Math.min(...dates);
+const lastDay = Math.max(...dates) + DAY; // exclusive end
 const allDays = (lastDay - firstDay) / DAY;
 
 // Songs from the same day sit side by side across that day's width, in the order they were added.
