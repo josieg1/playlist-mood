@@ -38,7 +38,7 @@ const listen = change(src("listen.js"), [
 const body = change(src("body.html"), [
   ["<b>Josie G</b></span></a>", '<b></b></span></a>\n  <span class="diary-actions"><button class="textlink" id="shareDiary">Share</button><button class="textlink" id="saveDiary">Save my diary</button><button class="textlink" id="changePlaylists">Change playlists</button></span>'],
   ["</header>", '</header>\n<section id="shareBox" aria-label="Share your diary" hidden></section>\n<div id="savedNote" role="status" hidden><p></p><button class="textlink" id="savedNoteClose">Close</button></div>'],
-  ['<div class="weigh-more">', '<p class="weighed-lede">The rules were tuned on Josie\'s diary of 1,786 songs, and these songs are measured on the same scale. <span class="owner-only">A mood is a starting point: you can change it in a song\'s details.</span> The notes below describe Josie\'s diary.</p>\n  <div class="weigh-more">'],
+  ['<div class="weigh-more">', '<p class="weighed-lede">The rules were tuned on the first 1,786 songs of Josie\'s diary, and these songs are measured on the same scale. <span class="owner-only">A mood is a starting point: you can change it in a song\'s details.</span> The notes below describe Josie\'s diary.</p>\n  <div class="weigh-more">'],
 ]);
 const faces = new Function(`const document = { getElementById: () => null };${/const MOOD_ORDER[\s\S]*?\n\};/.exec(app)[0]}
   const moodColor = mood => MOOD_META[mood].color;${/const FACE_ART[\s\S]*?(?=\nfunction moodFaceGroup)/.exec(app)[0]}

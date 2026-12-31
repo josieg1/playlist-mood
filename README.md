@@ -1,6 +1,6 @@
 # Music Mood Diary
 
-Every song in a day-by-day playlist, sorted into Thayer's eight moods (Happy, Exuberance, Energetic, Frantic, Anxious/Sad, Depression, Calm, Contentment) and drawn as colored pixel faces. 1,786 tracks, 413 days, March 2025 – November 2026.
+Every song in a day-by-day playlist, sorted into Thayer's eight moods (Happy, Exuberance, Energetic, Frantic, Anxious/Sad, Depression, Calm, Contentment) and drawn as colored pixel faces. 1,929 tracks, 441 days, March 2025 – December 2026.
 
 The interface uses the dark mode of the [ccatalog.fun design system](https://ccatalog.fun/design-system): grayscale chrome, notched corners, group boxes, instant state changes. Color is reserved for the mood faces.
 
@@ -27,6 +27,20 @@ node maker/build.js     # maker/ + src/ + data/ -> make/index.html
 ```
 
 `maker/score.js` is a copy of the rules in `scripts/rescore.py`. After changing a rule, change it there too. The build scores every song in this diary with both and stops if a mood differs.
+
+## Add a month
+
+Save the playlist as a CSV with Exportify. The scale is fixed, so earlier songs keep their moods. The CSVs stay out of the repo.
+
+```
+python3 scripts/add_month.py path/to/month.csv     # scores the new songs, saves lengths and album names
+python3 scripts/fetch_covers_oembed.py             # album covers, no key needed
+python3 scripts/fetch_streaming_links.py deezer    # direct Deezer links
+python3 scripts/build_site.py
+node maker/build.js
+```
+
+It stops if a song has no measurements. Then update the totals at the top of this file and under Sources in `src/body.html`.
 
 ## How a song becomes a mood
 
@@ -113,12 +127,7 @@ When LRCLIB doesn't have a song, the page asks [MusicBrainz](https://musicbrainz
 
 To add the words for a song LRCLIB doesn't have, put them in `data/lyrics/<Spotify id>.txt` and rebuild. Leave a blank line between verses, and put labels such as `[Chorus]` on their own line.
 
-`data/track_lengths.json` holds the song lengths used for matching. After adding a month, update it from the CSVs and rebuild:
-
-```
-python3 scripts/track_lengths.py path/to/csv-folder
-python3 scripts/build_site.py
-```
+`data/track_lengths.json` holds the song lengths used for matching. `scripts/add_month.py` fills it in for new songs, and `scripts/track_lengths.py` rebuilds it from a folder of CSVs.
 
 ## Listening
 
