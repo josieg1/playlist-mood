@@ -1,6 +1,6 @@
 # Music Mood Diary
 
-Every song in a day-by-day playlist, sorted into Thayer's eight moods (Happy, Exuberance, Energetic, Frantic, Anxious/Sad, Depression, Calm, Contentment) and drawn as colored pixel faces. 1,929 tracks, 441 days, March 2025 – December 2026.
+Every song in a day-by-day playlist, sorted into Thayer's eight moods (Happy, Exuberance, Energetic, Frantic, Anxious/Sad, Depression, Calm, Contentment) and drawn as colored pixel faces. 1,929 tracks, 444 days, March 2025 – December 2026.
 
 The interface uses the dark mode of the [ccatalog.fun design system](https://ccatalog.fun/design-system): grayscale chrome, notched corners, group boxes, instant state changes. Color is reserved for the mood faces.
 
@@ -20,7 +20,7 @@ python3 scripts/build_site.py     # src/ + data/ -> index.html
 
 ## Diaries for other people
 
-https://josieg1.github.io/playlist-mood/make/ makes a diary from anyone's playlists: Spotify playlists saved with Exportify (CSV or ZIP), or Apple Music playlists exported as XML. Everything runs in the browser. Missing measurements come from ReccoBeats, and songs without a usable id are looked up on Deezer. If nobody has measurements for a song, `maker/clip.js` works them out from Deezer's 30-second clip with fixed formulas and no AI. Those moods are rougher, and the diary labels them.
+https://josieg1.github.io/playlist-mood/make/ makes a diary from anyone's playlists: Spotify playlists saved with Exportify (CSV or ZIP), or Apple Music playlists exported as XML. Everything runs in the browser. Missing measurements come from ReccoBeats, and songs without a usable id are looked up on Deezer. If nobody has measurements for a song, `maker/clip.js` works them out from Deezer's 30-second clip with fixed formulas and no AI. Those moods are rougher, and the diary labels them. Songs go on the day they were added in the maker's own time zone, which is kept with the diary.
 
 ```
 node maker/build.js     # maker/ + src/ + data/ -> make/index.html
@@ -30,7 +30,7 @@ node maker/build.js     # maker/ + src/ + data/ -> make/index.html
 
 ## Add a month
 
-Save the playlist as a CSV with Exportify. The scale is fixed, so earlier songs keep their moods. The CSVs stay out of the repo.
+Save the playlist as a CSV with Exportify. Exportify gives times in UTC; the script puts each song on its day in Chicago (`TIME_ZONE` in `scripts/rescore.py`). The scale is fixed, so earlier songs keep their moods. The CSVs stay out of the repo.
 
 ```
 python3 scripts/add_month.py path/to/month.csv     # scores the new songs, saves lengths and album names

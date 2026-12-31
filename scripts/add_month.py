@@ -8,9 +8,10 @@ with the average severity. Afterwards run fetch_covers_oembed.py, fetch_streamin
     python3 scripts/add_month.py path/to/month.csv
 """
 import csv, json, os, sys
-from datetime import datetime, timezone
+from datetime import datetime
+from zoneinfo import ZoneInfo
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from rescore import AVERAGE_SEVERITY, KEY_SEVERITY, LENGTHS, TEMPO_RANGE, energy, mean, place_all
+from rescore import AVERAGE_SEVERITY, KEY_SEVERITY, LENGTHS, TEMPO_RANGE, TIME_ZONE, energy, mean, place_all
 
 KEY_NAMES = ["C", "C#/Db", "D", "D#/Eb", "E", "F", "F#/Gb", "G", "G#/Ab", "A", "A#/Bb", "B"]
 LOUDNESS_RANGE = -28.714, -1.464  # same as in pipeline.py
@@ -41,7 +42,7 @@ def add(data, rows, albums):
     have = {(t["id"], t["datetime"]) for t in data["tracks"]}
     added, dates = 0, set()
     for row in rows:
-        when = datetime.fromisoformat(row["Added At"].replace("Z", "+00:00")).astimezone(timezone.utc)
+        when = datetime.fromisoformat(row["Added At"].replace("Z", "+00:00")).astimezone(ZoneInfo(TIME_ZONE))  # the export gives UTC
         song, date = read_song(row), when.strftime("%Y-%m-%d")
         if (song["id"], when.isoformat()) in have:
             continue
@@ -50,14 +51,14 @@ def add(data, rows, albums):
         albums.setdefault(song["id"], {}).setdefault("album", row["Album Name"])
         data["tracks"].append({"date": date, "datetime": when.isoformat(), **song})
         day = data["daily"].setdefault(date, {"date": date, "songs": []})
-        day["songs"].append({**song, "time": when.strftime("%I:%M %p UTC").lstrip("0")})
+        day["songs"].append({**song, "time": when.strftime("%I:%M %p").lstrip("0")})
         added += 1
         dates.add(date)
-    data["tracks"].sort(key=lambda t: t["datetime"])
+    data["tracks"].sort(key=lambda t: datetime.fromisoformat(t["datetime"]))
     data["daily"] = dict(sorted(data["daily"].items()))
     for date in dates:
         day = data["daily"][date]
-        day["songs"].sort(key=lambda s: datetime.strptime(s["time"], "%I:%M %p UTC"))
+        day["songs"].sort(key=lambda s: datetime.strptime(s["time"], "%I:%M %p"))
         day["count"] = len(day["songs"])
         day["avg_valence"] = round(mean(s["valence"] for s in day["songs"]), 3)
     months = {m["month"]: m for m in data["monthly"]}

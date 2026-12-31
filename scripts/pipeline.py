@@ -1,5 +1,5 @@
 import pandas as pd
-from rescore import AVERAGE_SEVERITY, SCALE, TEMPO_RANGE
+from rescore import AVERAGE_SEVERITY, SCALE, TEMPO_RANGE, TIME_ZONE
 import numpy as np
 import glob
 import math
@@ -67,7 +67,7 @@ def research_valence(angle_deg):
 def run_pipeline(csv_files):
     dfs = [pd.read_csv(f) for f in csv_files]
     full = pd.concat(dfs, ignore_index=True)
-    full["Added At"] = pd.to_datetime(full["Added At"])
+    full["Added At"] = pd.to_datetime(full["Added At"], utc=True).dt.tz_convert(TIME_ZONE)  # the exports give UTC
     full = full.sort_values("Added At").reset_index(drop=True)
 
     min_loud, max_loud = LOUDNESS_RANGE

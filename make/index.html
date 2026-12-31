@@ -1578,11 +1578,9 @@ const chartWrap = document.querySelector("#iconView .chart-wrap");
 const dayMs = key => Date.parse(key + "T00:00:00Z");
 const fmtDay = (ms, opts) => new Date(ms).toLocaleDateString("en-US", { timeZone: "UTC", ...opts });
 
-const dates = TRACKS.map(t => new Date(t.datetime));
-const minDate = new Date(Math.min(...dates));
-const maxDate = new Date(Math.max(...dates));
-const firstDay = Math.floor(minDate / DAY) * DAY;
-const lastDay = Math.floor(maxDate / DAY) * DAY + DAY; // exclusive end
+const dates = TRACKS.map(t => dayMs(t.date));
+const firstDay = Math.min(...dates);
+const lastDay = Math.max(...dates) + DAY; // exclusive end
 const allDays = (lastDay - firstDay) / DAY;
 
 // Songs from the same day sit side by side across that day's width, in the order they were added.
@@ -3184,7 +3182,17 @@ let VIEWING = false; // looking at someone else's diary through its link
   const plural = (n, w) => `${n.toLocaleString("en-US")} ${w}${n === 1 ? "" : "s"}`;
 
   // playlists: [{ name, songs: [{ id, isrc, track, artist, lead, album, cover, added, ms, m }] }], m being measurements from the file
-  let { playlists, owner, unmade } = load(SAVED, IN_FILE || { playlists: [], owner: "" });
+  // zone: the time zone of whoever made the diary, so a song stays on the day they added it wherever the diary is opened
+  const HERE = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
+  const goodZone = z => { try { return typeof z === "string" && !!z && !!new Intl.DateTimeFormat("en-US", { timeZone: z }); } catch (e) { return false; } };
+  let { playlists, owner, unmade, zone } = load(SAVED, IN_FILE || { playlists: [], owner: "" });
+  if (!goodZone(zone)) zone = HERE;
+  let clock = null; // formats in that zone, kept because making one is slow
+  function local(iso) { // "2026-12-30T01:04:34Z" -> { date: "2026-12-29", time: "7:04 PM" } in Chicago
+    if (!clock || clock.zone !== zone) clock = { zone, all: new Intl.DateTimeFormat("en-US", { timeZone: zone, year: "numeric", month: "2-digit", day: "2-digit", hour: "numeric", minute: "2-digit" }) };
+    const p = Object.fromEntries(clock.all.formatToParts(new Date(iso)).map(x => [x.type, x.value]));
+    return { date: `${p.year}-${p.month}-${p.day}`, time: `${p.hour}:${p.minute} ${p.dayPeriod}` };
+  }
   // Spotify id, or an Apple Music song's own id below -> ReccoBeats' measurements
   const measured = load(MEASURED, IN_FILE ? IN_FILE.measured : {});
   // The same ids -> what looking a song up by name gave: { id (Spotify's), cover, album }, or 0 if nothing did
@@ -3265,7 +3273,7 @@ let VIEWING = false; // looking at someone else's diary through its link
     let skipped = 0;
     text.split(/\r?\n/).filter(l => l.trim()).forEach(l => {
       const [track, artist, album, length, , added] = l.split("\t").map(c => c.trim()), day = /^(\d{4}-\d\d-\d\d) (\d\d:\d\d)$/.exec(added || "");
-      const when = new Date(day ? `${day[1]}T${day[2]}:00Z` : NaN);
+      const when = new Date(day ? `${day[1]}T${day[2]}:00` : NaN); // the phone's own time
       if (!track || !artist || isNaN(when)) { skipped++; return; }
       const seconds = length.split(":").reduce((sum, n) => sum * 60 + Number(n), 0) || 0; // 3:45, or 225
       songs.push(appleSong({ track, artist, album, added: when.toISOString(), ms: Math.round(seconds * 1000) }));
@@ -3329,14 +3337,14 @@ let VIEWING = false; // looking at someone else's diary through its link
     });
     Object.entries(data.changed || {}).forEach(([id, mood]) => { if (goodId(id) && Score.MOODS.includes(mood)) changed[id] = mood; });
     save(MEASURED, measured); save(NAMED, named); save(CHANGED, changed);
-    if (first) { owner = word(data.owner).slice(0, 40); $("ownerName").value = owner; }
+    if (first) { if (goodZone(data.zone)) zone = data.zone; owner = word(data.owner).slice(0, 40); $("ownerName").value = owner; }
     return first ? "alone" : "added";
   }
 
   function diaryData() {
     const ids = new Set(playlists.flatMap(p => p.songs.map(s => s.id))), only = o => Object.fromEntries(Object.entries(o).filter(([id]) => ids.has(id)));
     const shown = new Set(merged().map(spotifyId));
-    return { owner, playlists, measured: only(measured), named: only(named), changed: Object.fromEntries(Object.entries(changed).filter(([id]) => shown.has(id))) };
+    return { owner, zone, playlists, measured: only(measured), named: only(named), changed: Object.fromEntries(Object.entries(changed).filter(([id]) => shown.has(id))) };
   }
 
   // The whole diary as a page of its own. It opens by itself on a computer, or here with Choose my files.
@@ -3421,7 +3429,7 @@ let VIEWING = false; // looking at someone else's diary through its link
       }
       if (share) {
         Object.entries(share.edits).forEach(([id, mood]) => { if (mood) changed[id] = mood; else delete changed[id]; });
-        save(CHANGED, changed); save(SAVED, { playlists, owner });
+        save(CHANGED, changed); save(SAVED, { playlists, owner, zone });
       }
     }
     if (share) { save(SHARE, share); if (share.whole || Object.keys(share.edits).length) later(0); }
@@ -3481,7 +3489,7 @@ let VIEWING = false; // looking at someone else's diary through its link
     if (same >= 0) playlists[same] = list; else playlists.push(list);
   }
   // Kept from the first playlist on, because each trip through the shortcut comes back in a new tab.
-  const keepList = () => save(SAVED, { playlists, owner, unmade: true });
+  const keepList = () => { if (!playlists.length) zone = HERE; return save(SAVED, { playlists, owner, zone, unmade: true }); };
 
   async function addFiles(files) {
     const failed = [];
@@ -3505,7 +3513,7 @@ let VIEWING = false; // looking at someone else's diary through its link
       }
     }
     $("fileProblem").textContent = failed.length ? `Couldn't find any songs with dates in ${failed.join(", ")}. Playlist files from Exportify and XML files from Apple's Music app work, and so do diaries saved here.` : "";
-    if (opened) { const songs = merged(), { tracks } = score(songs); if (tracks.length) { save(SAVED, { playlists, owner }); open(songs, tracks); return; } }
+    if (opened) { const songs = merged(), { tracks } = score(songs); if (tracks.length) { save(SAVED, { playlists, owner, zone }); open(songs, tracks); return; } }
     keepList(); show();
     if (!$("finish").hidden) $("make").scrollIntoView({ block: "center" });
   }
@@ -3514,7 +3522,7 @@ let VIEWING = false; // looking at someone else's diary through its link
   function merged() {
     const seen = new Set();
     return playlists.flatMap(p => p.songs).sort((a, b) => a.added < b.added ? -1 : a.added > b.added ? 1 : 0)
-      .filter(s => { const k = s.id + s.added.slice(0, 10); return !seen.has(k) && seen.add(k); });
+      .filter(s => { const k = s.id + local(s.added).date; return !seen.has(k) && seen.add(k); });
   }
 
   function show() {
@@ -3614,15 +3622,14 @@ let VIEWING = false; // looking at someone else's diary through its link
     songs.forEach(s => {
       const m = s.m || measured[s.id];
       // The same song from Spotify and Apple Music on one day counts once, even if it's another release of it.
-      const id = spotifyId(s), date = s.added.slice(0, 10), title = Match.same(Match.plain(s.track)), who = Match.same(s.lead);
+      const id = spotifyId(s), { date, time } = local(s.added), title = Match.same(Match.plain(s.track)), who = Match.same(s.lead);
       const day = days[date] = days[date] || [], twin = day.find(d => d.id === id || (d.from !== from(s) && d.title === title && (d.who.includes(who) || who.includes(d.who))));
       if (twin && (twin.track || !m)) return;
       if (twin) left.splice(left.indexOf(twin.song), 1); else day.push({ id, title, who, from: from(s), track: !!m, song: s });
       if (twin) Object.assign(twin, { id, track: true, song: s });
       if (!m) { left.push(s); return; }
-      const [danceability, energy, key, loudness, mode, valence, tempo, how] = m, when = new Date(s.added);
-      tracks.push(Score.song({ id, track: s.track, artist: s.artist, date: s.added.slice(0, 10), datetime: s.added,
-        time: when.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: "UTC" }) + " UTC",
+      const [danceability, energy, key, loudness, mode, valence, tempo, how] = m;
+      tracks.push(Score.song({ id, track: s.track, artist: s.artist, date, time, datetime: s.added,
         ...Score.measured({ danceability, energy, key, loudness, mode, valence, tempo }, Math.round(s.ms / 1000)), ...(how ? { how } : {}) }));
     });
     return { tracks, left };
@@ -3708,7 +3715,7 @@ let VIEWING = false; // looking at someone else's diary through its link
     document.querySelectorAll("#start button, #start input").forEach(el => { el.disabled = false; });
     $("progress").hidden = true;
     if (failed) { $("result").textContent = "The song lookup stopped answering. What it found so far is kept, so choose Make my diary again in a minute."; return; }
-    saved = save(SAVED, { playlists, owner });
+    saved = save(SAVED, { playlists, owner, zone });
     if (share) { share.whole = true; save(SHARE, share); later(0); }
     const made = score(songs);
     // Nothing to tell: straight to the diary
